@@ -62,7 +62,7 @@ export const TAFSEERS_LIST: readonly TafseerKey[] = TAFSEERS.map(
 
 /** Build a URL for a tafseer JSON file. */
 export function quranTafseerUrl(key: TafseerKey): string {
-  return `${TAFSEER_CDN_BASE}/${key}.json`;
+  return `${TAFSEER_CDN_BASE}/${normalizeTafseerKey(key)}.json`;
 }
 
 /** Default tafseer to show when nothing is selected. */
@@ -72,4 +72,11 @@ export function getTafseerLabel(id: TafseerKey): string {
   const entry = TAFSEERS.find((item) => item.id === id);
   if (!entry) throw new Error('Unsupported tafseer');
   return entry.arabic;
+}
+
+/** Normalize historical persisted selections before constructing a URL. */
+export function normalizeTafseerKey(value: unknown): TafseerKey {
+  if (value === 'wahidy') return 'nozool-wahidy';
+  if (value === 'waseet') return DEFAULT_TAFSEER;
+  return TAFSEERS_LIST.find((key) => key === value) ?? DEFAULT_TAFSEER;
 }

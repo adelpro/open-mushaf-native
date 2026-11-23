@@ -11,11 +11,12 @@
 
 import { useMemo } from 'react';
 
-import { useAtomValue } from 'jotai';
-
+import { RIWAYAT_LIST } from '@/constants/riwayas';
 import { TafseerKey } from '@/constants/TafseerCdn';
-import { downloadedRiwayat, downloadedTafseers } from '@/jotai/atoms';
 import { Riwaya } from '@/types';
+import { riwayaTotalPages } from '@/utils/downloads';
+
+import { useCacheIndex } from './useCacheIndex';
 
 export interface DownloadStatus {
   riwayaIsDownloaded: (riwaya: Riwaya) => boolean;
@@ -27,10 +28,14 @@ export interface DownloadStatus {
 }
 
 export function useDownloadStatus(): DownloadStatus {
-  const riwayaSet = useAtomValue(downloadedRiwayat);
-  const tafseerSet = useAtomValue(downloadedTafseers);
+  const index = useCacheIndex();
 
   return useMemo<DownloadStatus>(() => {
+    const riwayaSet = RIWAYAT_LIST.filter(
+      (riwaya) =>
+        (index.pages[riwaya]?.length ?? 0) === riwayaTotalPages(riwaya),
+    );
+    const tafseerSet = [...index.tafseers];
     const riwayaSetNorm = new Set<Riwaya>(riwayaSet);
     const tafseerSetNorm = new Set<TafseerKey>(tafseerSet);
     return {
@@ -41,5 +46,5 @@ export function useDownloadStatus(): DownloadStatus {
       downloadedRiwayaList: riwayaSet,
       downloadedTafseerList: tafseerSet,
     };
-  }, [riwayaSet, tafseerSet]);
+  }, [index]);
 }

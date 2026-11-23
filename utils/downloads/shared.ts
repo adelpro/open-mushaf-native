@@ -13,11 +13,11 @@ import type { TafseerKey } from '@/constants/TafseerCdn';
 export { RIWAYA_PAGE_COUNTS };
 
 /**
- * Rough per-page SVG size. Used for the "Estimated size" line that
+ * Rough per-page PNG size. Used for the "Estimated size" line that
  * appears before a user has actually downloaded a riwaya. Real sizes
  * are measured at runtime via `getMushafRiwayaDirSizeBytes`.
  */
-export const SVG_PAGE_BYTES_ESTIMATE = 12_000; // 12 KB
+export const SVG_PAGE_BYTES_ESTIMATE = 120_000; // PNG pages average about 120 KB (roughly 70 MB per pack)
 
 /** Rough pre-download size estimate per riwaya. */
 export const RIWAYA_SIZE_ESTIMATE_BYTES: Record<Riwaya, number> =

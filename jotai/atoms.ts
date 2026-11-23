@@ -1,6 +1,7 @@
+import { atom } from 'jotai';
 import { observe } from 'jotai-effect';
 
-import { TafseerKey } from '@/constants/TafseerCdn';
+import { normalizeTafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { ReadingMode } from '@/types/reading-mode';
 import { Riwaya } from '@/types/riwaya';
@@ -31,10 +32,20 @@ export const readingMode = createAtomWithStorage<ReadingMode>(
   'ReadingMode',
   'horizontal',
 );
-export const tafseerTab = createAtomWithStorage<TafseerTabs>(
+const storedTafseerTab = createAtomWithStorage<unknown>(
   'TafseerTab',
   'katheer',
 );
+export const tafseerTab = atom(
+  (get) => normalizeTafseerKey(get(storedTafseerTab)),
+  (_get, set, value: TafseerTabs) =>
+    set(storedTafseerTab, normalizeTafseerKey(value)),
+);
+observe((get, set) => {
+  const value = get(storedTafseerTab);
+  const normalized = normalizeTafseerKey(value);
+  if (value !== normalized) set(storedTafseerTab, normalized);
+});
 export const flipSound = createAtomWithStorage<boolean>('FlipSound', false);
 export const currentAppVersion = createAtomWithStorage<string | undefined>(
   'CurrentAppVersion',
@@ -207,19 +218,8 @@ export type Bookmark = {
 
 export const bookmarks = createAtomWithStorage<Bookmark[]>('Bookmarks', []);
 
-// Offline-downloads module. The "Downloaded*" lists are the source of
-// truth for "what is offline-ready" — the on-disk filesystem state is
-// authoritative for byte counts, but the lists make queries cheap and
-// reactive. `firstLaunchSeenDownloads` controls the first-launch
-// (e.g. "only on Wi-Fi"); keeps the shape ready for Phase 6 polish.
-export const downloadedRiwayat = createAtomWithStorage<Riwaya[]>(
-  'DownloadedRiwayat',
-  [],
-);
-export const downloadedTafseers = createAtomWithStorage<TafseerKey[]>(
-  'DownloadedTafseers',
-  [],
-);
+// Compatibility exports are derived from the validated cache, never persisted flags.
+export { downloadedRiwayat, downloadedTafseers } from './cacheAtoms';
 export const firstLaunchSeenDownloads = createAtomWithStorage<boolean>(
   'FirstLaunchSeenDownloads',
   false,

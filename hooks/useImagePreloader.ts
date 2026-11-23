@@ -3,9 +3,9 @@ import { useEffect, useRef } from 'react';
 import { Image } from 'expo-image';
 import { useAtomValue } from 'jotai/react';
 
-import { quranPngPageUrl } from '@/constants';
 import { mushafRiwaya } from '@/jotai/atoms';
-import { isMushafPageCached } from '@/utils/downloads';
+import { releaseMushafPageUri } from '@/utils/downloads';
+import { ensureMushafPage } from '@/utils/downloads/ensure';
 
 import { useQuranMetadata } from './useQuranMetadata';
 
@@ -43,14 +43,13 @@ export function useImagePreloader(currentPage: number) {
       try {
         await Promise.all(
           newPagesToPreload.map(async (page) => {
-            let cached = false;
+            if (!active) return;
+            const uri = await ensureMushafPage(riwaya, page);
             try {
-              cached = await isMushafPageCached(riwaya, page);
-            } catch {
-              /* Storage is optional for online reading. */
+              if (active) await Image.prefetch(uri);
+            } finally {
+              releaseMushafPageUri(uri);
             }
-            if (active && !cached)
-              await Image.prefetch(quranPngPageUrl(riwaya, page));
           }),
         );
 

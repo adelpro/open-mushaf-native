@@ -18,15 +18,11 @@
 
 import { useCallback, useMemo } from 'react';
 
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom } from 'jotai';
 
 import { TafseerKey } from '@/constants/TafseerCdn';
-import { downloadedTafseers } from '@/jotai/atoms';
-import {
-  deleteTafseer,
-  downloadTafseer,
-  isTafseerCached,
-} from '@/utils/downloads';
+import { deleteTafseer } from '@/utils/downloads';
+import { getCacheIndex } from '@/utils/downloads/cacheState';
 import {
   acquireDownload,
   cancelDownload,
@@ -34,6 +30,7 @@ import {
   releaseDownload,
   throwIfAborted,
 } from '@/utils/downloads/coordinator';
+import { ensureTafseerCached as downloadTafseer } from '@/utils/downloads/ensure';
 import { DownloadProgress, resourceKeyOf } from '@/utils/downloads/types';
 
 // The download progress atom is owned by useMushafDownload; consumers
@@ -44,7 +41,6 @@ import { downloadProgressAtom } from './useMushafDownload';
 // -- the hook --------------------------------------------------------
 export function useTafseerDownload() {
   const [progressMap, setProgressMap] = useAtom(downloadProgressAtom);
-  const setDownloaded = useSetAtom(downloadedTafseers);
 
   const isBusy = useMemo(
     () =>
@@ -66,21 +62,7 @@ export function useTafseerDownload() {
         ...prev,
         [id]: { downloaded: 0, total: 1, status: 'queued' },
       }));
-      let wasCached = false;
       try {
-        // Skip if already on disk.
-        const cached = await isTafseerCached(key);
-        wasCached = cached;
-        throwIfAborted(abort.signal);
-        if (cached) {
-          setDownloaded((prev) => (prev.includes(key) ? prev : [...prev, key]));
-          setProgressMap((prev) => ({
-            ...prev,
-            [id]: { downloaded: 1, total: 1, status: 'done' },
-          }));
-          return;
-        }
-
         setProgressMap((prev) => ({
           ...prev,
           [id]: { downloaded: 0, total: 1, status: 'downloading' },
@@ -90,35 +72,19 @@ export function useTafseerDownload() {
         const result = await downloadTafseer(key, abort.signal);
         if (result.bytes <= 0) throw new Error('Tafseer persistence failed');
         throwIfAborted(abort.signal);
-        setDownloaded((prev) => (prev.includes(key) ? prev : [...prev, key]));
         setProgressMap((prev) => ({ ...prev, [id]: completedProgress() }));
       } catch (err) {
-        if (wasCached && isDownloadCancelled(abort.signal)) {
-          setDownloaded((prev) => (prev.includes(key) ? prev : [...prev, key]));
+        if (
+          getCacheIndex().tafseers.includes(key) &&
+          isDownloadCancelled(abort.signal)
+        ) {
           setProgressMap((prev) => ({
             ...prev,
             [id]: { downloaded: 1, total: 1, status: 'done' },
           }));
           throw err;
         }
-        setDownloaded((prev) => prev.filter((value) => value !== key));
         if (isDownloadCancelled(abort.signal)) {
-          if (!wasCached) {
-            try {
-              await deleteTafseer(key);
-            } catch (cleanupError) {
-              setProgressMap((prev) => ({
-                ...prev,
-                [id]: {
-                  downloaded: 0,
-                  total: 1,
-                  status: 'error',
-                  error: 'Could not remove cancelled download',
-                },
-              }));
-              throw cleanupError;
-            }
-          }
           setProgressMap((prev) => ({
             ...prev,
             [id]: { downloaded: 0, total: 1, status: 'cancelled' },
@@ -139,7 +105,7 @@ export function useTafseerDownload() {
         releaseDownload(abort);
       }
     },
-    [setProgressMap, setDownloaded],
+    [setProgressMap],
   );
 
   return {

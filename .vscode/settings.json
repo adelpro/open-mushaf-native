@@ -22,7 +22,7 @@
   },
   "typescript.experimental.useTsgo": true,
   "[typescriptreact]": {
-    "editor.defaultFormatter": "vscode.typescript-language-features"
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
   },
   "chat.tools.terminal.autoApprove": {
     "/^npx tsc --noEmit -p tsconfig\\.json; \\$LASTEXITCODE$/": {
@@ -31,6 +31,6 @@
     }
   },
   "[typescript]": {
-    "editor.defaultFormatter": "vscode.typescript-language-features"
+    "editor.defaultFormatter": "esbenp.prettier-vscode"
   }
 }

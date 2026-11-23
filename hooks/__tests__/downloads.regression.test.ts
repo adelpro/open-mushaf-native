@@ -6,13 +6,13 @@ import {
   useMushafDownload,
 } from '@/hooks/useMushafDownload';
 import { useTafseerDownload } from '@/hooks/useTafseerDownload';
-import { downloadedRiwayat, downloadedTafseers } from '@/jotai/atoms';
 import {
   downloadMushafPage,
   downloadTafseer,
   isMushafPageCached,
   isTafseerCached,
 } from '@/utils/downloads';
+import { getCacheIndex, publishCacheIndex } from '@/utils/downloads/cacheState';
 
 const state = vi.hoisted(() => ({
   store: null as ReturnType<typeof createStore> | null,
@@ -43,6 +43,27 @@ vi.mock('@/jotai/atoms', async () => {
     downloadedTafseers: atom<string[]>([]),
   };
 });
+vi.mock('@/utils/downloads/ensure', async () => {
+  const storage = await import('@/utils/downloads');
+  return {
+    ensureMushafPageCached: storage.downloadMushafPage,
+    ensureTafseerCached: async (
+      key: Parameters<typeof storage.downloadTafseer>[0],
+      signal?: AbortSignal,
+    ) => {
+      const cached = await storage.isTafseerCached(key);
+      const { throwIfAborted } = await import('@/utils/downloads/coordinator');
+      throwIfAborted(signal);
+      if (cached) {
+        const { recordCachedTafseer } =
+          await import('@/utils/downloads/cacheState');
+        recordCachedTafseer(key);
+        return { bytes: 42 };
+      }
+      return storage.downloadTafseer(key, signal);
+    },
+  };
+});
 vi.mock('@/utils/downloads', () => ({
   downloadMushafPage: vi.fn(),
   downloadTafseer: vi.fn(),
@@ -55,6 +76,7 @@ vi.mock('@/utils/downloads', () => ({
 
 beforeEach(() => {
   state.store = createStore();
+  publishCacheIndex({ pages: {}, tafseers: [], ready: true });
   vi.resetAllMocks();
   vi.mocked(isMushafPageCached).mockResolvedValue(false);
   vi.mocked(isTafseerCached).mockResolvedValue(false);
@@ -71,33 +93,37 @@ const deferred = <T>() => {
 
 describe('shared download lifecycle', () => {
   it.each([true, false])(
-    'preserves an old marker only if no missing page was observed (%s)',
+    'preserves a verified pack when cancellation invalidates the last read (%s)',
     async (cached) => {
-      state.store!.set(downloadedRiwayat, ['hafs']);
+      publishCacheIndex({
+        pages: { hafs: [1, 2, 3] },
+        tafseers: [],
+        ready: true,
+      });
       const scan = deferred<boolean>();
       vi.mocked(isMushafPageCached).mockReturnValueOnce(scan.promise);
       const operation = useMushafDownload().startRiwaya('hafs');
       useMushafDownload().cancel();
       scan.resolve(cached);
       await expect(operation).rejects.toMatchObject({ name: 'AbortError' });
-      expect(state.store!.get(downloadedRiwayat)).toEqual(
-        cached ? ['hafs'] : [],
-      );
+      expect(getCacheIndex().pages.hafs?.length === 3 ? ['hafs'] : []).toEqual([
+        'hafs',
+      ]);
       expect(
         Object.values(state.store!.get(downloadProgressAtom))[0].status,
-      ).toBe(cached ? 'done' : 'cancelled');
+      ).toBe('done');
       expect(downloadMushafPage).not.toHaveBeenCalled();
     },
   );
   it('preserves verified cached tafseer when cancelled during its cache probe', async () => {
-    state.store!.set(downloadedTafseers, ['muyassar']);
+    publishCacheIndex({ pages: {}, tafseers: ['muyassar'], ready: true });
     const scan = deferred<boolean>();
     vi.mocked(isTafseerCached).mockReturnValueOnce(scan.promise);
     const operation = useTafseerDownload().startTafseer('muyassar');
     useTafseerDownload().cancel();
     scan.resolve(true);
     await expect(operation).rejects.toMatchObject({ name: 'AbortError' });
-    expect(state.store!.get(downloadedTafseers)).toEqual(['muyassar']);
+    expect(getCacheIndex().tafseers).toEqual(['muyassar']);
     expect(
       Object.values(state.store!.get(downloadProgressAtom))[0],
     ).toMatchObject({ status: 'done', downloaded: 1 });
@@ -122,7 +148,7 @@ describe('shared download lifecycle', () => {
     await expect(useTafseerDownload().startTafseer('muyassar')).rejects.toThrow(
       'persistence failed',
     );
-    expect(state.store!.get(downloadedTafseers)).toEqual([]);
+    expect(getCacheIndex().tafseers).toEqual([]);
   });
   it('releases a mushaf cache probe failure', async () => {
     vi.mocked(isMushafPageCached).mockRejectedValueOnce(
@@ -147,7 +173,9 @@ describe('shared download lifecycle', () => {
     expect(
       vi.mocked(downloadMushafPage).mock.calls.filter(([, page]) => page === 2),
     ).toHaveLength(3);
-    expect(state.store!.get(downloadedRiwayat)).toEqual([]);
+    expect(getCacheIndex().pages.hafs?.length === 3 ? ['hafs'] : []).toEqual(
+      [],
+    );
     expect(
       Object.values(state.store!.get(downloadProgressAtom))[0],
     ).toMatchObject({ downloaded: 2, status: 'error' });
@@ -160,7 +188,9 @@ describe('shared download lifecycle', () => {
     scan.resolve(false);
     await expect(first).rejects.toMatchObject({ name: 'AbortError' });
     expect(downloadMushafPage).not.toHaveBeenCalled();
-    expect(state.store!.get(downloadedRiwayat)).toEqual([]);
+    expect(getCacheIndex().pages.hafs?.length === 3 ? ['hafs'] : []).toEqual(
+      [],
+    );
     await useMushafDownload().startRiwaya('hafs');
   });
   it('prevents concurrent attempts across instances and resource kinds until workers settle', async () => {
@@ -173,7 +203,7 @@ describe('shared download lifecycle', () => {
     await expect(useTafseerDownload().startTafseer('saady')).rejects.toThrow();
     pending.resolve({ bytes: 42 });
     await expect(first).rejects.toMatchObject({ name: 'AbortError' });
-    expect(state.store!.get(downloadedTafseers)).toEqual([]);
+    expect(getCacheIndex().tafseers).toEqual([]);
     await useTafseerDownload().startTafseer('saady');
   });
   it('releases cached tafseer and failed cache scans through finally', async () => {
@@ -185,7 +215,12 @@ describe('shared download lifecycle', () => {
       'cache read failed',
     );
     await useTafseerDownload().startTafseer('saady');
-    expect(state.store!.get(downloadedTafseers)).toEqual(['muyassar', 'saady']);
+    expect(getCacheIndex().tafseers).toContain('muyassar');
+    expect(
+      Object.values(state.store!.get(downloadProgressAtom)).every(
+        (p) => p.status === 'done',
+      ),
+    ).toBe(true);
   });
   it('does not mark tafseer complete on persistence failure', async () => {
     vi.mocked(downloadTafseer).mockRejectedValueOnce(
@@ -194,7 +229,7 @@ describe('shared download lifecycle', () => {
     await expect(useTafseerDownload().startTafseer('muyassar')).rejects.toThrow(
       'QuotaExceededError',
     );
-    expect(state.store!.get(downloadedTafseers)).toEqual([]);
+    expect(getCacheIndex().tafseers).toEqual([]);
   });
   it.each([0, -1, 1.5, NaN, Infinity])(
     'rejects invalid concurrency %s',

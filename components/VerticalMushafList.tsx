@@ -17,8 +17,8 @@ import { useColors, usePageAsset } from '@/hooks';
 import { mushafContrast, readingTheme } from '@/jotai/atoms';
 import { resolvePrimaryVisiblePage } from '@/utils/verticalReading';
 
+import { InlineRetry } from './InlineRetry';
 import { PageOverlay } from './PageOverlay';
-import { ThemedText } from './ThemedText';
 
 /** Intentional no-op used for deferred callbacks and ignored rejections. */
 const noop = () => undefined;
@@ -145,7 +145,7 @@ function VerticalPageItem({
   page: number;
   itemHeight: number;
 }) {
-  const { asset, isLoading, error } = usePageAsset(page);
+  const { asset, isLoading, error, retry } = usePageAsset(page);
   const readingThemeValue = useAtomValue(readingTheme);
   const mushafContrastValue = useAtomValue(mushafContrast);
   const themeConfig =
@@ -182,7 +182,7 @@ function VerticalPageItem({
         />
       ) : !isLoading && error ? (
         <View style={styles.itemLoading}>
-          <ThemedText type="defaultSemiBold">{error}</ThemedText>
+          <InlineRetry retry={retry} error={error} />
         </View>
       ) : (
         <View style={styles.itemLoading}>

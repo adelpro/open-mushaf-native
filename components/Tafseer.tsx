@@ -7,6 +7,7 @@ import { useTafseerData } from '@/hooks/useTafseerData';
 import { tafseerTab } from '@/jotai/atoms';
 
 import { styles } from './tafseer/styles';
+import { TafseerOfflineGuidance } from './tafseer/TafseerOfflineGuidance';
 import { TafseerBody, TafseerTabs } from './tafseer/TafseerView';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -31,6 +32,7 @@ export function Tafseer({ aya, surah, opacity = 1 }: Props) {
         aya={aya}
         surahName={surahName}
       />
+      <TafseerOfflineGuidance key={selectedTab} selectedTab={selectedTab} />
       <TafseerBody
         {...data}
         selectedTab={selectedTab}

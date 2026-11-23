@@ -63,9 +63,7 @@ try {
                 return (
                   cacheName.startsWith('workbox-') &&
                   !cacheName.includes('quran-images') &&
-                  !cacheName.includes('google-fonts') &&
-                  !cacheName.startsWith('mushaf-download-') &&
-                  !cacheName.startsWith('tafseer-download-')
+                  !cacheName.includes('google-fonts')
                 );
               })
               .map((cacheName) => {

@@ -13,13 +13,8 @@
  * Cache entries are keyed by full CDN URL. Explicit download caches and
  * Workbox runtime caches are separate namespaces and can contain duplicate bodies.
  *
- * **Web "is downloaded" tracking.** The MMKV-backed
- * `downloadedRiwayat` / `downloadedTafseers` atoms persist on web
- * too (they use `localStorage` via `createStorage.web.ts`), so
- * tracking happens at the atom layer — `isMushafPageCached()` here
- * reflects *what's in the Cache API*, not the atom. The Downloads
- * page reads the atoms for UI badges; the actual data lives in
- * the Cache API.
+ * Offline readiness is derived from the validated cache index. Both online
+ * reading and explicit downloads persist through these same Cache API helpers.
  */
 
 import { quranPngPageUrl } from '@/constants/pngCdn';
@@ -31,7 +26,16 @@ import {
 } from '@/constants/TafseerCdn';
 import { Riwaya } from '@/types';
 
+import {
+  assertResourceGeneration,
+  getResourceGeneration,
+  recordCachedPage,
+  recordCachedTafseer,
+  recordDeletedRiwaya,
+  recordDeletedTafseer,
+} from './cacheState';
 import { throwIfAborted } from './coordinator';
+import { fetchTafseerText } from './fetchTafseer';
 import { SVG_PAGE_BYTES_ESTIMATE } from './shared';
 import { parseTafseer, utf8ByteLength, validatePng } from './validation';
 
@@ -135,6 +139,7 @@ export async function persistMushafPage(
   bytes: Uint8Array,
   signal?: AbortSignal,
 ): Promise<number> {
+  const generation = getResourceGeneration('mushaf:' + riwaya);
   validatePng(bytes);
   throwIfAborted(signal);
   const url = quranPngPageUrl(riwaya, page);
@@ -145,6 +150,7 @@ export async function persistMushafPage(
   // shared with the Service Worker route caches.
   let committed = false;
   try {
+    assertResourceGeneration('mushaf:' + riwaya, generation);
     await cache.put(
       new Request(url),
       new Response(bytes.slice().buffer as ArrayBuffer, {
@@ -166,6 +172,8 @@ export async function persistMushafPage(
     )
       throw new Error('Page cache verification failed');
     throwIfAborted(signal);
+    assertResourceGeneration('mushaf:' + riwaya, generation);
+    recordCachedPage(riwaya, page);
     return bytes.byteLength;
   } catch (error) {
     if (committed) await cache.delete(url);
@@ -178,6 +186,7 @@ export async function downloadMushafPage(
   page: number,
   signal?: AbortSignal,
 ): Promise<{ bytes: number }> {
+  const generation = getResourceGeneration('mushaf:' + riwaya);
   const url = quranPngPageUrl(riwaya, page);
   const res = await fetch(url, signal ? { signal } : undefined);
   if (!res.ok) {
@@ -186,9 +195,22 @@ export async function downloadMushafPage(
   // Clone the response body so we can write it to our cache without
   // consuming the original stream.
   const bytes = new Uint8Array(await res.arrayBuffer());
+  assertResourceGeneration('mushaf:' + riwaya, generation);
   throwIfAborted(signal);
   validatePng(bytes);
-  const byteCount = await persistMushafPage(riwaya, page, bytes, signal);
+  let byteCount: number;
+  try {
+    byteCount = await persistMushafPage(riwaya, page, bytes, signal);
+  } catch (error) {
+    throwIfAborted(signal);
+    if (error instanceof Error && error.name === 'CacheInvalidatedError')
+      throw error;
+    const failure = new Error(
+      error instanceof Error ? error.message : 'Page cache persistence failed',
+    );
+    failure.name = 'CachePersistenceError';
+    throw failure;
+  }
   if (byteCount !== bytes.byteLength || byteCount === 0)
     throw new Error('Page persistence failed');
   throwIfAborted(signal);
@@ -227,6 +249,7 @@ export async function getMushafRiwayaDirSizeBytes(
 export async function deleteMushafRiwaya(riwaya: Riwaya): Promise<void> {
   if (typeof caches === 'undefined') return;
   await caches.delete(CACHE_NAMES.mushafPack(riwaya));
+  recordDeletedRiwaya(riwaya);
 }
 
 export function riwayaTotalPages(riwaya: Riwaya): number {
@@ -264,6 +287,7 @@ export async function persistTafseer(
   json: string,
   signal?: AbortSignal,
 ): Promise<number> {
+  const generation = getResourceGeneration('tafseer:' + key);
   parseTafseer(json, key);
   throwIfAborted(signal);
   const cache = await openCache(CACHE_NAMES.tafseer(key));
@@ -271,6 +295,7 @@ export async function persistTafseer(
   throwIfAborted(signal);
   let committed = false;
   try {
+    assertResourceGeneration('tafseer:' + key, generation);
     await cache.put(
       new Request(quranTafseerUrl(key)),
       new Response(json, {
@@ -286,6 +311,8 @@ export async function persistTafseer(
     if (!saved || (await saved.text()) !== json)
       throw new Error('Tafseer cache commit failed');
     throwIfAborted(signal);
+    assertResourceGeneration('tafseer:' + key, generation);
+    recordCachedTafseer(key);
     return utf8ByteLength(json);
   } catch (error) {
     if (committed) await cache.delete(quranTafseerUrl(key));
@@ -297,12 +324,9 @@ export async function downloadTafseer(
   key: TafseerKey,
   signal?: AbortSignal,
 ): Promise<{ bytes: number }> {
-  const url = quranTafseerUrl(key);
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
-  }
-  const text = await res.text();
+  const generation = getResourceGeneration('tafseer:' + key);
+  const text = await fetchTafseerText(key, signal);
+  assertResourceGeneration('tafseer:' + key, generation);
   throwIfAborted(signal);
   parseTafseer(text, key);
   const bytes = await persistTafseer(key, text, signal);
@@ -326,6 +350,7 @@ export async function getTafseerFileSizeBytes(
 export async function deleteTafseer(key: TafseerKey): Promise<void> {
   if (typeof caches === 'undefined') return;
   await caches.delete(CACHE_NAMES.tafseer(key));
+  recordDeletedTafseer(key);
 }
 
 /* ────── aggregated storage snapshot ────── */

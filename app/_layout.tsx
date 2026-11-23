@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { I18nManager, Platform, useColorScheme } from 'react-native';
+import { AppState, I18nManager, Platform, useColorScheme } from 'react-native';
 
 import {
   Amiri_400Regular,
@@ -30,6 +30,7 @@ import { NotificationProvider } from '@/Context/NotificationProvider';
 import { useDailyTrackerReset, useWirdReminderSync } from '@/hooks';
 import { finishedTutorial } from '@/jotai/atoms';
 import { isRTL } from '@/utils';
+import { rebuildCacheIndex } from '@/utils/downloads/cacheIndex';
 import { setupNotificationChannel } from '@/utils/notifications';
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
@@ -39,6 +40,22 @@ SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 1000 });
 
 export default function RootLayout() {
+  useEffect(() => {
+    const refresh = () => {
+      void rebuildCacheIndex().catch(() => {});
+    };
+    refresh();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') refresh();
+    });
+    if (Platform.OS === 'web' && typeof window !== 'undefined')
+      window.addEventListener('focus', refresh);
+    return () => {
+      subscription.remove();
+      if (Platform.OS === 'web' && typeof window !== 'undefined')
+        window.removeEventListener('focus', refresh);
+    };
+  }, []);
   const colorScheme = useColorScheme();
   const finishedTutorialValue = useAtomValue(finishedTutorial);
 

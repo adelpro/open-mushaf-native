@@ -20,25 +20,21 @@
  * 200ms / 800ms backoff — so a transient 5xx or socket reset
  * doesn't fail the entire queue.
  *
- * Persistence: the hook only mutates `downloadedRiwayat` (an MMKV
- * atom already in `jotai/atoms.ts`) when the loop completes without
- * being cancelled. The settings UI can observe that atom to drive
- * its cards.
+ * The hook publishes aggregate progress. Readiness is derived from validated
+ * cache entries, which are updated by the shared persistence helpers.
  */
 
 import { useCallback, useMemo } from 'react';
 
-import { atom, useAtom, useAtomValue, useSetAtom, useStore } from 'jotai';
+import { atom, useAtom, useAtomValue } from 'jotai';
 
-import { downloadedRiwayat } from '@/jotai/atoms';
 import { Riwaya } from '@/types';
 import {
-  downloadMushafPage,
   downloadTafseer,
-  isMushafPageCached,
   readMushafPageFromDisk,
   riwayaTotalPages,
 } from '@/utils/downloads';
+import { getCacheIndex } from '@/utils/downloads/cacheState';
 import {
   abortableDelay,
   acquireDownload,
@@ -47,6 +43,8 @@ import {
   releaseDownload,
   throwIfAborted,
 } from '@/utils/downloads/coordinator';
+import { ensureMushafPageCached as downloadMushafPage } from '@/utils/downloads/ensure';
+import { collectPendingPages } from '@/utils/downloads/pending';
 import {
   DownloadProgress,
   ProgressMap,
@@ -115,10 +113,8 @@ async function downloadWithRetry(
 
 // -- the hook --------------------------------------------------------
 export function useMushafDownload(options?: { concurrency?: number }) {
-  const store = useStore();
   const concurrency = options?.concurrency ?? DEFAULT_CONCURRENCY;
   const [progressMap, setProgressMap] = useAtom(downloadProgressAtom);
-  const setDownloaded = useSetAtom(downloadedRiwayat);
 
   const isBusy = useMemo(
     () =>
@@ -138,8 +134,9 @@ export function useMushafDownload(options?: { concurrency?: number }) {
       const total = riwayaTotalPages(riwaya);
       const id = resourceKeyOf({ kind: 'mushaf', riwaya });
       const abort = acquireDownload();
-      const wasDownloaded = store.get(downloadedRiwayat).includes(riwaya);
-      let cacheKnownIncomplete = false;
+      const wasDownloaded =
+        (getCacheIndex().pages[riwaya]?.length ?? 0) === total;
+      const scan = { incomplete: false };
       let doneCount = 0;
       setProgressMap((prev) => ({
         ...prev,
@@ -148,15 +145,9 @@ export function useMushafDownload(options?: { concurrency?: number }) {
       try {
         // Pages we'll actually fetch. Skip pages already on disk so
         // re-running a download that crashed partway finishes quickly.
-        const pending: number[] = [];
-        for (let page = 1; page <= total; page++) {
-          throwIfAborted(abort.signal);
-          const cached = await isMushafPageCached(riwaya, page);
-          if (!cached) {
-            cacheKnownIncomplete = true;
-            pending.push(page);
-          }
-        }
+        const pending = await collectPendingPages(riwaya, abort.signal, () => {
+          scan.incomplete = true;
+        });
 
         setProgressMap((prev) => ({
           ...prev,
@@ -207,23 +198,19 @@ export function useMushafDownload(options?: { concurrency?: number }) {
         throwIfAborted(abort.signal);
         if (errorCount > 0 || doneCount !== total)
           throw new Error('Some pages failed to download');
-        setDownloaded((prev) =>
-          prev.includes(riwaya) ? prev : [...prev, riwaya],
-        );
         setProgressMap((prev) => ({
           ...prev,
           [id]: { downloaded: total, total, status: 'done' },
         }));
       } catch (error) {
         // An interrupted read-only scan cannot invalidate an existing pack.
-        if (wasDownloaded && !cacheKnownIncomplete) {
+        if (wasDownloaded && !scan.incomplete) {
           setProgressMap((prev) => ({
             ...prev,
             [id]: { downloaded: total, total, status: 'done' },
           }));
           throw error;
         }
-        setDownloaded((prev) => prev.filter((value) => value !== riwaya));
         setProgressMap((prev) => ({
           ...prev,
           [id]: {
@@ -237,7 +224,7 @@ export function useMushafDownload(options?: { concurrency?: number }) {
         releaseDownload(abort);
       }
     },
-    [concurrency, setProgressMap, setDownloaded, store],
+    [concurrency, setProgressMap],
   );
 
   // Read from disk on demand for a one-shot accessor. Used by the

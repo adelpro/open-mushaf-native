@@ -33,8 +33,8 @@ import {
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
 import { styles } from './HorizontalMushafPage.styles';
+import { InlineRetry } from './InlineRetry';
 import { PageOverlay } from './PageOverlay';
-import { ThemedText } from './ThemedText';
 
 const audioSource = require('@/assets/sounds/page-flip-sound.mp3');
 
@@ -59,11 +59,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   const { surahData, specsData } = useQuranMetadata();
   const { defaultNumberOfPages } = specsData;
 
-  const {
-    asset,
-    isLoading: assetIsLoading,
-    error: assetError,
-  } = useImagesArray();
+  const assets = useImagesArray();
 
   useImagePreloader(currentPage);
 
@@ -150,7 +146,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
       </SafeAreaView>
     );
   }
-  if (assetIsLoading) return renderAssetLoading();
+  if (assets.isLoading) return renderAssetLoading();
 
   function renderAssetError() {
     return (
@@ -158,11 +154,11 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
         style={styles.errorContainer}
         edges={topOffset > 0 ? ['top'] : []}
       >
-        <ThemedText type="defaultSemiBold">{assetError}</ThemedText>
+        <InlineRetry retry={assets.retry} error={assets.error} />
       </SafeAreaView>
     );
   }
-  if (assetError) return renderAssetError();
+  if (assets.error) return renderAssetError();
 
   function renderImage() {
     return (
@@ -182,7 +178,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
               opacity: themeConfig.imageOpacity,
             },
         ]}
-        source={{ uri: asset?.localUri }}
+        source={{ uri: assets.asset?.localUri }}
         contentFit="fill"
         onLayout={handleImageLayout}
       />
@@ -206,7 +202,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                     opacity: themeConfig.imageOpacity,
                   },
               ]}
-              source={{ uri: asset?.localUri }}
+              source={{ uri: assets.asset?.localUri }}
               contentFit="fill"
               onLayout={handleImageLayout}
             />
@@ -226,7 +222,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
       }
       return (
         <SafeAreaView style={{ flex: 1 }} edges={topOffset > 0 ? ['top'] : []}>
-          {asset?.localUri ? (
+          {assets.asset?.localUri ? (
             renderContent()
           ) : (
             <ActivityIndicator size="large" color={tintColor} />

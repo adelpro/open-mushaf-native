@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 
-import { quranTafseerUrl, TafseerKey } from '@/constants/TafseerCdn';
+import { TafseerKey } from '@/constants/TafseerCdn';
 import { TafseerAya } from '@/types';
-import { persistTafseer, readTafseerFromDisk } from '@/utils/downloads';
 import { throwIfAborted } from '@/utils/downloads/coordinator';
+import { ensureTafseer } from '@/utils/downloads/ensure';
 import { parseTafseer } from '@/utils/downloads/validation';
 
 async function loadTafseerData(
@@ -13,24 +13,16 @@ async function loadTafseerData(
 ): Promise<TafseerAya[]> {
   const cached = cache.get(key);
   if (cached) return cached;
-  const disk = await readTafseerFromDisk(key);
+  const raw = await ensureTafseer(key, signal);
   throwIfAborted(signal);
-  let data: TafseerAya[];
-  if (disk !== null) data = parseTafseer(disk, key);
-  else {
-    const response = await fetch(quranTafseerUrl(key), { signal });
-    if (!response.ok) throw new Error('HTTP ' + response.status);
-    const raw = await response.text();
-    throwIfAborted(signal);
-    data = parseTafseer(raw, key);
-    // Cache writes are optional for online reading; failures are handled here.
-    void persistTafseer(key, raw, signal).catch(() => {});
-  }
+  const data = parseTafseer(raw, key);
   cache.set(key, data);
   return data;
 }
 
 export function useTafseerData(selectedTab: TafseerKey) {
+  const [loadedTab, setLoadedTab] = useState<TafseerKey | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const cacheRef = useRef(new Map<TafseerKey, TafseerAya[]>());
   const [cache, setCache] = useState(new Map<TafseerKey, TafseerAya[]>());
   const [tafseerData, setTafseerData] = useState<TafseerAya[] | null>(null);
@@ -52,6 +44,7 @@ export function useTafseerData(selectedTab: TafseerKey) {
         if (!active) return;
         setCache(new Map(cacheRef.current));
         setTafseerData(data);
+        setLoadedTab(selectedTab);
       } catch (err) {
         if (active)
           setError(err instanceof Error ? err.message : 'فشل تحميل التفسير');
@@ -64,6 +57,14 @@ export function useTafseerData(selectedTab: TafseerKey) {
       active = false;
       controller.abort();
     };
-  }, [selectedTab]);
-  return { cache, tafseerData, loading, error };
+  }, [selectedTab, attempt]);
+  return {
+    cache,
+    tafseerData: loadedTab === selectedTab ? tafseerData : null,
+    loading: loading || (!error && loadedTab !== selectedTab),
+    error,
+    retry: () => {
+      setAttempt((value) => value + 1);
+    },
+  };
 }

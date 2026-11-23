@@ -4,14 +4,19 @@ import { Directory, File, Paths } from 'expo-file-system';
 
 import { quranPngPageUrl } from '@/constants/pngCdn';
 import { getRiwayaMetadata, RIWAYAT_LIST } from '@/constants/riwayas';
-import {
-  quranTafseerUrl,
-  TafseerKey,
-  TAFSEERS_LIST,
-} from '@/constants/TafseerCdn';
+import { TafseerKey, TAFSEERS_LIST } from '@/constants/TafseerCdn';
 import { Riwaya } from '@/types';
 
+import {
+  assertResourceGeneration,
+  getResourceGeneration,
+  recordCachedPage,
+  recordCachedTafseer,
+  recordDeletedRiwaya,
+  recordDeletedTafseer,
+} from './cacheState';
 import { throwIfAborted } from './coordinator';
+import { fetchTafseerText } from './fetchTafseer';
 import { SVG_PAGE_BYTES_ESTIMATE } from './shared';
 import { parseTafseer, utf8ByteLength, validatePng } from './validation';
 
@@ -98,11 +103,21 @@ export function persistMushafPage(
   bytes: Uint8Array,
   signal?: AbortSignal,
 ): Promise<number> {
+  const generation = getResourceGeneration('mushaf:' + riwaya);
   return Promise.resolve().then(() => {
+    assertResourceGeneration('mushaf:' + riwaya, generation);
     validatePng(bytes);
     throwIfAborted(signal);
     const dir = ensureMushafDir(riwaya);
-    return commitFile(dir, pageFilename(page), bytes, bytes.byteLength, signal);
+    const count = commitFile(
+      dir,
+      pageFilename(page),
+      bytes,
+      bytes.byteLength,
+      signal,
+    );
+    recordCachedPage(riwaya, page);
+    return count;
   });
 }
 
@@ -112,15 +127,29 @@ export async function downloadMushafPage(
   page: number,
   signal?: AbortSignal,
 ): Promise<{ bytes: number }> {
+  const generation = getResourceGeneration('mushaf:' + riwaya);
   const url = quranPngPageUrl(riwaya, page);
   const res = await fetch(url, signal ? { signal } : undefined);
   if (!res.ok) {
     throw new Error(`HTTP ${res.status} fetching ${url}`);
   }
   const bytes = new Uint8Array(await res.arrayBuffer());
+  assertResourceGeneration('mushaf:' + riwaya, generation);
   throwIfAborted(signal);
   validatePng(bytes);
-  const byteCount = await persistMushafPage(riwaya, page, bytes, signal);
+  let byteCount: number;
+  try {
+    byteCount = await persistMushafPage(riwaya, page, bytes, signal);
+  } catch (error) {
+    throwIfAborted(signal);
+    if (error instanceof Error && error.name === 'CacheInvalidatedError')
+      throw error;
+    const failure = new Error(
+      error instanceof Error ? error.message : 'Page cache persistence failed',
+    );
+    failure.name = 'CachePersistenceError';
+    throw failure;
+  }
   if (byteCount !== bytes.byteLength || byteCount === 0)
     throw new Error('Page persistence failed');
   throwIfAborted(signal);
@@ -169,6 +198,7 @@ export function deleteMushafRiwaya(riwaya: Riwaya): Promise<void> {
   return Promise.resolve().then(() => {
     const dir = mushafDir(riwaya);
     if (dir.exists) dir.delete();
+    recordDeletedRiwaya(riwaya);
   });
 }
 
@@ -227,16 +257,20 @@ export function persistTafseer(
   json: string,
   signal?: AbortSignal,
 ): Promise<number> {
+  const generation = getResourceGeneration('tafseer:' + key);
   return Promise.resolve().then(() => {
+    assertResourceGeneration('tafseer:' + key, generation);
     parseTafseer(json, key);
     throwIfAborted(signal);
-    return commitFile(
+    const count = commitFile(
       ensureTafseerDir(),
       tafseerFilename(key),
       json,
       utf8ByteLength(json),
       signal,
     );
+    recordCachedTafseer(key);
+    return count;
   });
 }
 
@@ -244,12 +278,9 @@ export async function downloadTafseer(
   key: TafseerKey,
   signal?: AbortSignal,
 ): Promise<{ bytes: number }> {
-  const url = quranTafseerUrl(key);
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
-  }
-  const text = await res.text();
+  const generation = getResourceGeneration('tafseer:' + key);
+  const text = await fetchTafseerText(key, signal);
+  assertResourceGeneration('tafseer:' + key, generation);
   throwIfAborted(signal);
   parseTafseer(text, key);
   const bytes = await persistTafseer(key, text, signal);
@@ -276,6 +307,7 @@ export function deleteTafseer(key: TafseerKey): Promise<void> {
   return Promise.resolve().then(() => {
     const file = new File(tafseerDir(), tafseerFilename(key));
     if (file.exists) file.delete();
+    recordDeletedTafseer(key);
   });
 }
 
