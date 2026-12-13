@@ -6,12 +6,17 @@
 import { RIWAYAT_LIST } from '@/constants/riwayas';
 import { quranSvgPageUrl } from '@/constants/svgCdn';
 import {
+  fetchTafseerPayload,
   quranTafseerUrl,
   TafseerKey,
   TAFSEERS_LIST,
 } from '@/constants/TafseerCdn';
 import { Riwaya } from '@/types';
-import { compressUtf8ToGzip, decompressGzipToUtf8 } from '@/utils/compression';
+import {
+  compressUtf8ToGzipAsync,
+  decompressGzipToUtf8Async,
+  ensureGzipBytesAsync,
+} from '@/utils/compression';
 
 import { RIWAYA_PAGE_COUNTS, SVG_PAGE_BYTES_ESTIMATE } from './shared';
 
@@ -169,7 +174,29 @@ export async function readTafseerFromDisk(
   const res = await cache.match(quranTafseerUrl(key));
   if (!res) return null;
   const buffer = await res.arrayBuffer();
-  return decompressGzipToUtf8(new Uint8Array(buffer));
+  return decompressGzipToUtf8Async(new Uint8Array(buffer));
+}
+
+export async function persistTafseerBytes(
+  key: TafseerKey,
+  rawBytes: Uint8Array,
+): Promise<number> {
+  const cache = await openCache(CACHE_NAMES.tafseer(key));
+  if (!cache) return 0;
+  const compressed = await ensureGzipBytesAsync(rawBytes);
+  const payload = new Blob([new Uint8Array(compressed)], {
+    type: 'application/gzip',
+  });
+  return putInCache(
+    cache,
+    quranTafseerUrl(key),
+    payload,
+    compressed.byteLength,
+    {
+      'Content-Type': 'application/gzip',
+      'X-Content-Encoding': 'gzip',
+    },
+  );
 }
 
 export async function persistTafseer(
@@ -178,7 +205,7 @@ export async function persistTafseer(
 ): Promise<number> {
   const cache = await openCache(CACHE_NAMES.tafseer(key));
   if (!cache) return 0;
-  const compressed = compressUtf8ToGzip(json);
+  const compressed = await compressUtf8ToGzipAsync(json);
   const payload = new Blob([new Uint8Array(compressed)], {
     type: 'application/gzip',
   });
@@ -198,13 +225,8 @@ export async function downloadTafseer(
   key: TafseerKey,
   signal?: AbortSignal,
 ): Promise<{ bytes: number }> {
-  const url = quranTafseerUrl(key);
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
-  }
-  const text = await res.text();
-  const bytes = await persistTafseer(key, text);
+  const { bytes: rawBytes } = await fetchTafseerPayload(key, signal);
+  const bytes = await persistTafseerBytes(key, rawBytes);
   return { bytes };
 }
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { useAtom, useSetAtom } from 'jotai';
+import { useAtom, useSetAtom } from 'jotai/react';
 import {
   ArrowUpRightIcon,
   BookmarkSimpleIcon,
@@ -114,47 +114,27 @@ export function ReadingPositionBanner() {
           style={[styles.buttonsContainer, { backgroundColor: cardColor }]}
         >
           <ThemedButton
+            inline
             variant="primary"
-            style={[styles.button]}
+            style={styles.button}
             onPress={handleSaveCurrentPosition}
             accessibilityLabel="حفظ موضع الحالي"
             accessibilityHint={`حفظ موضع الحالي ${currentPage}`}
           >
-            <ThemedView style={styles.buttonContent}>
-              <BookmarkSimpleIcon size={22} weight="fill" color="white" />
-              <ThemedText
-                style={{
-                  fontFamily: 'Tajawal_400Regular',
-                  backgroundColor: 'transparent',
-                  color: 'white',
-                }}
-              >
-                حفظ
-              </ThemedText>
-            </ThemedView>
+            <BookmarkSimpleIcon size={18} weight="fill" color="white" />
+            {'حفظ'}
           </ThemedButton>
 
           <ThemedButton
+            inline
             variant="outlined-primary"
             style={[styles.button, { backgroundColor: cardColor }]}
             onPress={handleReturnToSavedPosition}
             accessibilityLabel="العودة إلى موضع القراءة"
             accessibilityHint={`العودة إلى موضع القراءة ${currentSavedPage}`}
           >
-            <ThemedView
-              style={[styles.buttonContent, { backgroundColor: 'transparent' }]}
-            >
-              <ArrowUpRightIcon size={22} color={primaryColor} />
-              <ThemedText
-                style={{
-                  fontFamily: 'Tajawal_400Regular',
-                  color: primaryColor,
-                  backgroundColor: 'transparent',
-                }}
-              >
-                العودة
-              </ThemedText>
-            </ThemedView>
+            <ArrowUpRightIcon size={18} color={primaryColor} />
+            {'العودة'}
           </ThemedButton>
         </ThemedView>
       )}
@@ -187,23 +167,18 @@ const styles = StyleSheet.create({
     marginRight: 10,
   },
   button: {
-    width: 150,
-    minWidth: 120,
+    flex: 1,
+    maxWidth: 180,
+    minHeight: 44,
+    paddingVertical: 8,
   },
   buttonsContainer: {
     flexDirection: 'row',
     justifyContent: 'center',
-    alignItems: 'center',
-    gap: 10,
+    alignItems: 'stretch',
+    gap: 12,
     width: '100%',
     marginTop: 5,
-  },
-  buttonContent: {
-    flexDirection: 'row-reverse',
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: 'transparent',
-    gap: 10,
   },
   toggleIcon: {
     width: '100%',

@@ -19,7 +19,7 @@ import {
 } from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useAtomValue } from 'jotai';
+import { useAtomValue } from 'jotai/react';
 import { HelmetProvider } from 'react-helmet-async';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -95,7 +95,7 @@ export default function RootLayout() {
           <GestureHandlerRootView
             style={{
               flex: 1,
-              direction: Platform.OS === 'web' ? undefined : 'rtl',
+              ...(Platform.OS === 'web' ? {} : { direction: 'rtl' as const }),
               backgroundColor:
                 colorScheme === 'dark'
                   ? DarkTheme.colors.background

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { Platform, StyleSheet, useColorScheme } from 'react-native';
 
 import { Tabs } from 'expo-router';
 import { useAtomValue } from 'jotai/react';
@@ -24,16 +24,22 @@ export default function TabLayout() {
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
           display: menuStateValue ? 'flex' : 'none',
+          backgroundColor: Colors[colorScheme ?? 'light'].background,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          borderTopColor: colorScheme === 'dark' ? '#2A2A2A' : '#E6E1D6',
+          height: (Platform.OS === 'ios' ? 54 : 62) + insets.bottom,
+          paddingTop: 6,
+          paddingBottom: Math.max(insets.bottom, 6),
+        },
+        tabBarItemStyle: {
           justifyContent: 'center',
-          flexDirection: 'column-reverse',
-          height:
-            Platform.OS === 'ios' ? 45 + insets.bottom : 65 + insets.bottom,
-          paddingBottom: insets.bottom,
-          borderWidth: 0.5,
+          alignItems: 'center',
         },
         tabBarLabelStyle: {
-          fontFamily: 'Tajawal_400Regular',
-          marginTop: 8,
+          fontFamily: 'Tajawal_500Medium',
+          fontSize: 12,
+          includeFontPadding: false,
+          marginTop: 2,
         },
         tabBarIconStyle: {},
         headerShown: false,

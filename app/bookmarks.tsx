@@ -178,6 +178,7 @@ export default function BookmarksScreen() {
 
               <ThemedView style={styles.modalActions}>
                 <ThemedButton
+                  inline
                   variant="outlined-primary"
                   onPress={() => setAddModalVisible(false)}
                   style={styles.modalButton}
@@ -185,6 +186,7 @@ export default function BookmarksScreen() {
                   إلغاء
                 </ThemedButton>
                 <ThemedButton
+                  inline
                   variant="primary"
                   onPress={addBookmark}
                   style={styles.modalButton}
@@ -230,6 +232,7 @@ export default function BookmarksScreen() {
 
               <ThemedView style={styles.modalActions}>
                 <ThemedButton
+                  inline
                   variant="outlined-primary"
                   onPress={() => setDeleteModalVisible(false)}
                   style={styles.modalButton}
@@ -237,6 +240,7 @@ export default function BookmarksScreen() {
                   إلغاء
                 </ThemedButton>
                 <ThemedButton
+                  inline
                   variant="danger"
                   onPress={() =>
                     selectedBookmark && removeBookmark(selectedBookmark.id)
@@ -383,12 +387,13 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    alignItems: 'stretch',
+    gap: 12,
     backgroundColor: 'transparent',
     width: '100%',
   },
   modalButton: {
-    width: '40%',
-    maxWidth: 120,
+    flex: 1,
+    minHeight: 46,
   },
 });

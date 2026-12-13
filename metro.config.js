@@ -15,6 +15,7 @@ config.transformer = {
 // Module resolution
 config.resolver = {
   ...config.resolver,
+  blockList: [/[/\\]cdn[/\\].*/],
   assetExts: [
     ...new Set([
       ...config.resolver.assetExts.filter((ext) => ext !== 'svg'),

@@ -1,9 +1,16 @@
-import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { useAtom, useSetAtom } from 'jotai/react';
 import {
+  ArrowClockwiseIcon,
   CheckCircleIcon,
   CloudSlashIcon,
   DownloadSimpleIcon,
@@ -13,7 +20,7 @@ import HTMLView from 'react-native-htmlview';
 
 import {
   DEFAULT_TAFSEER,
-  quranTafseerUrl,
+  fetchTafseerPayload,
   TAFSEER_ARABIC_LABEL,
   TafseerKey,
   TAFSEERS_LIST,
@@ -27,8 +34,9 @@ import {
 } from '@/hooks';
 import { audioPlayerVisible, audioTargetAyah, tafseerTab } from '@/jotai/atoms';
 import { TafseerAya } from '@/types';
-import { persistTafseer, readTafseerFromDisk } from '@/utils/downloads';
+import { persistTafseerBytes, readTafseerFromDisk } from '@/utils/downloads';
 
+import { ThemedButton } from './ThemedButton';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
@@ -42,7 +50,8 @@ type Props = {
 };
 
 export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
-  const { tintColor, textColor, primaryColor } = useColors();
+  const { tintColor, textColor, primaryColor, cardColor, iconColor } =
+    useColors();
   const { surahData, specsData } = useQuranMetadata();
   const { countBesmalAya } = specsData ?? {};
   const router = useRouter();
@@ -55,13 +64,12 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
   const selectedTab: TafseerKey =
     selectedTabRaw in TAFSEER_ARABIC_LABEL ? selectedTabRaw : DEFAULT_TAFSEER;
 
+  const cacheRef = useRef<Partial<Record<TafseerKey, TafseerAya[]>>>({});
   const [tafseerData, setTafseerData] = useState<TafseerAya[] | null>(null);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
-
-  const [cache, setCache] = useState<Record<TafseerKey, TafseerAya[] | null>>(
-    {} as Record<TafseerKey, TafseerAya[] | null>,
-  );
+  const [retryTick, setRetryTick] = useState<number>(0);
+  const [, setCacheVersion] = useState<number>(0);
 
   useEffect(() => {
     const currentSurah = surahData.find((s) => s.number === surah);
@@ -69,70 +77,80 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
   }, [surah, surahData]);
 
   useEffect(() => {
+    const controller = new AbortController();
     let isActive = true;
+    let persistTimer: ReturnType<typeof setTimeout> | undefined;
 
-    const fetchTafseer = async () => {
-      if (cache[selectedTab] !== undefined) {
-        setTafseerData(cache[selectedTab]);
+    const loadTafseer = async () => {
+      const cached = cacheRef.current[selectedTab];
+      if (cached !== undefined) {
+        setTafseerData(cached);
         setError(null);
+        setLoading(false);
         return;
       }
 
       setLoading(true);
       setError(null);
+      setTafseerData(null);
+
       try {
-        // Check offline store (native filesystem or web Cache API) first.
         const diskRaw = await readTafseerFromDisk(selectedTab);
         if (diskRaw != null) {
           try {
             const data = (JSON.parse(diskRaw) as TafseerAya[]) || [];
-            if (!isActive) return;
+            if (!isActive || controller.signal.aborted) return;
+            cacheRef.current[selectedTab] = data;
             setTafseerData(data);
-            setCache((prev) => ({ ...prev, [selectedTab]: data }));
+            setCacheVersion((v) => v + 1);
             return;
           } catch {
-            // Corrupt JSON on disk — fall through to CDN fetch.
+            // Corrupt JSON on disk — fall through to network fetch.
           }
         }
 
-        const url = quranTafseerUrl(selectedTab);
-        const response = await fetch(url);
-        if (!response.ok) {
-          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-        }
-        const rawText = await response.text();
-        const data = (JSON.parse(rawText) as TafseerAya[]) || [];
-        if (!isActive) return;
-        setTafseerData(data);
-        setCache((prev) => ({ ...prev, [selectedTab]: data }));
+        const { bytes, text } = await fetchTafseerPayload(
+          selectedTab,
+          controller.signal,
+        );
+        const data = (JSON.parse(text) as TafseerAya[]) || [];
+        if (!isActive || controller.signal.aborted) return;
 
-        // Best-effort download-as-you-use persistence.
-        try {
-          await persistTafseer(selectedTab, rawText);
-        } catch {
-          // Ignore cache write/quota failures during live reading.
-        }
+        cacheRef.current[selectedTab] = data;
+        setTafseerData(data);
+        setCacheVersion((v) => v + 1);
+
+        // Defer disk write so the UI renders immediately (zero re-compression if already .gz).
+        persistTimer = setTimeout(() => {
+          void persistTafseerBytes(selectedTab, bytes).catch(() => undefined);
+        }, 150);
       } catch (err) {
-        if (!isActive) return;
-        setError(err instanceof Error ? err.message : 'فشل تحميل التفسير');
+        if (!isActive || controller.signal.aborted) return;
+        setError(err instanceof Error ? err.message : 'تعذّر تحميل التفسير');
         setTafseerData(null);
       } finally {
-        if (isActive) setLoading(false);
+        if (isActive && !controller.signal.aborted) {
+          setLoading(false);
+        }
       }
     };
 
-    void fetchTafseer();
+    void loadTafseer();
 
     return () => {
       isActive = false;
+      controller.abort();
+      if (persistTimer) clearTimeout(persistTimer);
     };
-  }, [selectedTab, surah, aya, cache]);
+  }, [selectedTab, surah, aya, retryTick]);
 
   const formattedTafseerHtml = useTafseerContent({
     tafseerData,
     surah,
     aya,
   });
+
+  const logicalAya = countBesmalAya ? aya : Math.max(1, aya - 1);
 
   return (
     <ThemedView
@@ -142,11 +160,10 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
         style={[styles.headerRow, { backgroundColor: 'transparent' }]}
       >
         <ThemedText style={[styles.title, { backgroundColor: 'transparent' }]}>
-          {surahName} - الآية {countBesmalAya ? aya : aya - 1}
+          {surahName} - الآية {logicalAya}
         </ThemedText>
         <Pressable
           onPress={() => {
-            const logicalAya = countBesmalAya ? aya : Math.max(1, aya - 1);
             setAudioTargetAyah({ surah, aya: logicalAya });
             setAudioPlayerVisible(true);
             onRequestClose?.();
@@ -171,40 +188,59 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
         </Pressable>
       </ThemedView>
 
-      <ThemedView style={[styles.tabs, { backgroundColor: 'transparent' }]}>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.tabsContent}
+        style={styles.tabsScroll}
+      >
         {TAB_KEYS.map((tabKey) => {
           const isSelected = tabKey === selectedTab;
+          const cachedData = cacheRef.current[tabKey];
           const hasContent =
-            cache[tabKey] !== undefined
+            cachedData !== undefined
               ? !hasNoTafseerContent({
-                  tafseerData: cache[tabKey],
+                  tafseerData: cachedData,
                   surah,
                   aya,
                 })
               : true;
 
-          const isDisabled = !hasContent && cache[tabKey] !== undefined;
+          const isDisabled = !hasContent && cachedData !== undefined;
           const isDownloaded = tafseerIsDownloaded(tabKey);
 
           return (
             <Pressable
               key={tabKey}
-              style={[
-                styles.tabButton,
-                isSelected && styles.activeTab,
-                isSelected && { borderColor: tintColor },
+              style={({ pressed }) => [
+                styles.tabPill,
+                isSelected
+                  ? {
+                      backgroundColor: primaryColor,
+                      borderColor: primaryColor,
+                    }
+                  : {
+                      backgroundColor: cardColor,
+                      borderColor: textColor + '22',
+                    },
                 isDisabled && styles.disabledTab,
-                { backgroundColor: 'transparent' },
+                pressed && !isDisabled && { opacity: 0.75 },
               ]}
               onPress={() => setSelectedTab(tabKey)}
               accessibilityLabel={`${TAFSEER_ARABIC_LABEL[tabKey]} tab for Surah ${surahName}, Aya ${aya}`}
               accessibilityHint={`Tap to see the tafseer for Surah ${surahName}, Aya ${aya} from ${TAFSEER_ARABIC_LABEL[tabKey]}`}
+              accessibilityRole="tab"
+              accessibilityState={{
+                selected: isSelected,
+                disabled: isDisabled,
+              }}
               disabled={isDisabled}
             >
               <ThemedText
                 numberOfLines={1}
                 style={[
-                  { color: tintColor, backgroundColor: 'transparent' },
+                  styles.tabLabel,
+                  { color: isSelected ? '#ffffff' : textColor },
                   isDisabled && styles.disabledTabText,
                 ]}
               >
@@ -212,68 +248,70 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
               </ThemedText>
               {isDownloaded ? (
                 <CheckCircleIcon
-                  size={12}
+                  size={13}
                   weight="fill"
-                  color={primaryColor}
-                  style={styles.tabDownloadedBadge}
+                  color={isSelected ? '#ffffff' : primaryColor}
                 />
-              ) : (
-                <DownloadSimpleIcon
-                  size={12}
-                  color={tintColor + '88'}
-                  style={styles.tabDownloadedBadge}
-                />
-              )}
+              ) : null}
             </Pressable>
           );
         })}
-      </ThemedView>
+      </ScrollView>
 
       {loading ? (
-        <ActivityIndicator size="large" color={tintColor} />
+        <View style={styles.loadingState}>
+          <ActivityIndicator size="large" color={tintColor} />
+          <ThemedText style={[styles.loadingHint, { color: iconColor }]}>
+            جارٍ تحميل {TAFSEER_ARABIC_LABEL[selectedTab]}...
+          </ThemedText>
+        </View>
       ) : error && !tafseerData ? (
         <ThemedView
-          style={[styles.notDownloadedCard, { borderColor: tintColor + '44' }]}
+          style={[
+            styles.notDownloadedCard,
+            {
+              backgroundColor: cardColor,
+              borderColor: iconColor + '33',
+            },
+          ]}
         >
-          <CloudSlashIcon
-            size={28}
-            color={primaryColor}
-            style={{ marginBottom: 6 }}
-          />
-          <ThemedText type="defaultSemiBold" style={{ textAlign: 'center' }}>
-            تعذّر تحميل التفسير دون اتصال
+          <CloudSlashIcon size={28} color={primaryColor} />
+          <ThemedText type="defaultSemiBold" style={styles.errorTitle}>
+            تعذّر تحميل التفسير
           </ThemedText>
-          <ThemedText
-            style={{
-              fontSize: 12,
-              opacity: 0.6,
-              textAlign: 'center',
-              marginTop: 6,
-              marginBottom: 12,
-            }}
-          >
+          <ThemedText style={[styles.errorSubtitle, { color: iconColor }]}>
+            تحقق من اتصال الإنترنت أو افتح التنزيلات لحفظ الكتاب دون اتصال.
+          </ThemedText>
+          <ThemedText style={[styles.errorDetail, { color: iconColor }]}>
             {error}
           </ThemedText>
-          <Pressable
-            onPress={() => router.push('/downloads')}
-            style={({ pressed }) => [
-              styles.notDownloadedCta,
-              {
-                backgroundColor: primaryColor + '15',
-                borderColor: primaryColor + '55',
-                opacity: pressed ? 0.7 : 1,
-              },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="افتح صفحة التنزيلات"
-          >
-            <DownloadSimpleIcon size={16} color={primaryColor} />
-            <ThemedText
-              style={[styles.notDownloadedCtaLabel, { color: primaryColor }]}
+
+          <View style={styles.errorActionsRow}>
+            <ThemedButton
+              inline
+              variant="primary"
+              style={styles.errorActionBtn}
+              onPress={() => setRetryTick((t) => t + 1)}
+              accessibilityLabel="إعادة المحاولة"
             >
-              افتح التنزيلات
-            </ThemedText>
-          </Pressable>
+              <ArrowClockwiseIcon size={16} color="#ffffff" />
+              {'إعادة المحاولة'}
+            </ThemedButton>
+
+            <ThemedButton
+              inline
+              variant="outlined-primary"
+              style={styles.errorActionBtn}
+              onPress={() => {
+                onRequestClose?.();
+                router.push('/downloads');
+              }}
+              accessibilityLabel="التنزيلات"
+            >
+              <DownloadSimpleIcon size={16} color={primaryColor} />
+              {'التنزيلات'}
+            </ThemedButton>
+          </View>
         </ThemedView>
       ) : tafseerData ? (
         <ThemedView style={{ flex: 1 }}>
@@ -324,6 +362,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     padding: 8,
     fontFamily: 'Amiri_400Regular',
+    includeFontPadding: false,
   },
   headerRow: {
     flexDirection: 'row',
@@ -335,63 +374,99 @@ const styles = StyleSheet.create({
   listenButton: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
+    height: 34,
     paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
+    borderRadius: 17,
     borderWidth: 1,
   },
   listenButtonLabel: {
     fontSize: 13,
     fontFamily: 'Tajawal_700Bold',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
-  tabs: {
+  tabsScroll: {
+    flexGrow: 0,
+    marginBottom: 12,
+  },
+  tabsContent: {
     flexDirection: 'row',
     alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: 6,
-    marginBottom: 10,
+    gap: 8,
+    paddingHorizontal: 4,
   },
-  tabButton: {
+  tabPill: {
+    height: 36,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1,
     flexDirection: 'row',
+    alignItems: 'center',
     justifyContent: 'center',
-    alignItems: 'center',
-    flexShrink: 1,
-    paddingVertical: 10,
-    paddingHorizontal: 15,
+    gap: 5,
   },
-  activeTab: {
-    borderBottomWidth: 2,
+  tabLabel: {
+    fontSize: 13,
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   disabledTab: {
-    opacity: 0.5,
+    opacity: 0.45,
   },
   disabledTabText: {
     textDecorationLine: 'line-through',
   },
-  tabDownloadedBadge: {
-    marginHorizontal: 3,
+  loadingState: {
+    paddingVertical: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  loadingHint: {
+    fontSize: 13,
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
   },
   notDownloadedCard: {
     borderWidth: 1,
-    borderRadius: 12,
-    padding: 16,
-    marginTop: 16,
+    borderRadius: 14,
+    padding: 18,
+    marginTop: 12,
     alignItems: 'center',
+    gap: 6,
   },
-  notDownloadedCta: {
+  errorTitle: {
+    textAlign: 'center',
+    fontSize: 16,
+    marginTop: 4,
+  },
+  errorSubtitle: {
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 20,
+    fontFamily: 'Tajawal_400Regular',
+  },
+  errorDetail: {
+    fontSize: 11,
+    opacity: 0.65,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  errorActionsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     justifyContent: 'center',
-    gap: 8,
-    paddingVertical: 8,
-    paddingHorizontal: 16,
-    borderRadius: 18,
-    borderWidth: 1,
-    alignSelf: 'center',
+    gap: 10,
+    width: '100%',
+    marginTop: 6,
   },
-  notDownloadedCtaLabel: {
-    fontSize: 14,
-    fontFamily: 'Tajawal_500Medium',
+  errorActionBtn: {
+    flex: 1,
+    minHeight: 44,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
   },
 });

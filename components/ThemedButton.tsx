@@ -7,6 +7,8 @@ import { getButtonVariantStyles } from '@/utils';
 export type ThemedButtonProps = PressableProps & {
   lightColor?: string;
   darkColor?: string;
+  /** Allow button to size to its flex/row container instead of 90% full width. */
+  inline?: boolean;
   /** Standard theme-aware button variant. */
   variant?:
     | 'default'
@@ -28,6 +30,7 @@ export type ThemedButtonProps = PressableProps & {
  */
 export function ThemedButton({
   style,
+  inline = false,
   variant = 'default',
   children,
   disabled,
@@ -35,6 +38,7 @@ export function ThemedButton({
 }: ThemedButtonProps) {
   const colors = useColors();
   const variantStyles = getButtonVariantStyles(variant, colors);
+  const isOutlined = variant.startsWith('outlined-');
 
   const renderedChildren = React.Children.map(children, (child) => {
     if (typeof child === 'string' || typeof child === 'number') {
@@ -56,6 +60,8 @@ export function ThemedButton({
       disabled={disabled}
       style={(state) => [
         styles.base,
+        inline ? styles.inline : styles.fullWidth,
+        !isOutlined && styles.filledElevation,
         {
           backgroundColor:
             variantStyles.backgroundColor ?? colors.backgroundColor,
@@ -77,21 +83,30 @@ const styles = StyleSheet.create({
   base: {
     paddingVertical: 12,
     paddingHorizontal: 18,
-    borderRadius: 12,
+    borderRadius: 10,
     minHeight: 48,
-    width: '90%',
-    maxWidth: 640,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    elevation: 3,
+  },
+  filledElevation: {
+    elevation: 1,
+  },
+  fullWidth: {
+    width: '90%',
+    maxWidth: 640,
+  },
+  inline: {
+    flexShrink: 1,
   },
   text: {
     fontFamily: 'Tajawal_700Bold',
-    fontSize: 16,
-    lineHeight: 22,
+    fontSize: 15,
+    lineHeight: 20,
     textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
     flexShrink: 1,
   },
   pressed: {

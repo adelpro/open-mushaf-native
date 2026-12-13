@@ -4,8 +4,9 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { CheckCircleIcon, SparkleIcon } from 'phosphor-react-native';
 
 import changeLogsJSON from '@/assets/changelogs.json';
+import { ThemedButton } from '@/components/ThemedButton';
 import { ThemedText } from '@/components/ThemedText';
-import { NativeBottomSheet, NativeButton } from '@/components/ui';
+import { NativeBottomSheet } from '@/components/ui';
 import { useColors } from '@/hooks';
 import { getAppVersion } from '@/utils';
 
@@ -87,12 +88,15 @@ export function ChangeLogs({ visible, onClose }: ChangeLogsProps) {
           ))}
         </View>
 
-        <NativeButton
-          label="متابعة القراءة"
-          variant="filled"
-          seedColor={primaryColor}
+        <ThemedButton
+          inline
+          variant="primary"
+          style={styles.continueButton}
           onPress={onClose}
-        />
+          accessibilityLabel="متابعة القراءة"
+        >
+          {'متابعة القراءة'}
+        </ThemedButton>
       </View>
     </NativeBottomSheet>
   );
@@ -125,6 +129,10 @@ const styles = StyleSheet.create({
     lineHeight: 28,
     fontFamily: 'Tajawal_700Bold',
     textAlign: 'left',
+  },
+  continueButton: {
+    width: '100%',
+    minHeight: 48,
   },
   cards: {
     gap: 10,

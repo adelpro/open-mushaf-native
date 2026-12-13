@@ -210,17 +210,14 @@ export default function TrackerScreen() {
 
             <ThemedView style={styles.resetButtonsContainer}>
               <ThemedButton
+                inline
                 variant="primary"
                 style={styles.resetButton}
                 onPress={() => setConfirmModalVisible(true)}
                 accessibilityLabel="إعادة التعيين"
               >
-                <ThemedView style={styles.resetButtonContent}>
-                  <ArrowsClockwiseIcon size={16} color={textColor} />
-                  <ThemedText style={styles.resetButtonText}>
-                    إعادة التعيين
-                  </ThemedText>
-                </ThemedView>
+                <ArrowsClockwiseIcon size={17} color="#ffffff" />
+                {'إعادة التعيين'}
               </ThemedButton>
             </ThemedView>
           </ThemedView>
@@ -265,6 +262,7 @@ export default function TrackerScreen() {
 
               <ThemedView style={styles.modalActions}>
                 <ThemedButton
+                  inline
                   variant="outlined-primary"
                   onPress={() => setConfirmModalVisible(false)} // Just close modal
                   style={styles.modalButton}
@@ -272,6 +270,7 @@ export default function TrackerScreen() {
                   إلغاء
                 </ThemedButton>
                 <ThemedButton
+                  inline
                   variant="primary"
                   onPress={() => performReset()} // Call the reset logic
                   style={styles.modalButton}
@@ -365,18 +364,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     backgroundColor: 'transparent',
   },
-  resetButton: { paddingHorizontal: 16, paddingVertical: 8 }, // This padding controls the space around the icon and text
-  resetButtonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-    backgroundColor: 'transparent',
-  },
-  resetButtonText: {
-    fontFamily: 'Tajawal_400Regular',
-    fontSize: 18,
-  },
+  resetButton: { paddingHorizontal: 20, paddingVertical: 10 },
 
   // Add Modal Styles (copied from settings.tsx and adjusted slightly)
   modalOverlay: {
@@ -423,12 +411,13 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    alignItems: 'stretch',
+    gap: 12,
     width: '100%',
-    backgroundColor: 'transparent', // Ensure actions background is transparent
+    backgroundColor: 'transparent',
   },
   modalButton: {
-    width: '40%', // Use percentage for better responsiveness
-    maxWidth: 120, // Add maxWidth to prevent buttons getting too large
+    flex: 1,
+    minHeight: 46,
   },
 });

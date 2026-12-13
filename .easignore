@@ -35,3 +35,6 @@ screenshots/
 firebase.json
 google-services.json
 .firebase
+
+# CDN-only compressed assets (never bundled into native binaries)
+cdn/

@@ -1,27 +1,18 @@
-import React, { useMemo, useState } from 'react';
+import React, { useState } from 'react';
 import {
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   useColorScheme,
-  useWindowDimensions,
   View,
 } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { useAtom, useSetAtom } from 'jotai/react';
 import {
-  BellIcon,
   BookOpenIcon,
-  CaretLeftIcon,
-  CaretRightIcon,
-  CheckCircleIcon,
-  ColumnsIcon,
+  CheckIcon,
   DownloadSimpleIcon,
-  HeadphonesIcon,
-  SparkleIcon,
-  WifiHighIcon,
 } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -29,137 +20,76 @@ import { SegmentedControl } from '@/components/SegmentControl';
 import { ThemedButton } from '@/components/ThemedButton';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { NativeSwitch } from '@/components/ui';
-import {
-  READING_THEME_KEYS,
-  READING_THEME_LABELS,
-  riwayaOptions,
-} from '@/constants';
+import { READING_THEME_KEYS, riwayaOptions } from '@/constants';
 import { READING_THEMES } from '@/constants/readingThemes';
 import { useColors } from '@/hooks';
 import {
   currentAppVersion,
-  dailyTrackerCompleted,
   finishedTutorial,
   firstLaunchSeenDownloads,
   mushafRiwaya,
-  readingMode,
   readingTheme,
-  remindersAtom,
-  selectedRecitationId,
 } from '@/jotai/atoms';
 import { getAppVersion, RiwayaByIndice, RiwayaByValue } from '@/utils';
-import { FALLBACK_ITQAN_RECITATIONS } from '@/utils/itqanAudio';
-import {
-  requestNotificationPermissions,
-  syncWirdReminders,
-} from '@/utils/notifications';
-import {
-  getReadingModeByIndex,
-  getReadingModeIndex,
-} from '@/utils/readingMode';
 
 const TOTAL_STEPS = 3;
-const READING_MODE_OPTIONS = ['أفقي (تقليب)', 'عمودي (تمرير)'];
 
-const FEATURE_CARDS = [
-  {
-    key: 'vector',
-    title: 'عرض متجهي فائق الوضوح',
-    subtitle:
-      'صفحات دقيقة مع عرض صفحتين تلقائيًا للأجهزة اللوحية والشاشات الواسعة.',
-    Icon: BookOpenIcon,
-  },
-  {
-    key: 'tafseer',
-    title: 'تفسير وتلاوة باللمس',
-    subtitle:
-      'اضغط على أي كلمة لعرض التفاسير المعتمدة أو الاستماع الفوري للآية.',
-    Icon: ColumnsIcon,
-  },
-  {
-    key: 'audio',
-    title: 'مشغل تلاوة إتقان المدمج',
-    subtitle: 'متابعة متزامنة مع سرعة التلاوة والتكرار والتخزين التلقائي.',
-    Icon: HeadphonesIcon,
-  },
-  {
-    key: 'offline',
-    title: 'خفيف ويعمل دون اتصال',
-    subtitle: 'ابدأ فورًا بـ 0 MB مع حفظ تلقائي أثناء القراءة أو تنزيل كامل.',
-    Icon: DownloadSimpleIcon,
-  },
-] as const;
+const THEME_LABELS: Record<string, string> = {
+  default: 'عادي',
+  sepia: 'ورقي',
+  highContrast: 'تباين عالٍ',
+};
 
 /**
- * Interactive 3-step onboarding & setup wizard for Open Mushaf - Mubin.
- * Replaces legacy screenshot slides with live customization of reading defaults,
- * Itqan reciter selection, offline strategy, and optional Daily Wird reminders.
+ * Minimalist 3-step editorial onboarding grounded in DESIGN.md:
+ * Step 1: Quiet invitation + tactile word-tap tafseer preview.
+ * Step 2: Live-tinted paper & Riwaya selection.
+ * Step 3: Clear call to action to start reading or download offline packs.
  */
 export function TutorialGuide() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const isWide = width >= 768;
   const colorScheme = useColorScheme();
-  const { backgroundColor, cardColor, primaryColor, textColor, iconColor } =
-    useColors();
+  const {
+    backgroundColor,
+    cardColor,
+    ivoryColor,
+    primaryColor,
+    secondaryColor,
+    textColor,
+    iconColor,
+  } = useColors();
 
   const [step, setStep] = useState(0);
-  const [offlineChoice, setOfflineChoice] = useState<'online' | 'download'>(
-    'online',
-  );
-  const [wirdEnabled, setWirdEnabled] = useState(false);
+  const [demoRevealed, setDemoRevealed] = useState(false);
 
   const [mushafRiwayaValue, setMushafRiwayaValue] = useAtom(mushafRiwaya);
   const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
-  const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
-  const [recitationId, setRecitationId] = useAtom(selectedRecitationId);
-  const [reminders, setReminders] = useAtom(remindersAtom);
-  const [dailyCompleted] = useAtom(dailyTrackerCompleted);
 
   const setFinishedTutorial = useSetAtom(finishedTutorial);
   const setFirstLaunchSeen = useSetAtom(firstLaunchSeenDownloads);
   const setCurrentVersionValue = useSetAtom(currentAppVersion);
 
-  const activeThemePreview = useMemo(() => {
-    if (colorScheme === 'dark') {
-      return {
-        bg: '#161b18',
-        text: '#f3f1e8',
-        accent: '#6dc4a2',
-      };
-    }
-    const cfg = READING_THEMES[readingThemeValue] || READING_THEMES.default;
-    return {
-      bg: cfg.backgroundColor || '#faf6ec',
-      text: '#1c2420',
-      accent: primaryColor,
-    };
-  }, [colorScheme, primaryColor, readingThemeValue]);
+  const activePaperBg =
+    readingThemeValue === 'default'
+      ? colorScheme === 'dark'
+        ? '#1C1C1E'
+        : ivoryColor
+      : colorScheme === 'dark'
+        ? '#1C1C1E'
+        : READING_THEMES[readingThemeValue]?.backgroundColor || ivoryColor;
 
-  const completeOnboarding = async (goToDownloads: boolean) => {
+  const riwayaLabel =
+    mushafRiwayaValue === 'warsh' ? 'ورش عن نافع' : 'حفص عن عاصم';
+  const themeLabel = THEME_LABELS[readingThemeValue] ?? 'عادي';
+
+  const completeOnboarding = (goToDownloads: boolean) => {
     setFinishedTutorial(true);
     setFirstLaunchSeen(true);
     setCurrentVersionValue(getAppVersion());
 
-    if (wirdEnabled && Platform.OS !== 'web') {
-      try {
-        const granted = await requestNotificationPermissions();
-        const nextReminders = reminders.map((r) =>
-          r.preset === 'wird' ? { ...r, enabled: true } : r,
-        );
-        setReminders(nextReminders);
-        if (granted) {
-          await syncWirdReminders(nextReminders, dailyCompleted.value > 0);
-        }
-      } catch {
-        // Ignore notification setup errors during onboarding completion.
-      }
-    }
-
     if (goToDownloads) {
-      router.replace('/downloads?firstLaunch=1');
+      router.replace('/downloads');
       return;
     }
 
@@ -177,29 +107,30 @@ export function TutorialGuide() {
         {
           backgroundColor,
           paddingTop: Math.max(insets.top, 12),
-          paddingBottom: Math.max(insets.bottom, 12),
+          paddingBottom: Math.max(insets.bottom, 16),
         },
       ]}
     >
-      {/* Top Progress + Skip Bar */}
+      {/* Top hairline progress & skip */}
       <View style={styles.topBar}>
-        <View style={styles.stepPills}>
+        <View style={styles.stepTrack}>
           {Array.from({ length: TOTAL_STEPS }, (_, idx) => (
             <Pressable
               key={idx}
               onPress={() => setStep(idx)}
               accessibilityRole="button"
               accessibilityLabel={`الخطوة ${idx + 1} من ${TOTAL_STEPS}`}
+              hitSlop={8}
               style={[
-                styles.stepPill,
+                styles.stepSegment,
                 {
+                  width: idx === step ? 28 : 14,
                   backgroundColor:
                     idx === step
                       ? primaryColor
                       : idx < step
-                        ? primaryColor + '77'
-                        : iconColor + '33',
-                  width: idx === step ? 28 : 12,
+                        ? primaryColor + '70'
+                        : secondaryColor + '55',
                 },
               ]}
             />
@@ -207,15 +138,13 @@ export function TutorialGuide() {
         </View>
 
         <Pressable
-          onPress={() => {
-            void completeOnboarding(false);
-          }}
+          onPress={() => completeOnboarding(false)}
           style={({ pressed }) => [
             styles.skipBtn,
             { opacity: pressed ? 0.65 : 1 },
           ]}
           accessibilityRole="button"
-          accessibilityLabel="تخطي الإعداد والقراءة مباشرة"
+          accessibilityLabel="تخطي الإعداد"
         >
           <ThemedText style={[styles.skipText, { color: primaryColor }]}>
             تخطي
@@ -224,455 +153,328 @@ export function TutorialGuide() {
       </View>
 
       <ScrollView
+        style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {step === 0 && (
-          <View style={styles.stepContainer}>
-            <View
-              style={[
-                styles.heroCard,
-                {
-                  backgroundColor: cardColor,
-                  borderColor: primaryColor + '33',
-                },
-              ]}
-            >
-              <View
-                style={[
-                  styles.heroBadge,
-                  { backgroundColor: primaryColor + '18' },
-                ]}
-              >
-                <SparkleIcon size={16} weight="fill" color={primaryColor} />
-                <ThemedText
-                  style={[styles.heroBadgeText, { color: primaryColor }]}
-                >
-                  المصحف المفتوح - مُبين
-                </ThemedText>
-              </View>
-
+          <View style={styles.stepBody}>
+            <View style={styles.invitationHero}>
               <ThemedText style={[styles.bismillah, { color: textColor }]}>
                 بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ
               </ThemedText>
-              <ThemedText style={[styles.heroSubtitle, { color: iconColor }]}>
-                تجربة قراءة قرآنية متكاملة تجمع بين وضوح الخط المتجهي، والتفسير
-                الفوري، وتلاوة إتقان، والعمل دون اتصال.
+              <View
+                style={[styles.brassRule, { backgroundColor: secondaryColor }]}
+              />
+              <ThemedText style={[styles.brandWordmark, { color: textColor }]}>
+                مُبين
+              </ThemedText>
+              <ThemedText style={[styles.leadText, { color: iconColor }]}>
+                مصحفك اليومي — قراءة صافية، تفسير باللمس، وتلاوة متزامنة
               </ThemedText>
             </View>
 
-            <View style={[styles.featuresGrid, isWide && styles.featuresWide]}>
-              {FEATURE_CARDS.map(({ key, title, subtitle, Icon }) => (
-                <View
-                  key={key}
+            {/* Tactile interactive verse micro-card */}
+            <Pressable
+              onPress={() => setDemoRevealed((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel="تجربة عرض التفسير بالضغط على الكلمة"
+              style={({ pressed }) => [
+                styles.demoCard,
+                {
+                  backgroundColor: cardColor,
+                  borderColor: demoRevealed
+                    ? primaryColor + '55'
+                    : secondaryColor + '55',
+                  opacity: pressed ? 0.88 : 1,
+                },
+              ]}
+            >
+              <ThemedText style={[styles.demoVerse, { color: textColor }]}>
+                الْحَمْدُ لِلَّهِ رَبِّ{' '}
+                <ThemedText
                   style={[
-                    styles.featureCard,
-                    isWide && styles.featureCardWide,
+                    styles.demoHighlightedWord,
                     {
-                      backgroundColor: cardColor,
-                      borderColor: iconColor + '22',
+                      color: primaryColor,
+                      backgroundColor: secondaryColor + '33',
                     },
                   ]}
                 >
-                  <View
-                    style={[
-                      styles.featureIconBox,
-                      { backgroundColor: primaryColor + '18' },
-                    ]}
-                  >
-                    <Icon size={22} weight="duotone" color={primaryColor} />
-                  </View>
-                  <View style={styles.featureTextCol}>
-                    <ThemedText
-                      type="defaultSemiBold"
-                      style={styles.featureTitle}
-                    >
-                      {title}
-                    </ThemedText>
-                    <ThemedText
-                      style={[styles.featureSubtitle, { color: iconColor }]}
-                    >
-                      {subtitle}
-                    </ThemedText>
-                  </View>
-                </View>
-              ))}
-            </View>
+                  الْعَالَمِينَ
+                </ThemedText>
+              </ThemedText>
+
+              <View
+                style={[
+                  styles.demoGlossBox,
+                  {
+                    backgroundColor: demoRevealed
+                      ? primaryColor + '10'
+                      : ivoryColor,
+                    borderColor: demoRevealed
+                      ? primaryColor + '33'
+                      : iconColor + '22',
+                  },
+                ]}
+              >
+                <ThemedText
+                  style={[
+                    styles.demoGlossText,
+                    {
+                      color: demoRevealed ? textColor : iconColor,
+                    },
+                  ]}
+                >
+                  {demoRevealed
+                    ? '«الْعَالَمِينَ»: كل ما سوى الله من الخلق — هكذا يظهر التفسير والتلاوة عند لمس أي كلمة.'
+                    : 'اضغط على الكلمة المظلّلة لتجربة التفسير الفوري'}
+                </ThemedText>
+              </View>
+            </Pressable>
           </View>
         )}
 
         {step === 1 && (
-          <View style={styles.stepContainer}>
-            <ThemedText type="subtitle" style={styles.stepHeading}>
-              خصّص تجربة القراءة الافتراضية
-            </ThemedText>
-            <ThemedText style={[styles.stepLead, { color: iconColor }]}>
-              جرّب الخيارات أدناه وشاهد التغيير مباشرة — يمكنك تعديلها لاحقًا من
-              الإعدادات.
-            </ThemedText>
-
-            <View style={[styles.splitLayout, isWide && styles.splitWide]}>
-              {/* Live Interactive Preview */}
-              <View
-                style={[
-                  styles.previewCard,
-                  isWide && styles.previewWide,
-                  {
-                    backgroundColor: activeThemePreview.bg,
-                    borderColor: activeThemePreview.accent + '44',
-                  },
-                ]}
-              >
-                <View style={styles.previewMetaRow}>
-                  <ThemedText
-                    style={[
-                      styles.previewPill,
-                      {
-                        color: activeThemePreview.accent,
-                        borderColor: activeThemePreview.accent + '44',
-                      },
-                    ]}
-                  >
-                    {mushafRiwayaValue === 'warsh'
-                      ? 'ورش عن نافع'
-                      : 'حفص عن عاصم'}
-                  </ThemedText>
-                  <ThemedText
-                    style={[
-                      styles.previewPill,
-                      {
-                        color: activeThemePreview.accent,
-                        borderColor: activeThemePreview.accent + '44',
-                      },
-                    ]}
-                  >
-                    {readingModeValue === 'vertical'
-                      ? 'تمرير عمودي'
-                      : 'تقليب أفقي'}
-                  </ThemedText>
-                </View>
-
-                <ThemedText
-                  style={[
-                    styles.previewAyah,
-                    { color: activeThemePreview.text },
-                  ]}
-                >
-                  بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿١﴾{'\n'}الْحَمْدُ
-                  لِلَّهِ رَبِّ الْعَالَمِينَ ﴿٢﴾
-                </ThemedText>
-              </View>
-
-              {/* Interactive Controls */}
-              <View
-                style={[styles.controlsStack, isWide && styles.controlsWide]}
-              >
-                <View
-                  style={[
-                    styles.controlCard,
-                    {
-                      backgroundColor: cardColor,
-                      borderColor: iconColor + '22',
-                    },
-                  ]}
-                >
-                  <ThemedText
-                    type="defaultSemiBold"
-                    style={styles.controlLabel}
-                  >
-                    الرواية المعتمدة
-                  </ThemedText>
-                  <SegmentedControl
-                    options={riwayaOptions}
-                    initialSelectedIndex={RiwayaByIndice(mushafRiwayaValue)}
-                    activeColor={primaryColor}
-                    textColor={primaryColor}
-                    onSelectionChange={(idx) =>
-                      setMushafRiwayaValue(RiwayaByValue(idx))
-                    }
-                  />
-                </View>
-
-                <View
-                  style={[
-                    styles.controlCard,
-                    {
-                      backgroundColor: cardColor,
-                      borderColor: iconColor + '22',
-                    },
-                  ]}
-                >
-                  <ThemedText
-                    type="defaultSemiBold"
-                    style={styles.controlLabel}
-                  >
-                    سمة الصفحة
-                  </ThemedText>
-                  <SegmentedControl
-                    options={READING_THEME_LABELS}
-                    initialSelectedIndex={Math.max(
-                      0,
-                      READING_THEME_KEYS.indexOf(readingThemeValue),
-                    )}
-                    activeColor={primaryColor}
-                    textColor={primaryColor}
-                    onSelectionChange={(idx) =>
-                      setReadingThemeValue(READING_THEME_KEYS[idx])
-                    }
-                  />
-                </View>
-
-                <View
-                  style={[
-                    styles.controlCard,
-                    {
-                      backgroundColor: cardColor,
-                      borderColor: iconColor + '22',
-                    },
-                  ]}
-                >
-                  <ThemedText
-                    type="defaultSemiBold"
-                    style={styles.controlLabel}
-                  >
-                    طريقة التصفح
-                  </ThemedText>
-                  <SegmentedControl
-                    options={READING_MODE_OPTIONS}
-                    initialSelectedIndex={getReadingModeIndex(readingModeValue)}
-                    activeColor={primaryColor}
-                    textColor={primaryColor}
-                    onSelectionChange={(idx) =>
-                      setReadingModeValue(getReadingModeByIndex(idx))
-                    }
-                  />
-                </View>
-              </View>
+          <View style={styles.stepBody}>
+            <View style={styles.stepHeader}>
+              <ThemedText style={[styles.stepTitle, { color: textColor }]}>
+                اختر مصحفك
+              </ThemedText>
+              <ThemedText style={[styles.stepSubtitle, { color: iconColor }]}>
+                حدّد الرواية ومظهر الصفحة المريح لعينيك
+              </ThemedText>
             </View>
-          </View>
-        )}
 
-        {step === 2 && (
-          <View style={styles.stepContainer}>
-            <ThemedText type="subtitle" style={styles.stepHeading}>
-              القارئ، العمل دون اتصال، والورد اليومي
-            </ThemedText>
-            <ThemedText style={[styles.stepLead, { color: iconColor }]}>
-              اختر قارئ التلاوة المفضل وطريقة بدء استخدام البيانات.
-            </ThemedText>
-
-            {/* Reciter Quick-Pick */}
+            {/* Live mini-mushaf paper preview */}
             <View
               style={[
-                styles.controlCard,
+                styles.paperPreview,
                 {
-                  backgroundColor: cardColor,
-                  borderColor: iconColor + '22',
+                  backgroundColor: activePaperBg,
+                  borderColor: secondaryColor + '66',
                 },
               ]}
             >
-              <View style={styles.cardHeaderRow}>
-                <HeadphonesIcon size={20} color={primaryColor} />
-                <ThemedText type="defaultSemiBold" style={styles.controlLabel}>
-                  قارئ التلاوة الافتراضي (إتقان)
-                </ThemedText>
-              </View>
-              <View style={styles.reciterChips}>
-                {FALLBACK_ITQAN_RECITATIONS.map((rec) => {
-                  const selected = rec.id === recitationId;
+              <ThemedText
+                style={[styles.paperRiwayaCaption, { color: primaryColor }]}
+              >
+                {riwayaLabel}
+              </ThemedText>
+              <ThemedText style={[styles.paperAyah, { color: textColor }]}>
+                بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿١﴾{'\n'}الْحَمْدُ
+                لِلَّهِ رَبِّ الْعَالَمِينَ ﴿٢﴾
+              </ThemedText>
+            </View>
+
+            <View
+              style={[
+                styles.optionCard,
+                {
+                  backgroundColor: cardColor,
+                  borderColor: iconColor + '26',
+                },
+              ]}
+            >
+              <ThemedText type="defaultSemiBold" style={styles.optionLabel}>
+                الرواية
+              </ThemedText>
+              <SegmentedControl
+                options={riwayaOptions}
+                initialSelectedIndex={RiwayaByIndice(mushafRiwayaValue)}
+                activeColor={primaryColor}
+                textColor={primaryColor}
+                onSelectionChange={(idx) =>
+                  setMushafRiwayaValue(RiwayaByValue(idx))
+                }
+              />
+            </View>
+
+            <View
+              style={[
+                styles.optionCard,
+                {
+                  backgroundColor: cardColor,
+                  borderColor: iconColor + '26',
+                },
+              ]}
+            >
+              <ThemedText type="defaultSemiBold" style={styles.optionLabel}>
+                مظهر الصفحة
+              </ThemedText>
+              <View style={styles.themeRow}>
+                {READING_THEME_KEYS.map((key) => {
+                  const selected = readingThemeValue === key;
+                  const swatchColor =
+                    key === 'default'
+                      ? colorScheme === 'dark'
+                        ? '#1C1C1E'
+                        : ivoryColor
+                      : READING_THEMES[key]?.backgroundColor || ivoryColor;
+
                   return (
                     <Pressable
-                      key={rec.id}
-                      onPress={() => setRecitationId(rec.id)}
+                      key={key}
+                      onPress={() => setReadingThemeValue(key)}
                       accessibilityRole="radio"
                       accessibilityState={{ selected }}
-                      style={[
-                        styles.reciterChip,
+                      style={({ pressed }) => [
+                        styles.themeOption,
                         {
                           borderColor: selected
                             ? primaryColor
-                            : iconColor + '44',
+                            : iconColor + '33',
                           backgroundColor: selected
-                            ? primaryColor + '18'
+                            ? primaryColor + '14'
                             : 'transparent',
+                          opacity: pressed ? 0.78 : 1,
                         },
                       ]}
                     >
-                      {selected ? (
-                        <CheckCircleIcon
-                          size={16}
-                          weight="fill"
-                          color={primaryColor}
-                        />
-                      ) : null}
-                      <ThemedText
+                      <View
                         style={[
-                          styles.reciterChipLabel,
+                          styles.swatch,
+                          {
+                            backgroundColor: swatchColor,
+                            borderColor: iconColor + '44',
+                          },
+                        ]}
+                      />
+                      <ThemedText
+                        numberOfLines={1}
+                        style={[
+                          styles.themeLabel,
                           { color: selected ? primaryColor : textColor },
                         ]}
                       >
-                        {rec.reciterName}
+                        {THEME_LABELS[key] ?? key}
                       </ThemedText>
                     </Pressable>
                   );
                 })}
               </View>
             </View>
+          </View>
+        )}
 
-            {/* Offline Strategy Choice */}
-            <View style={styles.offlineOptions}>
-              <Pressable
-                onPress={() => setOfflineChoice('online')}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: offlineChoice === 'online' }}
-                style={[
-                  styles.choiceCard,
-                  {
-                    backgroundColor: cardColor,
-                    borderColor:
-                      offlineChoice === 'online'
-                        ? primaryColor
-                        : iconColor + '28',
-                    borderWidth: offlineChoice === 'online' ? 2 : 1,
-                  },
-                ]}
-              >
-                <WifiHighIcon size={22} color={primaryColor} />
-                <View style={styles.featureTextCol}>
-                  <ThemedText
-                    type="defaultSemiBold"
-                    style={styles.featureTitle}
-                  >
-                    القراءة عبر الإنترنت الآن (0 MB)
-                  </ThemedText>
-                  <ThemedText
-                    style={[styles.featureSubtitle, { color: iconColor }]}
-                  >
-                    ابدأ فورًا دون انتظار، مع حفظ تلقائي للصفحات والتفاسير أثناء
-                    التصفح.
-                  </ThemedText>
-                </View>
-              </Pressable>
-
-              <Pressable
-                onPress={() => setOfflineChoice('download')}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: offlineChoice === 'download' }}
-                style={[
-                  styles.choiceCard,
-                  {
-                    backgroundColor: cardColor,
-                    borderColor:
-                      offlineChoice === 'download'
-                        ? primaryColor
-                        : iconColor + '28',
-                    borderWidth: offlineChoice === 'download' ? 2 : 1,
-                  },
-                ]}
-              >
-                <DownloadSimpleIcon size={22} color={primaryColor} />
-                <View style={styles.featureTextCol}>
-                  <ThemedText
-                    type="defaultSemiBold"
-                    style={styles.featureTitle}
-                  >
-                    تنزيل للاستخدام دون اتصال
-                  </ThemedText>
-                  <ThemedText
-                    style={[styles.featureSubtitle, { color: iconColor }]}
-                  >
-                    افتح مدير التنزيلات لتحميل الرواية المختارة والتفاسير
-                    المضغوطة.
-                  </ThemedText>
-                </View>
-              </Pressable>
-            </View>
-
-            {/* Daily Wird Reminder Opt-in */}
-            {Platform.OS !== 'web' ? (
+        {step === 2 && (
+          <View style={styles.stepBody}>
+            <View style={styles.readyCenter}>
               <View
                 style={[
-                  styles.wirdRow,
+                  styles.readyBadge,
                   {
-                    backgroundColor: cardColor,
-                    borderColor: iconColor + '22',
+                    backgroundColor: primaryColor + '14',
+                    borderColor: primaryColor + '40',
                   },
                 ]}
               >
-                <View style={styles.wirdLabelWrap}>
-                  <BellIcon size={20} color={primaryColor} />
-                  <View style={styles.featureTextCol}>
-                    <ThemedText
-                      type="defaultSemiBold"
-                      style={styles.featureTitle}
-                    >
-                      تذكير الورد اليومي (8:00 م)
-                    </ThemedText>
-                    <ThemedText
-                      style={[styles.featureSubtitle, { color: iconColor }]}
-                    >
-                      تنبيه لطيف للمحافظة على وردك اليومي.
-                    </ThemedText>
-                  </View>
-                </View>
-                <NativeSwitch
-                  value={wirdEnabled}
-                  onValueChange={setWirdEnabled}
-                  seedColor={primaryColor}
-                  accessibilityLabel="تفعيل تذكير الورد اليومي"
-                />
+                <CheckIcon size={26} weight="bold" color={primaryColor} />
               </View>
-            ) : null}
+
+              <ThemedText style={[styles.stepTitle, { color: textColor }]}>
+                كل شيء جاهز
+              </ThemedText>
+
+              <View
+                style={[
+                  styles.summaryPill,
+                  {
+                    backgroundColor: cardColor,
+                    borderColor: secondaryColor + '66',
+                  },
+                ]}
+              >
+                <ThemedText
+                  style={[styles.summaryPillText, { color: primaryColor }]}
+                >
+                  {riwayaLabel} · {themeLabel}
+                </ThemedText>
+              </View>
+
+              <ThemedText style={[styles.readyCopy, { color: iconColor }]}>
+                ابدأ القراءة فورًا مع الحفظ التلقائي أثناء التصفح، أو نزّل
+                المصحف والتفاسير كاملة للقراءة دون اتصال.
+              </ThemedText>
+            </View>
           </View>
         )}
       </ScrollView>
 
-      {/* Bottom Footer Actions (Font-Scale Safe) */}
-      <View style={styles.footer}>
-        {step > 0 ? (
+      {/* Bottom CTA Footer */}
+      {step === 0 && (
+        <View style={styles.footerSingle}>
           <ThemedButton
+            inline
+            variant="primary"
+            style={styles.fullRowButton}
+            onPress={() => setStep(1)}
+            accessibilityLabel="المتابعة"
+          >
+            {'المتابعة'}
+          </ThemedButton>
+        </View>
+      )}
+
+      {step === 1 && (
+        <View style={styles.footerRow}>
+          <ThemedButton
+            inline
             variant="outlined-primary"
-            style={styles.navBtnSecondary}
-            onPress={() => setStep((s) => Math.max(0, s - 1))}
+            style={styles.equalButton}
+            onPress={() => setStep(0)}
             accessibilityLabel="السابق"
           >
-            <CaretRightIcon size={18} color={primaryColor} />
             {'السابق'}
           </ThemedButton>
-        ) : null}
+          <ThemedButton
+            inline
+            variant="primary"
+            style={styles.equalButton}
+            onPress={() => setStep(2)}
+            accessibilityLabel="التالي"
+          >
+            {'التالي'}
+          </ThemedButton>
+        </View>
+      )}
 
-        <ThemedButton
-          variant="primary"
-          style={styles.navBtnPrimary}
-          onPress={() => {
-            if (step < TOTAL_STEPS - 1) {
-              setStep((s) => s + 1);
-            } else {
-              void completeOnboarding(offlineChoice === 'download');
-            }
-          }}
-          accessibilityLabel={
-            step === 0
-              ? 'ابدأ الإعداد'
-              : step < TOTAL_STEPS - 1
-                ? 'التالي'
-                : 'ابدأ القراءة'
-          }
-        >
-          {step === 0
-            ? 'ابدأ الإعداد'
-            : step < TOTAL_STEPS - 1
-              ? 'التالي'
-              : offlineChoice === 'download'
-                ? 'متابعة للتنزيلات'
-                : 'ابدأ القراءة الآن'}
-          {step < TOTAL_STEPS - 1 ? (
-            <CaretLeftIcon size={18} color="#ffffff" />
-          ) : (
+      {step === 2 && (
+        <View style={styles.footerStack}>
+          <ThemedButton
+            inline
+            variant="primary"
+            style={styles.fullRowButton}
+            onPress={() => completeOnboarding(false)}
+            accessibilityLabel="ابدأ القراءة الآن"
+          >
             <BookOpenIcon size={18} color="#ffffff" />
-          )}
-        </ThemedButton>
-      </View>
+            {'ابدأ القراءة الآن'}
+          </ThemedButton>
+
+          <View style={styles.footerRowInner}>
+            <ThemedButton
+              inline
+              variant="outlined-primary"
+              style={styles.equalButton}
+              onPress={() => setStep(1)}
+              accessibilityLabel="السابق"
+            >
+              {'السابق'}
+            </ThemedButton>
+            <ThemedButton
+              inline
+              variant="outlined-primary"
+              style={styles.equalButton}
+              onPress={() => completeOnboarding(true)}
+              accessibilityLabel="تنزيل المصحف والتفاسير"
+            >
+              <DownloadSimpleIcon size={18} color={primaryColor} />
+              {'التنزيلات'}
+            </ThemedButton>
+          </View>
+        </View>
+      )}
     </ThemedView>
   );
 }
@@ -681,245 +483,253 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     width: '100%',
+    alignItems: 'center',
   },
   topBar: {
+    width: '100%',
+    maxWidth: 520,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 10,
-    maxWidth: 960,
-    width: '100%',
-    alignSelf: 'center',
+    paddingVertical: 8,
   },
-  stepPills: {
+  stepTrack: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
   },
-  stepPill: {
-    height: 8,
-    borderRadius: 4,
+  stepSegment: {
+    height: 3,
+    borderRadius: 2,
   },
   skipBtn: {
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     paddingVertical: 6,
   },
   skipText: {
     fontSize: 15,
-    fontFamily: 'Tajawal_700Bold',
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
+  },
+  scroll: {
+    width: '100%',
+    maxWidth: 520,
+    flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 24,
-    maxWidth: 960,
+    justifyContent: 'center',
     width: '100%',
-    alignSelf: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
   },
-  stepContainer: {
-    gap: 16,
+  stepBody: {
+    gap: 18,
   },
-  heroCard: {
-    borderRadius: 18,
-    borderWidth: 1,
-    padding: 20,
+  invitationHero: {
     alignItems: 'center',
-    gap: 12,
-  },
-  heroBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-  },
-  heroBadgeText: {
-    fontSize: 13,
-    fontFamily: 'Tajawal_700Bold',
+    gap: 10,
+    paddingVertical: 8,
   },
   bismillah: {
     fontSize: 28,
-    lineHeight: 44,
+    lineHeight: 46,
     fontFamily: 'Amiri_400Regular',
     textAlign: 'center',
   },
-  heroSubtitle: {
+  brassRule: {
+    width: 48,
+    height: 1.5,
+    borderRadius: 1,
+  },
+  brandWordmark: {
+    fontSize: 24,
+    lineHeight: 32,
+    fontFamily: 'Tajawal_700Bold',
+    textAlign: 'center',
+    includeFontPadding: false,
+  },
+  leadText: {
     fontSize: 15,
     lineHeight: 24,
+    fontFamily: 'Tajawal_400Regular',
     textAlign: 'center',
-    fontFamily: 'Tajawal_400Regular',
   },
-  featuresGrid: {
-    gap: 12,
-  },
-  featuresWide: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-  },
-  featureCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    padding: 14,
+  demoCard: {
     borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-  },
-  featureCardWide: {
-    width: '48.5%',
-  },
-  featureIconBox: {
-    width: 44,
-    height: 44,
-    borderRadius: 12,
+    borderWidth: 1,
+    padding: 18,
+    gap: 14,
     alignItems: 'center',
-    justifyContent: 'center',
   },
-  featureTextCol: {
-    flex: 1,
-    gap: 2,
+  demoVerse: {
+    fontSize: 24,
+    lineHeight: 40,
+    fontFamily: 'Amiri_400Regular',
+    textAlign: 'center',
   },
-  featureTitle: {
-    fontSize: 16,
-    lineHeight: 22,
-    textAlign: 'left',
+  demoHighlightedWord: {
+    fontFamily: 'Amiri_400Regular',
+    borderRadius: 6,
   },
-  featureSubtitle: {
+  demoGlossBox: {
+    width: '100%',
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  demoGlossText: {
     fontSize: 13,
-    lineHeight: 20,
-    textAlign: 'left',
-    fontFamily: 'Tajawal_400Regular',
+    lineHeight: 21,
+    fontFamily: 'Tajawal_500Medium',
+    textAlign: 'center',
+    includeFontPadding: false,
   },
-  stepHeading: {
+  stepHeader: {
+    alignItems: 'center',
+    gap: 4,
+  },
+  stepTitle: {
     fontSize: 22,
     lineHeight: 30,
     fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
+    textAlign: 'center',
+    includeFontPadding: false,
   },
-  stepLead: {
+  stepSubtitle: {
     fontSize: 14,
     lineHeight: 22,
-    textAlign: 'left',
     fontFamily: 'Tajawal_400Regular',
+    textAlign: 'center',
   },
-  splitLayout: {
-    gap: 16,
-  },
-  splitWide: {
-    flexDirection: 'row',
-    alignItems: 'stretch',
-  },
-  previewCard: {
-    borderRadius: 16,
-    borderWidth: 1.5,
-    padding: 18,
-    gap: 14,
-    justifyContent: 'center',
-  },
-  previewWide: {
-    flex: 1,
-  },
-  previewMetaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+  paperPreview: {
+    borderRadius: 14,
+    borderWidth: 1,
+    paddingHorizontal: 18,
+    paddingVertical: 16,
     gap: 8,
+    alignItems: 'center',
   },
-  previewPill: {
+  paperRiwayaCaption: {
     fontSize: 12,
     fontFamily: 'Tajawal_700Bold',
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    includeFontPadding: false,
   },
-  previewAyah: {
-    fontSize: 23,
-    lineHeight: 42,
+  paperAyah: {
+    fontSize: 21,
+    lineHeight: 38,
     fontFamily: 'Amiri_400Regular',
     textAlign: 'center',
   },
-  controlsStack: {
-    gap: 12,
-  },
-  controlsWide: {
-    flex: 1.2,
-  },
-  controlCard: {
+  optionCard: {
     borderRadius: 14,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 14,
     gap: 10,
   },
-  cardHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  controlLabel: {
+  optionLabel: {
     fontSize: 15,
     textAlign: 'left',
+    includeFontPadding: false,
   },
-  reciterChips: {
+  themeRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  reciterChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  reciterChipLabel: {
-    fontSize: 14,
-    fontFamily: 'Tajawal_700Bold',
-  },
-  offlineOptions: {
-    gap: 12,
-  },
-  choiceCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    borderRadius: 14,
-    padding: 16,
-  },
-  wirdRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
-    borderRadius: 14,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 14,
-  },
-  wirdLabelWrap: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'stretch',
     gap: 10,
   },
-  footer: {
-    flexDirection: 'row',
+  themeOption: {
+    flex: 1,
+    minHeight: 58,
+    borderRadius: 10,
+    borderWidth: 1.5,
+    flexDirection: 'column',
     alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+  },
+  swatch: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1,
+  },
+  themeLabel: {
+    fontSize: 13,
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+  },
+  readyCenter: {
+    alignItems: 'center',
+    gap: 14,
+    paddingVertical: 12,
+  },
+  readyBadge: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  summaryPill: {
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+  },
+  summaryPillText: {
+    fontSize: 14,
+    fontFamily: 'Tajawal_700Bold',
+    includeFontPadding: false,
+  },
+  readyCopy: {
+    fontSize: 15,
+    lineHeight: 24,
+    fontFamily: 'Tajawal_400Regular',
+    textAlign: 'center',
+  },
+  footerSingle: {
+    width: '100%',
+    maxWidth: 520,
+    flexDirection: 'row',
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  footerRow: {
+    width: '100%',
+    maxWidth: 520,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+  },
+  footerStack: {
+    width: '100%',
+    maxWidth: 520,
     gap: 10,
     paddingHorizontal: 20,
     paddingTop: 10,
-    maxWidth: 960,
+  },
+  footerRowInner: {
     width: '100%',
-    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
   },
-  navBtnSecondary: {
+  fullRowButton: {
+    width: '100%',
+    minHeight: 48,
+  },
+  equalButton: {
     flex: 1,
-    width: 'auto',
-  },
-  navBtnPrimary: {
-    flex: 2,
-    width: 'auto',
+    minHeight: 48,
+    alignSelf: 'stretch',
   },
 });

@@ -525,6 +525,7 @@ export default function RemindersScreen() {
 
             <ThemedView style={styles.modalActions}>
               <ThemedButton
+                inline
                 variant="primary"
                 onPress={handleTimeSave}
                 style={styles.modalButton}
@@ -587,6 +588,7 @@ export default function RemindersScreen() {
 
             <ThemedView style={styles.modalActions}>
               <ThemedButton
+                inline
                 variant="primary"
                 onPress={handleAddCustom}
                 style={styles.modalButton}
@@ -637,6 +639,7 @@ export default function RemindersScreen() {
 
             <ThemedView style={styles.modalActionsRow}>
               <ThemedButton
+                inline
                 variant="outlined-primary"
                 onPress={() => setDeleteConfirmId(null)}
                 style={styles.modalButton}
@@ -644,6 +647,7 @@ export default function RemindersScreen() {
                 إلغاء
               </ThemedButton>
               <ThemedButton
+                inline
                 variant="danger"
                 onPress={() => deleteConfirmId && handleDelete(deleteConfirmId)}
                 style={styles.modalButton}
@@ -797,21 +801,21 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    alignItems: 'stretch',
     backgroundColor: 'transparent',
     width: '100%',
     marginTop: 12,
   },
   modalActionsRow: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    alignItems: 'stretch',
     backgroundColor: 'transparent',
     width: '100%',
     gap: 12,
   },
   modalButton: {
-    width: '40%',
-    maxWidth: 140,
+    flex: 1,
+    minHeight: 46,
   },
   titleInput: {
     borderWidth: 1,

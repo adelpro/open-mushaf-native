@@ -7,12 +7,16 @@ import { Directory, File, Paths } from 'expo-file-system';
 import { RIWAYAT_LIST } from '@/constants/riwayas';
 import { quranSvgPageUrl } from '@/constants/svgCdn';
 import {
-  quranTafseerUrl,
+  fetchTafseerPayload,
   TafseerKey,
   TAFSEERS_LIST,
 } from '@/constants/TafseerCdn';
 import { Riwaya } from '@/types';
-import { compressUtf8ToGzip, decompressGzipToUtf8 } from '@/utils/compression';
+import {
+  compressUtf8ToGzipAsync,
+  decompressGzipToUtf8Async,
+  ensureGzipBytesAsync,
+} from '@/utils/compression';
 
 import { RIWAYA_PAGE_COUNTS, RIWAYA_SIZE_ESTIMATE_BYTES } from './shared';
 
@@ -178,13 +182,33 @@ export async function readTafseerFromDisk(
     const gzFile = new File(dir, tafseerGzFilename(key));
     if (gzFile.info().exists) {
       const bytes = await gzFile.bytes();
-      return decompressGzipToUtf8(bytes);
+      return await decompressGzipToUtf8Async(bytes);
     }
     const legacyFile = new File(dir, tafseerFilename(key));
     if (!legacyFile.info().exists) return null;
     return await legacyFile.text();
   } catch {
     return null;
+  }
+}
+
+export async function persistTafseerBytes(
+  key: TafseerKey,
+  rawBytes: Uint8Array,
+): Promise<number> {
+  try {
+    const dir = ensureTafseerDir();
+    const gzFile = new File(dir, tafseerGzFilename(key));
+    if (!gzFile.info().exists) gzFile.create();
+    const compressed = await ensureGzipBytesAsync(rawBytes);
+    await gzFile.write(compressed);
+
+    const legacyFile = new File(dir, tafseerFilename(key));
+    if (legacyFile.info().exists) legacyFile.delete();
+
+    return compressed.byteLength;
+  } catch {
+    return 0;
   }
 }
 
@@ -196,7 +220,7 @@ export async function persistTafseer(
     const dir = ensureTafseerDir();
     const gzFile = new File(dir, tafseerGzFilename(key));
     if (!gzFile.info().exists) gzFile.create();
-    const compressed = compressUtf8ToGzip(json);
+    const compressed = await compressUtf8ToGzipAsync(json);
     await gzFile.write(compressed);
 
     const legacyFile = new File(dir, tafseerFilename(key));
@@ -212,13 +236,8 @@ export async function downloadTafseer(
   key: TafseerKey,
   signal?: AbortSignal,
 ): Promise<{ bytes: number }> {
-  const url = quranTafseerUrl(key);
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
-  }
-  const text = await res.text();
-  const bytes = await persistTafseer(key, text);
+  const { bytes: rawBytes } = await fetchTafseerPayload(key, signal);
+  const bytes = await persistTafseerBytes(key, rawBytes);
   return { bytes };
 }
 

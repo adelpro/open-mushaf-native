@@ -4,7 +4,7 @@
 
 import { useCallback, useMemo, useRef } from 'react';
 
-import { useAtom } from 'jotai';
+import { useAtom } from 'jotai/react';
 
 import { TafseerKey } from '@/constants/TafseerCdn';
 import {

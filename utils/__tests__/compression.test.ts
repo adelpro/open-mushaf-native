@@ -4,6 +4,8 @@ import {
   compressUtf8ToGzip,
   decodeMaybeGzipJson,
   decompressGzipToUtf8,
+  decompressGzipToUtf8Async,
+  ensureGzipBytesAsync,
   isGzipBytes,
 } from '../compression';
 
@@ -52,5 +54,23 @@ describe('compression utilities (Web & Native)', () => {
       new TextEncoder().encode(repeated).byteLength,
     );
     expect(decodeMaybeGzipJson<unknown[]>(gz)).toHaveLength(100);
+  });
+
+  it('decompresses asynchronously and skips re-compressing already-gzipped bytes', async () => {
+    const sample = '[{"sura":112,"aya":1,"text":"قل هو الله أحد"}]';
+    const gz = compressUtf8ToGzip(sample);
+
+    const ensured = await ensureGzipBytesAsync(gz);
+    expect(ensured).toBe(gz);
+
+    const decoded = await decompressGzipToUtf8Async(ensured);
+    expect(decoded).toBe(sample);
+
+    const plainBytes = new TextEncoder().encode(sample);
+    expect(await decompressGzipToUtf8Async(plainBytes)).toBe(sample);
+
+    const compressedFromPlain = await ensureGzipBytesAsync(plainBytes);
+    expect(isGzipBytes(compressedFromPlain)).toBe(true);
+    expect(await decompressGzipToUtf8Async(compressedFromPlain)).toBe(sample);
   });
 });

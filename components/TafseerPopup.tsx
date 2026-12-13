@@ -1,20 +1,22 @@
-import React, { Suspense } from 'react';
-import {
-  ActivityIndicator,
-  ScrollView,
-  StyleSheet,
-  useColorScheme,
-  useWindowDimensions,
-} from 'react-native';
+import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
 
-import { NativeBottomSheet } from '@/components/ui';
+import BottomSheet, {
+  BottomSheetBackdrop,
+  type BottomSheetBackdropProps,
+  BottomSheetScrollView,
+} from '@gorhom/bottom-sheet';
+import {
+  runOnJS,
+  useAnimatedReaction,
+  useSharedValue,
+} from 'react-native-reanimated';
+
 import { Colors } from '@/constants/Colors';
 
 import { Tafseer } from './Tafseer';
+import { ThemedView } from './ThemedView';
 
-/**
- * Shared props connecting the parent overlay coordinates to this popup component.
- */
 type Props = {
   /** Trigger declaring if the popup is visibly snapped open. */
   show: boolean;
@@ -27,27 +29,78 @@ type Props = {
 };
 
 /**
- * A native bottom sheet drawer wrapping the `<Tafseer />` content view.
- * Renders `@expo/ui`'s `BottomSheet` (SwiftUI/Jetpack Compose) on iOS/Android
- * and a modal drawer fallback on Web.
+ * Bottom sheet drawer wrapping `<Tafseer />` via `@gorhom/bottom-sheet`.
  */
 export function TafseerPopup({ show, setShow, aya, surah }: Props) {
   const colorScheme = useColorScheme();
-  const { height: windowHeight } = useWindowDimensions();
   const tintColor = Colors[colorScheme ?? 'light'].tint;
   const backgroundColor = Colors[colorScheme ?? 'light'].background;
+  const bottomSheetRef = useRef<BottomSheet>(null);
+  const [opacity, setOpacity] = useState(1);
+  const animatedPosition = useSharedValue(0);
+
+  useAnimatedReaction(
+    () => animatedPosition.value,
+    (currentValue) => {
+      const isResizing = currentValue % 1 !== 0;
+      runOnJS(setOpacity)(isResizing ? 0.85 : 1);
+    },
+  );
+
+  const snapPoints = useMemo(() => ['45%', '75%', '92%'], []);
+
+  const handleSheetChange = useCallback(
+    (index: number) => {
+      if (index === -1) setShow(false);
+    },
+    [setShow],
+  );
+
+  const handleRequestClose = useCallback(() => {
+    bottomSheetRef.current?.close();
+    setShow(false);
+  }, [setShow]);
+
+  const renderBackdrop = useCallback(
+    (props: BottomSheetBackdropProps) => (
+      <BottomSheetBackdrop
+        {...props}
+        disappearsOnIndex={-1}
+        appearsOnIndex={0}
+        opacity={0.55}
+        onPress={() => bottomSheetRef.current?.close()}
+      />
+    ),
+    [],
+  );
+
+  const renderHandle = useCallback(
+    () => (
+      <ThemedView style={styles.resizer}>
+        <ThemedView
+          style={[styles.resizerIcon, { backgroundColor: tintColor + '66' }]}
+        />
+      </ThemedView>
+    ),
+    [tintColor],
+  );
 
   if (!show) return null;
 
   return (
-    <NativeBottomSheet
-      isPresented={show}
-      onDismiss={() => setShow(false)}
-      containerColor={backgroundColor}
-      snapPoints={['half', 'full']}
+    <BottomSheet
+      ref={bottomSheetRef}
+      index={1}
+      snapPoints={snapPoints}
+      onChange={handleSheetChange}
+      backdropComponent={renderBackdrop}
+      handleComponent={renderHandle}
+      enablePanDownToClose
+      backgroundStyle={{ backgroundColor }}
+      animatedPosition={animatedPosition}
+      activeOffsetY={[-1, 1]}
     >
-      <ScrollView
-        style={{ maxHeight: Math.round(windowHeight * 0.72) }}
+      <BottomSheetScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
       >
@@ -57,18 +110,30 @@ export function TafseerPopup({ show, setShow, aya, surah }: Props) {
           <Tafseer
             aya={aya}
             surah={surah}
-            onRequestClose={() => setShow(false)}
+            opacity={opacity}
+            onRequestClose={handleRequestClose}
           />
         </Suspense>
-      </ScrollView>
-    </NativeBottomSheet>
+      </BottomSheetScrollView>
+    </BottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
-    paddingHorizontal: 2,
-    paddingBottom: 16,
+    paddingHorizontal: 8,
+    paddingBottom: 24,
+  },
+  resizer: {
+    alignSelf: 'center',
+    paddingVertical: 10,
+    backgroundColor: 'transparent',
+  },
+  resizerIcon: {
+    width: 48,
+    height: 4,
+    borderRadius: 2,
+    alignSelf: 'center',
   },
 });

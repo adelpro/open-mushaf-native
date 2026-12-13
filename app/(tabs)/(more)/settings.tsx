@@ -484,6 +484,7 @@ export default function SettingsScreen() {
 
             <ThemedView style={styles.modalActions}>
               <ThemedButton
+                inline
                 variant="outlined-primary"
                 onPress={() => {
                   setConfirmModalVisible(false);
@@ -493,6 +494,7 @@ export default function SettingsScreen() {
                 إلغاء
               </ThemedButton>
               <ThemedButton
+                inline
                 variant="danger"
                 onPress={() => {
                   setConfirmModalVisible(false);
@@ -604,13 +606,14 @@ const styles = StyleSheet.create({
   },
   modalActions: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
+    alignItems: 'stretch',
+    gap: 12,
     backgroundColor: 'transparent',
     width: '100%',
   },
   modalButton: {
-    width: '40%',
-    maxWidth: 100,
+    flex: 1,
+    minHeight: 46,
   },
   iconTextContainer: {
     flexDirection: 'row',

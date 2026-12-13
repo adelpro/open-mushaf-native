@@ -16,6 +16,7 @@ import {
 } from 'expo-router';
 import { useAtom } from 'jotai/react';
 import {
+  ArrowLeftIcon,
   CaretDownIcon,
   CaretUpIcon,
   DownloadSimpleIcon,
@@ -23,8 +24,7 @@ import {
   XCircleIcon,
 } from 'phosphor-react-native';
 
-import { Seo, ThemedText, ThemedView } from '@/components';
-import { NativeButton } from '@/components/ui';
+import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
 import { RIWAYA_ARABIC_LABEL, RIWAYAT_LIST } from '@/constants';
 import {
   TAFSEER_ARABIC_LABEL,
@@ -380,7 +380,30 @@ export default function DownloadsScreen() {
         title="المصحف المفتوح - مبين - التنزيلات"
         description="تنزيل المصاحف والتفاسير للقراءة دون اتصال بالإنترنت"
       />
-      <Stack.Screen options={{ headerShown: true, title: 'التنزيلات' }} />
+      <Stack.Screen
+        options={{
+          headerShown: true,
+          title: 'التنزيلات',
+          headerBackVisible: false,
+          headerLeft: () => (
+            <Pressable
+              onPress={() => {
+                if (router.canGoBack()) {
+                  router.back();
+                } else {
+                  router.replace('/');
+                }
+              }}
+              hitSlop={8}
+              style={styles.headerBackButton}
+              accessibilityRole="button"
+              accessibilityLabel="رجوع"
+            >
+              <ArrowLeftIcon size={22} color={textColor} />
+            </Pressable>
+          ),
+        }}
+      />
       <ScrollView
         style={{ flex: 1, backgroundColor: cardColor }}
         contentContainerStyle={styles.scroll}
@@ -400,12 +423,14 @@ export default function DownloadsScreen() {
               والتفاسير الآن أو القراءة مباشرة عبر الإنترنت مع الحفظ التلقائي
               أثناء التصفح.
             </ThemedText>
-            <NativeButton
-              label="تخطي الآن (القراءة عبر الإنترنت)"
-              variant="outlined"
-              seedColor={primaryColor}
+            <ThemedButton
+              inline
+              variant="outlined-primary"
+              style={styles.bannerButton}
               onPress={handleDismissToReader}
-            />
+            >
+              {'تخطي الآن (القراءة عبر الإنترنت)'}
+            </ThemedButton>
           </ThemedView>
         ) : null}
 
@@ -449,12 +474,14 @@ export default function DownloadsScreen() {
           </ThemedText>
           {audioCacheBytes > 0 ? (
             <View style={{ marginTop: 10 }}>
-              <NativeButton
-                label="مسح ذاكرة الصوت"
-                variant="outlined"
-                seedColor={dangerColor}
+              <ThemedButton
+                inline
+                variant="outlined-danger"
+                style={styles.bannerButton}
                 onPress={handleClearAudioCache}
-              />
+              >
+                {'مسح ذاكرة الصوت'}
+              </ThemedButton>
             </View>
           ) : null}
         </ThemedView>
@@ -842,6 +869,12 @@ const styles = StyleSheet.create({
     padding: 16,
     paddingBottom: 80,
   },
+  headerBackButton: {
+    width: 40,
+    height: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   firstLaunchBanner: {
     borderWidth: 1,
     borderRadius: 12,
@@ -860,6 +893,11 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: 20,
     marginBottom: 12,
+  },
+  bannerButton: {
+    minHeight: 44,
+    paddingVertical: 8,
+    paddingHorizontal: 18,
   },
   dismissButton: {
     borderWidth: 1,
@@ -974,6 +1012,8 @@ const styles = StyleSheet.create({
   chipLabel: {
     fontSize: 14,
     fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   footnote: {
     fontSize: 12,

@@ -40,7 +40,7 @@ describe('downloads shared helpers & CDN URLs', () => {
       `https://cdn.jsdelivr.net/gh/quranpedia/quran-svg@${QURAN_SVG_PINNED_SHA}/mushafs/qalon/libya-awqaf/json/612.json`,
     );
     expect(quranTafseerUrl('nozool-wahidy')).toBe(
-      `${TAFSEER_CDN_BASE}/nozool-wahidy.json`,
+      `${TAFSEER_CDN_BASE}/nozool-wahidy.json.gz`,
     );
   });
 });

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
+import { useColors } from '@/hooks';
+
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 import { SegmentedControlProps } from '../types';
@@ -21,6 +23,7 @@ export function SegmentedControl({
   activeTextColor = '#fff',
 }: SegmentedControlProps) {
   const [selectedIndex, setSelectedIndex] = useState(initialSelectedIndex);
+  const { cardColor, iconColor } = useColors();
 
   // Sync internal state when the prop changes (e.g. async storage hydration
   // or external mutation of the underlying atom after mount).
@@ -34,7 +37,15 @@ export function SegmentedControl({
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView
+      style={[
+        styles.container,
+        {
+          backgroundColor: cardColor,
+          borderColor: iconColor + '33',
+        },
+      ]}
+    >
       {options.map((option, index) => (
         <TouchableOpacity
           key={index}
@@ -48,6 +59,7 @@ export function SegmentedControl({
           accessibilityState={{ selected: index === selectedIndex }}
         >
           <ThemedText
+            numberOfLines={1}
             style={[
               styles.optionText,
               {
@@ -66,20 +78,23 @@ export function SegmentedControl({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: '#F8F8F8',
-    borderRadius: 8,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
   },
   option: {
     flex: 1,
+    minHeight: 44,
     paddingVertical: 8,
-    height: 50,
+    paddingHorizontal: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   optionText: {
-    fontSize: 16,
-    fontWeight: '400',
+    fontSize: 15,
+    fontFamily: 'Tajawal_500Medium',
     textAlign: 'center',
+    textAlignVertical: 'center',
+    includeFontPadding: false,
   },
 });

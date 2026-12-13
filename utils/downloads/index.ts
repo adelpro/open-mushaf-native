@@ -22,6 +22,7 @@ export const riwayaEstimatedBytes = impl.riwayaEstimatedBytes;
 export const isTafseerCached = impl.isTafseerCached;
 export const readTafseerFromDisk = impl.readTafseerFromDisk;
 export const persistTafseer = impl.persistTafseer;
+export const persistTafseerBytes = impl.persistTafseerBytes;
 export const downloadTafseer = impl.downloadTafseer;
 export const getTafseerFileSizeBytes = impl.getTafseerFileSizeBytes;
 export const deleteTafseer = impl.deleteTafseer;

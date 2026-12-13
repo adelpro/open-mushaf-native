@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
-import { BottomSheet as ExpoBottomSheet, RNHostView } from '@expo/ui';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export type NativeBottomSheetProps = {
   isPresented: boolean;
@@ -14,38 +14,79 @@ export type NativeBottomSheetProps = {
 };
 
 /**
- * Native SwiftUI / Jetpack Compose ModalBottomSheet via `@expo/ui`.
- * Wraps React Native children in `RNHostView` so they measure properly inside
- * native SwiftUI/Compose layout containers.
+ * Safe-area-aware native modal bottom sheet for secondary pickers and changelogs.
+ * Avoids `@expo/ui` Compose `ModalBottomSheet` 0-height collapse on Android.
  */
 export function NativeBottomSheet({
   isPresented,
   onDismiss,
   children,
-  containerColor,
+  containerColor = '#ffffff',
   showDragIndicator = true,
-  snapPoints = ['half', 'full'],
   testID,
 }: NativeBottomSheetProps) {
+  const insets = useSafeAreaInsets();
+
+  if (!isPresented) return null;
+
   return (
-    <ExpoBottomSheet
-      isPresented={isPresented}
-      onDismiss={onDismiss}
-      showDragIndicator={showDragIndicator}
-      snapPoints={snapPoints}
-      containerColor={containerColor}
-      contentPadding={{ top: 8, bottom: 16, left: 12, right: 12 }}
-      testID={testID}
+    <Modal
+      visible={isPresented}
+      transparent
+      statusBarTranslucent
+      animationType="slide"
+      onRequestClose={onDismiss}
     >
-      <RNHostView matchContents={{ vertical: true }} style={{ width: '100%' }}>
-        <View style={styles.inner}>{children}</View>
-      </RNHostView>
-    </ExpoBottomSheet>
+      <View style={styles.backdrop} testID={testID}>
+        <Pressable
+          style={styles.scrim}
+          onPress={onDismiss}
+          accessibilityRole="button"
+          accessibilityLabel="إغلاق"
+        />
+        <View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: containerColor,
+              paddingBottom: Math.max(insets.bottom, 16) + 8,
+            },
+          ]}
+        >
+          {showDragIndicator ? <View style={styles.handle} /> : null}
+          {children}
+        </View>
+      </View>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  inner: {
+  backdrop: {
+    flex: 1,
+    justifyContent: 'flex-end',
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+  },
+  scrim: {
+    flex: 1,
+  },
+  sheet: {
     width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    direction: 'rtl',
+    maxHeight: '85%',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingHorizontal: 14,
+    paddingTop: 10,
+  },
+  handle: {
+    width: 44,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(128, 128, 128, 0.45)',
+    alignSelf: 'center',
+    marginBottom: 10,
   },
 });

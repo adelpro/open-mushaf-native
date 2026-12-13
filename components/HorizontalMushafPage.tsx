@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Platform,
   StyleSheet,
@@ -51,6 +51,44 @@ interface Props {
   topOffset: number;
 }
 
+interface SpreadSlot {
+  key: string;
+  pages: [number] | [number, number];
+  isActive: boolean;
+}
+
+function buildSpreadSlots(
+  currentPage: number,
+  spreadMode: boolean,
+  totalPages: number,
+): SpreadSlot[] {
+  const candidates = [
+    {
+      page: stepSpreadPage(currentPage, -1, spreadMode, totalPages),
+      isActive: false,
+    },
+    { page: currentPage, isActive: true },
+    {
+      page: stepSpreadPage(currentPage, 1, spreadMode, totalPages),
+      isActive: false,
+    },
+  ];
+
+  const byKey = new Map<string, SpreadSlot>();
+  for (const item of candidates) {
+    const pages: [number] | [number, number] = spreadMode
+      ? getSpreadPages(item.page, totalPages)
+      : [item.page];
+    const key = pages.join('-');
+    const existing = byKey.get(key);
+    if (!existing || item.isActive) {
+      byKey.set(key, { key, pages, isActive: item.isActive });
+    }
+  }
+
+  return Array.from(byKey.values());
+}
+
 export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   const player = useAudioPlayer(audioSource);
   const isFlipSoundEnabled = useAtomValue(flipSound);
@@ -73,9 +111,11 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const spreadMode = isTwoPageSpread(width, height);
-  const spreadPages = spreadMode
-    ? getSpreadPages(currentPage, totalPages)
-    : [currentPage];
+
+  const spreadSlots = useMemo(
+    () => buildSpreadSlots(currentPage, spreadMode, totalPages),
+    [currentPage, spreadMode, totalPages],
+  );
 
   useEffect(() => {
     prefetchAdjacentPages(layout, currentPage, totalPages);
@@ -170,9 +210,6 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   const spineColor =
     colorScheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
 
-  const rightPage = spreadPages[0];
-  const leftPage = spreadPages.length === 2 ? spreadPages[1] : undefined;
-
   return (
     <>
       <GestureDetector gesture={panGestureHandler}>
@@ -187,47 +224,73 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
             style={styles.safeArea}
             edges={topOffset > 0 ? ['top'] : []}
           >
-            {spreadMode && leftPage !== undefined ? (
-              <View style={styles.spreadRow}>
-                <View style={styles.spreadPane}>
-                  <OpenQuranViewRN
-                    page={leftPage}
-                    mushafLayout={layout}
-                    theme={readerTheme}
-                    backgroundColor={pageBackground}
-                    fit="height"
-                    {...getPageSizingProps(leftPage)}
-                    onWordPress={handleWordPress}
-                  />
-                </View>
-                <View
-                  style={[styles.spineDivider, { backgroundColor: spineColor }]}
-                />
-                <View style={styles.spreadPane}>
-                  <OpenQuranViewRN
-                    page={rightPage}
-                    mushafLayout={layout}
-                    theme={readerTheme}
-                    backgroundColor={pageBackground}
-                    fit="height"
-                    {...getPageSizingProps(rightPage)}
-                    onWordPress={handleWordPress}
-                  />
-                </View>
-              </View>
-            ) : (
-              <View style={styles.singlePane}>
-                <OpenQuranViewRN
-                  page={rightPage}
-                  mushafLayout={layout}
-                  theme={readerTheme}
-                  backgroundColor={pageBackground}
-                  fit="height"
-                  {...getPageSizingProps(rightPage)}
-                  onWordPress={handleWordPress}
-                />
-              </View>
-            )}
+            <View style={styles.deckContainer}>
+              {spreadSlots.map((slot) => {
+                const rightPage = slot.pages[0];
+                const leftPage =
+                  slot.pages.length === 2 ? slot.pages[1] : undefined;
+
+                return (
+                  <View
+                    key={slot.key}
+                    pointerEvents={slot.isActive ? 'auto' : 'none'}
+                    importantForAccessibility={
+                      slot.isActive ? 'yes' : 'no-hide-descendants'
+                    }
+                    accessibilityElementsHidden={!slot.isActive}
+                    style={[
+                      styles.spreadLayer,
+                      slot.isActive ? styles.activeLayer : styles.hiddenLayer,
+                    ]}
+                  >
+                    {spreadMode && leftPage !== undefined ? (
+                      <View style={styles.spreadRow}>
+                        <View style={styles.spreadPane}>
+                          <OpenQuranViewRN
+                            page={leftPage}
+                            mushafLayout={layout}
+                            theme={readerTheme}
+                            backgroundColor={pageBackground}
+                            fit="height"
+                            {...getPageSizingProps(leftPage)}
+                            onWordPress={handleWordPress}
+                          />
+                        </View>
+                        <View
+                          style={[
+                            styles.spineDivider,
+                            { backgroundColor: spineColor },
+                          ]}
+                        />
+                        <View style={styles.spreadPane}>
+                          <OpenQuranViewRN
+                            page={rightPage}
+                            mushafLayout={layout}
+                            theme={readerTheme}
+                            backgroundColor={pageBackground}
+                            fit="height"
+                            {...getPageSizingProps(rightPage)}
+                            onWordPress={handleWordPress}
+                          />
+                        </View>
+                      </View>
+                    ) : (
+                      <View style={styles.singlePane}>
+                        <OpenQuranViewRN
+                          page={rightPage}
+                          mushafLayout={layout}
+                          theme={readerTheme}
+                          backgroundColor={pageBackground}
+                          fit="height"
+                          {...getPageSizingProps(rightPage)}
+                          onWordPress={handleWordPress}
+                        />
+                      </View>
+                    )}
+                  </View>
+                );
+              })}
+            </View>
           </SafeAreaView>
         </Animated.View>
       </GestureDetector>
@@ -250,6 +313,26 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     width: '100%',
+  },
+  deckContainer: {
+    flex: 1,
+    width: '100%',
+    position: 'relative',
+  },
+  spreadLayer: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+  },
+  activeLayer: {
+    opacity: 1,
+    zIndex: 2,
+  },
+  hiddenLayer: {
+    opacity: 0,
+    zIndex: 1,
   },
   singlePane: {
     flex: 1,
