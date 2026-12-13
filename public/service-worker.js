@@ -63,7 +63,11 @@ try {
                 return (
                   cacheName.startsWith('workbox-') &&
                   !cacheName.includes('quran-images') &&
-                  !cacheName.includes('google-fonts')
+                  !cacheName.includes('google-fonts') &&
+                  !cacheName.startsWith('mushaf-download-') &&
+                  !cacheName.startsWith('tafseer-download-') &&
+                  cacheName !== 'cdn-mushaf-assets' &&
+                  cacheName !== 'cdn-tafseer-assets'
                 );
               })
               .map((cacheName) => {
@@ -208,16 +212,34 @@ try {
     }),
   );
 
-  // Cache JSON data (tafseer files)
+  // Cache pinned jsDelivr Mushaf SVG/JSON assets
   registerRoute(
-    ({ request }) =>
-      request.url.includes('/tafaseer/') && request.url.endsWith('.json'),
+    ({ url }) =>
+      url.origin === 'https://cdn.jsdelivr.net' &&
+      url.pathname.includes('/mushafs/'),
     new CacheFirst({
-      cacheName: 'tafseer-data',
+      cacheName: 'cdn-mushaf-assets',
+      plugins: [
+        new ExpirationPlugin({
+          maxEntries: 1500,
+          maxAgeSeconds: 90 * 24 * 60 * 60, // 90 days
+        }),
+      ],
+    }),
+  );
+
+  // Cache pinned jsDelivr Tafseer JSON files
+  registerRoute(
+    ({ url }) =>
+      url.origin === 'https://cdn.jsdelivr.net' &&
+      url.pathname.includes('/tafaseer/') &&
+      url.pathname.endsWith('.json'),
+    new CacheFirst({
+      cacheName: 'cdn-tafseer-assets',
       plugins: [
         new ExpirationPlugin({
           maxEntries: 20,
-          maxAgeSeconds: 60 * 24 * 60 * 60, // 60 days
+          maxAgeSeconds: 90 * 24 * 60 * 60, // 90 days
         }),
       ],
     }),

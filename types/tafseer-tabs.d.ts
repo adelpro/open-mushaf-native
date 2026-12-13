@@ -1,12 +1,3 @@
-export type TafseerTabs =
-  | 'katheer'
-  | 'maany'
-  | 'earab'
-  | 'baghawy'
-  | 'muyassar'
-  | 'qortoby'
-  | 'tabary'
-  | 'saady'
-  | 'wahidy'
-  | 'tanweer'
-  | 'waseet';
+import type { TafseerKey } from '@/constants/TafseerCdn';
+
+export type TafseerTabs = TafseerKey;

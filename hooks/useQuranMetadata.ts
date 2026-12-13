@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 
 import { useAtomValue } from 'jotai/react';
 
+import QURAN_TEXT_GZ_ASSET from '@/assets/quran-metadata/shared/quran.json.gz';
 import { ERROR_MESSAGES } from '@/constants/errorMessages';
 import { mushafRiwaya } from '@/jotai/atoms';
 import { Chapter, Hizb, Page, QuranText, Specs, Surah, Thumn } from '@/types';
+import { loadCompressedJsonAsset } from '@/utils/compressedJsonAsset';
 
 type QuranMetadata = {
   thumnData: Thumn[];
@@ -94,10 +96,9 @@ export function useQuranMetadata(): QuranMetadata {
           setChapterData(chapterModule.default);
         }
 
-        const [qurandata] = await Promise.all([
-          import('@/assets/quran-metadata/shared/quran.json'),
-        ]);
-        setQuranData(qurandata.default as QuranText[]);
+        const quranTexts =
+          await loadCompressedJsonAsset<QuranText[]>(QURAN_TEXT_GZ_ASSET);
+        setQuranData(quranTexts);
       } catch (err) {
         console.error(err);
         setError(ERROR_MESSAGES.METADATA_LOAD_FAILED);

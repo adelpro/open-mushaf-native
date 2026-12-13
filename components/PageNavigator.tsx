@@ -7,7 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
+import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
 import { useColors } from '@/hooks';
 import { getPaginationRange, isCompactView } from '@/utils/dimensionsUtils';
@@ -126,7 +126,7 @@ export function PageNavigator({
               accessibilityHint="اضغط للانتقال إلى رقم الصفحة المدخل"
               accessibilityRole="button"
             >
-              <Feather name="check" size={18} color={primaryColor} />
+              <CheckIcon size={18} weight="bold" color={primaryColor} />
             </TouchableOpacity>
           </ThemedView>
         ) : (
@@ -206,11 +206,7 @@ export function PageNavigator({
             accessibilityRole="button"
             accessibilityLabel="الانتقال إلى صفحة محددة"
           >
-            <Feather
-              name="edit"
-              size={isCompact ? 18 : 16}
-              color={primaryColor}
-            />
+            <PencilSimpleIcon size={isCompact ? 18 : 16} color={primaryColor} />
           </TouchableOpacity>
         </ThemedView>
       )}

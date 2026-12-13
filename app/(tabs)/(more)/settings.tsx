@@ -7,14 +7,22 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import { Entypo, Feather } from '@expo/vector-icons';
 import * as StoreReview from 'expo-store-review';
 import { useAtom } from 'jotai/react';
+import {
+  BellIcon,
+  BookOpenIcon,
+  ColumnsIcon,
+  CompassIcon,
+  EyeIcon,
+  SlidersHorizontalIcon,
+  SpeakerHighIcon,
+  SunIcon,
+  XIcon,
+} from 'phosphor-react-native';
 import { ScrollView } from 'react-native-gesture-handler';
-import Toggle from 'react-native-toggle-input';
 
 import {
-  AwesomeSlider,
   SegmentedControl,
   SegmentedControlWithDisabled,
   Seo,
@@ -22,6 +30,7 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
+import { NativeSlider, NativeSwitch } from '@/components/ui';
 import {
   READING_THEME_KEYS,
   READING_THEME_LABELS,
@@ -109,8 +118,7 @@ export default function SettingsScreen() {
         accessibilityState={{ selected: isFlipSoundEnabled }}
       >
         <ThemedView style={styles.iconTextContainer}>
-          <Feather
-            name="volume-2"
+          <SpeakerHighIcon
             size={24}
             color={iconColor}
             style={styles.iconStyle}
@@ -122,16 +130,11 @@ export default function SettingsScreen() {
             صوت قلب الصفحة:
           </ThemedText>
         </ThemedView>
-        <Toggle
-          color={primaryColor}
-          size={40}
-          circleColor={primaryColor}
-          toggle={isFlipSoundEnabled}
-          setToggle={toggleFlipSoundSwitch}
-          aria-checked={isFlipSoundEnabled}
-          aria-label="صوت قلب الصفحة"
+        <NativeSwitch
+          value={isFlipSoundEnabled}
+          onValueChange={toggleFlipSoundSwitch}
+          seedColor={primaryColor}
           accessibilityLabel="تبديل صوت قلب الصفحة"
-          accessibilityState={{ checked: isFlipSoundEnabled }}
         />
       </Pressable>
 
@@ -150,12 +153,7 @@ export default function SettingsScreen() {
         }}
       >
         <ThemedView style={styles.iconTextContainer}>
-          <Feather
-            name="bell"
-            size={24}
-            color={iconColor}
-            style={styles.iconStyle}
-          />
+          <BellIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText
             type="defaultSemiBold"
             style={[styles.itemText, { backgroundColor: cardColor }]}
@@ -163,16 +161,11 @@ export default function SettingsScreen() {
             تنبيه الورد اليومي:
           </ThemedText>
         </ThemedView>
-        <Toggle
-          color={primaryColor}
-          size={40}
-          circleColor={primaryColor}
-          toggle={showTrackerNotificationValue}
-          setToggle={toggleTrackerSwitch}
-          aria-checked={showTrackerNotificationValue}
-          aria-label="إظهار تنبيه إتمام الحزب اليومي"
+        <NativeSwitch
+          value={showTrackerNotificationValue}
+          onValueChange={toggleTrackerSwitch}
+          seedColor={primaryColor}
           accessibilityLabel="تنبيه إتمام الحزب اليومي"
-          accessibilityState={{ checked: showTrackerNotificationValue }}
         />
       </Pressable>
 
@@ -190,12 +183,7 @@ export default function SettingsScreen() {
             { backgroundColor: cardColor },
           ]}
         >
-          <Entypo
-            name="light-up"
-            size={24}
-            color={iconColor}
-            style={styles.iconStyle}
-          />
+          <SunIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText type="defaultSemiBold" style={styles.itemText}>
             {` سطوع الوضع الليلي: (${Number(mushafContrastValue * 100).toFixed(0)}%)`}
           </ThemedText>
@@ -204,10 +192,14 @@ export default function SettingsScreen() {
         <ThemedView
           style={[styles.sliderContainer, { backgroundColor: cardColor }]}
         >
-          <AwesomeSlider
+          <NativeSlider
             value={mushafContrastValue}
+            min={0.3}
+            max={1.0}
+            step={0.05}
             onValueChange={setMushafContrastValue}
-            primaryColor={primaryColor}
+            seedColor={primaryColor}
+            accessibilityLabel="سطوع الوضع الليلي"
           />
         </ThemedView>
       </ThemedView>
@@ -226,8 +218,7 @@ export default function SettingsScreen() {
             { backgroundColor: cardColor },
           ]}
         >
-          <Feather
-            name="sliders"
+          <SlidersHorizontalIcon
             size={24}
             color={iconColor}
             style={styles.iconStyle}
@@ -240,12 +231,14 @@ export default function SettingsScreen() {
         <ThemedView
           style={[styles.sliderContainer, { backgroundColor: cardColor }]}
         >
-          <AwesomeSlider
+          <NativeSlider
             value={panGestureSensitivityValue}
-            minimumValue={0.5}
-            maximumValue={2.0}
+            min={0.5}
+            max={2.0}
+            step={0.1}
             onValueChange={setPanGestureSensitivityValue}
-            primaryColor={primaryColor}
+            seedColor={primaryColor}
+            accessibilityLabel="حساسية السحب"
           />
         </ThemedView>
       </ThemedView>
@@ -260,12 +253,7 @@ export default function SettingsScreen() {
         <ThemedView
           style={[styles.fullWidthContainer, styles.iconTextContainer]}
         >
-          <Feather
-            name="bell"
-            size={24}
-            color={iconColor}
-            style={styles.iconStyle}
-          />
+          <BellIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText type="defaultSemiBold" style={[styles.itemText]}>
             تفعيل التنبيهات:
           </ThemedText>
@@ -298,12 +286,7 @@ export default function SettingsScreen() {
             { backgroundColor: cardColor },
           ]}
         >
-          <Feather
-            name="eye"
-            size={24}
-            color={iconColor}
-            style={styles.iconStyle}
-          />
+          <EyeIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText type="defaultSemiBold" style={styles.itemText}>
             سمة القراءة:
           </ThemedText>
@@ -335,12 +318,7 @@ export default function SettingsScreen() {
             { backgroundColor: cardColor },
           ]}
         >
-          <Feather
-            name="columns"
-            size={24}
-            color={iconColor}
-            style={styles.iconStyle}
-          />
+          <ColumnsIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText type="defaultSemiBold" style={styles.itemText}>
             وضع القراءة:
           </ThemedText>
@@ -370,12 +348,7 @@ export default function SettingsScreen() {
             { backgroundColor: cardColor },
           ]}
         >
-          <Feather
-            name="book-open"
-            size={24}
-            color={iconColor}
-            style={styles.iconStyle}
-          />
+          <BookOpenIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText type="defaultSemiBold" style={styles.itemText}>
             إختيار الرواية :
           </ThemedText>
@@ -407,12 +380,7 @@ export default function SettingsScreen() {
         <ThemedView
           style={[styles.iconTextContainer, { alignItems: 'flex-start' }]}
         >
-          <Feather
-            name="navigation"
-            size={24}
-            color={iconColor}
-            style={styles.iconStyle}
-          />
+          <CompassIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedView style={{ backgroundColor: 'transparent' }}>
             <ThemedText
               type="defaultSemiBold"
@@ -425,16 +393,11 @@ export default function SettingsScreen() {
             </ThemedText>
           </ThemedView>
         </ThemedView>
-        <Toggle
-          color={primaryColor}
-          size={40}
-          circleColor={primaryColor}
-          toggle={passengerMotionCuesEnabledValue}
-          setToggle={togglePassengerMotionCuesSwitch}
-          aria-checked={passengerMotionCuesEnabledValue}
-          aria-label="نقاط ثبات القراءة للراكب"
+        <NativeSwitch
+          value={passengerMotionCuesEnabledValue}
+          onValueChange={togglePassengerMotionCuesSwitch}
+          seedColor={primaryColor}
           accessibilityLabel="تبديل نقاط ثبات القراءة للراكب"
-          accessibilityState={{ checked: passengerMotionCuesEnabledValue }}
         />
       </Pressable>
 
@@ -511,7 +474,7 @@ export default function SettingsScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="إغلاق نافذة التأكيد"
               >
-                <Feather name="x" size={24} color={iconColor} />
+                <XIcon size={24} color={iconColor} />
               </TouchableOpacity>
             </ThemedView>
 

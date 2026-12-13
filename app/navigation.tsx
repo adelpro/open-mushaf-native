@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
+import { BookOpenIcon, FileTextIcon } from 'phosphor-react-native';
 
 import {
   PageNavigator,
@@ -129,13 +129,7 @@ export default function Navigation() {
         <ThemedView
           style={[styles.labelContainer, { backgroundColor: cardColor }]}
         >
-          <Feather
-            name="file-text"
-            size={24}
-            color={iconColor}
-            style={[styles.icon, { color: primaryColor }]}
-            accessibilityLabel="Page selection icon"
-          />
+          <FileTextIcon size={24} color={primaryColor} style={styles.icon} />
           <ThemedText
             style={styles.label}
             accessibilityLabel="Navigate to a page"
@@ -159,13 +153,7 @@ export default function Navigation() {
         <ThemedView
           style={[styles.labelContainer, { backgroundColor: cardColor }]}
         >
-          <Feather
-            name="book-open"
-            size={24}
-            color={iconColor}
-            style={[styles.icon, { color: primaryColor }]}
-            accessibilityLabel="Surah selection icon"
-          />
+          <BookOpenIcon size={24} color={primaryColor} style={styles.icon} />
           <ThemedText
             style={styles.label}
             accessibilityLabel="Navigate to Surah and Aya"

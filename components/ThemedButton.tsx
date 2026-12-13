@@ -1,22 +1,13 @@
-import React, { useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  type TouchableOpacityProps,
-} from 'react-native';
+import React from 'react';
+import { Pressable, type PressableProps, StyleSheet, Text } from 'react-native';
 
 import { useColors } from '@/hooks';
 import { getButtonVariantStyles } from '@/utils';
 
-/**
- * Expanding default properties native to `TouchableOpacityProps`.
- * Added standardized coloring parameters referencing Jotai styling atoms.
- */
-export type ThemedButtonProps = TouchableOpacityProps & {
+export type ThemedButtonProps = PressableProps & {
   lightColor?: string;
   darkColor?: string;
-  /** Enforces a standardized stylistic approach via internal switch evaluation. */
+  /** Standard theme-aware button variant. */
   variant?:
     | 'default'
     | 'primary'
@@ -27,75 +18,86 @@ export type ThemedButtonProps = TouchableOpacityProps & {
     | 'danger-secondary'
     | 'outlined-danger'
     | 'outlined-danger-secondary';
+  children?: React.ReactNode;
 };
 
 /**
- * A generalized accessible interaction element overriding pure `TouchableOpacity` behaviors
- * matching established color schemas automatically while providing robust touch feedback.
- *
- * @param props - Mapped stylistic hooks.
- * @returns A theme-matching interactive button structure.
+ * Font-scale-safe themed button that adapts cleanly to system font size
+ * changes (`minHeight: 48`, flexible height, clamped `maxFontSizeMultiplier`)
+ * while supporting both primitive labels and custom row/icon children cleanly.
  */
 export function ThemedButton({
   style,
   variant = 'default',
   children,
+  disabled,
   ...rest
 }: ThemedButtonProps) {
   const colors = useColors();
-  const [isPressed, setIsPressed] = useState<boolean>(false);
-
   const variantStyles = getButtonVariantStyles(variant, colors);
 
+  const renderedChildren = React.Children.map(children, (child) => {
+    if (typeof child === 'string' || typeof child === 'number') {
+      return (
+        <Text
+          maxFontSizeMultiplier={1.35}
+          style={[styles.text, { color: variantStyles.color }]}
+        >
+          {child}
+        </Text>
+      );
+    }
+    return child;
+  });
+
   return (
-    <TouchableOpacity
+    <Pressable
       accessibilityRole="button"
-      style={[
+      disabled={disabled}
+      style={(state) => [
+        styles.base,
         {
           backgroundColor:
             variantStyles.backgroundColor ?? colors.backgroundColor,
           borderColor: variantStyles.borderColor,
           borderWidth: 1,
         },
-        isPressed && { opacity: 0.8 },
-        styles.base,
-        style,
+        state.pressed && styles.pressed,
+        disabled && styles.disabled,
+        typeof style === 'function' ? style(state) : style,
       ]}
-      activeOpacity={0.8}
-      onPressIn={() => setIsPressed(true)}
-      onPressOut={() => setIsPressed(false)}
       {...rest}
     >
-      <Text
-        style={[styles.text, styles.center, { color: variantStyles.color }]}
-      >
-        {children}
-      </Text>
-    </TouchableOpacity>
+      {renderedChildren}
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   base: {
     paddingVertical: 12,
-    paddingHorizontal: 20,
-    borderRadius: 8,
-    height: 50,
+    paddingHorizontal: 18,
+    borderRadius: 12,
+    minHeight: 48,
     width: '90%',
     maxWidth: 640,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    boxShadow: '0px 5px 5px rgba(0, 0, 0, 0.2)',
-    elevation: 5,
+    gap: 8,
+    elevation: 3,
   },
   text: {
-    fontFamily: 'Tajawal_500Medium',
-    fontSize: 18,
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 16,
+    lineHeight: 22,
+    textAlign: 'center',
+    flexShrink: 1,
   },
-  center: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 3,
+  pressed: {
+    opacity: 0.78,
+  },
+  disabled: {
+    opacity: 0.5,
   },
 });

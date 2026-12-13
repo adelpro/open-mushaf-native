@@ -1,3 +1,4 @@
+export * from './AudioMiniPlayer';
 export * from './AwesomeSlider';
 export * from './ChangeLogs';
 export * from './ChapterCard';
@@ -9,7 +10,6 @@ export * from './HighlightArabic';
 export * from './MushafPage';
 export * from './Notification';
 export * from './PageNavigator';
-export * from './PageOverlay';
 export * from './PrivacyContentArabic';
 export * from './PrivacyContentEnglish';
 export * from './ReadingChart';

@@ -1,5 +1,7 @@
+import { atom } from 'jotai/vanilla';
 import { observe } from 'jotai-effect';
 
+import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { ReadingMode } from '@/types/reading-mode';
 import { Riwaya } from '@/types/riwaya';
@@ -22,7 +24,7 @@ export const finishedTutorial = createAtomWithStorage<boolean | undefined>(
   'FinishedTutorial',
   undefined,
 );
-export const mushafRiwaya = createAtomWithStorage<Riwaya>(
+export const mushafRiwaya = createAtomWithStorage<Riwaya | undefined>(
   'MushafRiwaya',
   'hafs',
 );
@@ -210,3 +212,44 @@ export const passengerMotionCuesEnabled = createAtomWithStorage<boolean>(
   'PassengerMotionCuesEnabled',
   false,
 );
+
+export const downloadedRiwayat = createAtomWithStorage<Riwaya[]>(
+  'DownloadedRiwayat',
+  [],
+);
+export const downloadedTafseers = createAtomWithStorage<TafseerKey[]>(
+  'DownloadedTafseers',
+  [],
+);
+export const firstLaunchSeenDownloads = createAtomWithStorage<boolean>(
+  'FirstLaunchSeenDownloads',
+  false,
+);
+export const downloadOptions = createAtomWithStorage<{
+  onlyOnWifi: boolean;
+}>('DownloadOptions', { onlyOnWifi: false });
+
+// Minimalist Itqan audio player (Phase 4)
+export type AudioPlaybackRate = 1 | 1.25 | 1.5;
+export type AudioRepeatMode = 'off' | 'ayah' | 'page';
+export type AudioTargetAyah = {
+  surah: number;
+  aya: number;
+};
+
+export const selectedRecitationId = createAtomWithStorage<number>(
+  'SelectedRecitationId',
+  11,
+);
+export const audioPlaybackRate = createAtomWithStorage<AudioPlaybackRate>(
+  'AudioPlaybackRate',
+  1,
+);
+export const audioRepeatMode = createAtomWithStorage<AudioRepeatMode>(
+  'AudioRepeatMode',
+  'off',
+);
+
+// Non-persisted session controls for the docked mini-player
+export const audioPlayerVisible = atom<boolean>(false);
+export const audioTargetAyah = atom<AudioTargetAyah | null>(null);

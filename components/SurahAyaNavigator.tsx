@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, Modal, StyleSheet, TouchableOpacity } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
+import { CaretDownIcon, XIcon } from 'phosphor-react-native';
 
 import { useQuranMetadata } from '@/hooks';
 import { Surah } from '@/types';
@@ -141,7 +141,7 @@ export function SurahAyaNavigator({
           <ThemedText style={[styles.selectorText, { color: primaryColor }]}>
             {currentSurahName}
           </ThemedText>
-          <Feather name="chevron-down" size={18} color={primaryColor} />
+          <CaretDownIcon size={18} color={primaryColor} />
         </TouchableOpacity>
       </ThemedView>
       <ThemedView
@@ -169,7 +169,7 @@ export function SurahAyaNavigator({
           <ThemedText style={[styles.selectorText, { color: primaryColor }]}>
             {currentAya}
           </ThemedText>
-          <Feather name="chevron-down" size={18} color={primaryColor} />
+          <CaretDownIcon size={18} color={primaryColor} />
         </TouchableOpacity>
       </ThemedView>
 
@@ -199,7 +199,7 @@ export function SurahAyaNavigator({
                 accessibilityRole="button"
                 accessibilityLabel="إغلاق قائمة السور"
               >
-                <Feather name="x" size={24} color={iconColor} />
+                <XIcon size={24} color={iconColor} />
               </TouchableOpacity>
             </ThemedView>
 
@@ -245,7 +245,7 @@ export function SurahAyaNavigator({
                 accessibilityRole="button"
                 accessibilityLabel="إغلاق قائمة الآيات"
               >
-                <Feather name="x" size={24} color={iconColor} />
+                <XIcon size={24} color={iconColor} />
               </TouchableOpacity>
             </ThemedView>
 

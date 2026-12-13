@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Open Mushaf",
+    "name": "Open Mushaf - Mubin",
     "slug": "open-mushaf-native",
     "owner": "adelpro",
     "version": "6.0.1",
@@ -9,13 +9,12 @@
     "icon": "./assets/images/icon.png",
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.adelpro.openmushafnative",
-      "requireFullScreen": true,
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
@@ -23,7 +22,6 @@
         "foregroundImage": "./assets/images/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "intentFilters": [
         {
           "action": "VIEW",
@@ -37,11 +35,9 @@
         }
       ],
       "softwareKeyboardLayoutMode": "resize",
-      "jsEngine": "hermes",
       "package": "com.adelpro.openmushafnative",
       "playStoreUrl": "https://play.google.com/store/apps/details?id=com.adelpro.openmushafnative",
       "permissions": [
-        "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.POST_NOTIFICATIONS",
         "android.permission.SCHEDULE_EXACT_ALARM"
@@ -85,7 +81,7 @@
       [
         "expo-sensors",
         {
-          "motionPermission": "Allow Open Mushaf to use device motion for passenger reading cues."
+          "motionPermission": "Allow Open Mushaf - Mubin to use device motion for passenger reading cues."
         }
       ],
       "expo-web-browser",
@@ -99,26 +95,9 @@
       ],
       "expo-secure-store",
       "react-native-edge-to-edge",
-      [
-        "react-native-android-widget",
-        {
-          "fonts": ["./assets/fonts/open_mushaf_icons.ttf"],
-          "widgets": [
-            {
-              "name": "OpenMushaf",
-              "label": "Open Mushaf Widget",
-              "minWidth": "320dp",
-              "minHeight": "120dp",
-              "targetCellWidth": 5,
-              "targetCellHeight": 2,
-              "description": "Open Mushaf Widget",
-              "previewImage": "./assets/widgets/widget-preview.png",
-              "resizeMode": "horizontal | vertical",
-              "updatePeriodMillis": 3600000
-            }
-          ]
-        }
-      ]
+      "expo-image",
+      "expo-status-bar",
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

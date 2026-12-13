@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { FontAwesome } from '@expo/vector-icons';
+import { PaperPlaneTiltIcon } from 'phosphor-react-native';
 
 import { ERROR_MESSAGES } from '@/constants/errorMessages';
 import { CONTACT_FORM_RATE_LIMIT_CONFIG } from '@/constants/ratelimitConfig';
@@ -223,7 +223,7 @@ export function ContactForm() {
           ) : (
             <Text>
               إرسال&nbsp;&nbsp;
-              <FontAwesome name="send-o" size={24} />
+              <PaperPlaneTiltIcon size={20} color="#fff" weight="fill" />
             </Text>
           )}
         </ThemedButton>

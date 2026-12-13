@@ -11,8 +11,7 @@ import {
   deactivateKeepAwake,
   isAvailableAsync,
 } from 'expo-keep-awake';
-import { useRouter } from 'expo-router';
-import { useLocalSearchParams } from 'expo-router/build/hooks';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAtomValue, useSetAtom } from 'jotai/react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 

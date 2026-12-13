@@ -9,7 +9,7 @@ const riwayaArray: Riwaya[] = ['hafs', 'warsh'];
  * @param value - The Riwaya string value (e.g., 'hafs' or 'warsh').
  * @returns The integer index position of the Riwaya in the configuration array.
  */
-export function RiwayaByIndice(value: Riwaya): number {
+export function RiwayaByIndice(value: Riwaya | undefined): number {
   const index = riwayaArray.indexOf(value ?? 'hafs');
   return index !== -1 ? index : 0;
 }

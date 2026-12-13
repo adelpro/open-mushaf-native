@@ -40,9 +40,8 @@ export function useCurrentPage() {
   };
 
   useEffect(() => {
-    const parsedPage = Array.isArray(pageParam)
-      ? parseInt(pageParam[0])
-      : parseInt(pageParam);
+    const rawPage = Array.isArray(pageParam) ? pageParam[0] : pageParam;
+    const parsedPage = rawPage ? parseInt(rawPage, 10) : NaN;
 
     if (!isNaN(parsedPage) && temporary !== 'true') {
       setCurrentSavedPageValue(parsedPage);

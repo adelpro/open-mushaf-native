@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { I18nManager, Platform, useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import {
   Amiri_400Regular,
@@ -11,15 +11,14 @@ import {
   Tajawal_500Medium,
   Tajawal_700Bold,
 } from '@expo-google-fonts/tajawal';
+import { Redirect, Stack } from 'expo-router';
 import {
   DarkTheme,
   DefaultTheme,
   ThemeProvider,
-} from '@react-navigation/native';
-import { Redirect, Stack } from 'expo-router';
+} from 'expo-router/react-navigation';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import * as Updates from 'expo-updates';
 import { useAtomValue } from 'jotai';
 import { HelmetProvider } from 'react-helmet-async';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
@@ -29,8 +28,10 @@ import { ErrorBoundary, Notification, Seo } from '@/components';
 import { NotificationProvider } from '@/Context/NotificationProvider';
 import { useDailyTrackerReset, useWirdReminderSync } from '@/hooks';
 import { finishedTutorial } from '@/jotai/atoms';
-import { isRTL } from '@/utils';
+import { configureOpenQuranDataSource } from '@/utils/mushafLayout';
 import { setupNotificationChannel } from '@/utils/notifications';
+
+configureOpenQuranDataSource();
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -57,25 +58,10 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    async function applyRTL() {
-      if (Platform.OS === 'web') {
-        document.documentElement.setAttribute('dir', 'rtl');
-        document.documentElement.setAttribute('lang', 'ar');
-        I18nManager.allowRTL(true);
-        I18nManager.forceRTL(true);
-        return;
-      }
-
-      if (!isRTL) {
-        I18nManager.allowRTL(true);
-        I18nManager.forceRTL(true);
-
-        console.info('Reloading app to apply RTL');
-        await Updates.reloadAsync();
-      }
+    if (Platform.OS === 'web') {
+      document.documentElement.setAttribute('dir', 'rtl');
+      document.documentElement.setAttribute('lang', 'ar');
     }
-
-    applyRTL();
   }, []);
 
   useEffect(() => {
@@ -109,6 +95,7 @@ export default function RootLayout() {
           <GestureHandlerRootView
             style={{
               flex: 1,
+              direction: Platform.OS === 'web' ? undefined : 'rtl',
               backgroundColor:
                 colorScheme === 'dark'
                   ? DarkTheme.colors.background
@@ -133,7 +120,14 @@ export default function RootLayout() {
                 >
                   <Stack.Screen
                     name="(tabs)"
-                    options={{ headerShown: false, title: 'الرئيسية' }}
+                    options={{
+                      headerShown: false,
+                      title: 'الرئيسية',
+                      contentStyle: {
+                        maxWidth: '100%',
+                        width: '100%',
+                      },
+                    }}
                   />
                   <Stack.Screen name="+not-found" />
                   <Stack.Screen

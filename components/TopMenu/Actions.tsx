@@ -6,17 +6,23 @@
 import React from 'react';
 import { View } from 'react-native';
 
-import {
-  Feather,
-  Ionicons,
-  MaterialCommunityIcons,
-  MaterialIcons,
-} from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useAtom, useSetAtom } from 'jotai/react';
+import {
+  ArrowsInSimpleIcon,
+  ArrowsOutSimpleIcon,
+  CheckIcon,
+  CompassIcon,
+  HeadphonesIcon,
+  MagnifyingGlassIcon,
+} from 'phosphor-react-native';
 import * as Progress from 'react-native-progress';
 
-import { bottomMenuState, topMenuState } from '@/jotai/atoms';
+import {
+  audioPlayerVisible,
+  bottomMenuState,
+  topMenuState,
+} from '@/jotai/atoms';
 
 import { ActionButton } from './ActionButton';
 import { styles } from './styles';
@@ -45,6 +51,7 @@ export function TopMenuActions(props: TopMenuActionsProps) {
   return (
     <View style={styles.actionsSection}>
       {!isTemporary && <ProgressAction compact={compact} theme={theme} />}
+      <AudioAction compact={compact} theme={theme} />
       <NavigationAction compact={compact} theme={theme} />
       <SearchAction compact={compact} theme={theme} />
       <FullscreenAction compact={compact} theme={theme} />
@@ -82,10 +89,38 @@ function ProgressAction(props: SharedActionProps) {
         />
         {progressValue === 1 && (
           <View style={styles.checkmarkContainer}>
-            <Feather name="check" size={12} color={theme.iconColor} />
+            <CheckIcon size={12} weight="bold" color={theme.iconColor} />
           </View>
         )}
       </View>
+    </ActionButton>
+  );
+}
+
+function AudioAction(props: SharedActionProps) {
+  const { compact, theme } = props;
+  const dismiss = useDismissTopMenu();
+  const [audioVisible, setAudioVisible] = useAtom(audioPlayerVisible);
+
+  return (
+    <ActionButton
+      label="استماع"
+      accessibilityLabel="مشغل التلاوة"
+      accessibilityHint="اضغط لإظهار أو إخفاء مشغل التلاوة"
+      accessibilityState={{ expanded: audioVisible }}
+      onPress={() => {
+        dismiss(false);
+        setAudioVisible((prev) => !prev);
+      }}
+      iconBackground={theme.actionIconBackground}
+      labelColor={theme.actionLabelColor}
+      compact={compact}
+    >
+      <HeadphonesIcon
+        size={ICON_SIZE}
+        weight={audioVisible ? 'fill' : 'regular'}
+        color={theme.iconColor}
+      />
     </ActionButton>
   );
 }
@@ -107,11 +142,7 @@ function NavigationAction(props: SharedActionProps) {
       labelColor={theme.actionLabelColor}
       compact={compact}
     >
-      <Ionicons
-        name="navigate-circle-outline"
-        size={ICON_SIZE}
-        color={theme.iconColor}
-      />
+      <CompassIcon size={ICON_SIZE} color={theme.iconColor} />
     </ActionButton>
   );
 }
@@ -133,7 +164,7 @@ function SearchAction(props: SharedActionProps) {
       labelColor={theme.actionLabelColor}
       compact={compact}
     >
-      <Ionicons name="search" size={ICON_SIZE} color={theme.iconColor} />
+      <MagnifyingGlassIcon size={ICON_SIZE} color={theme.iconColor} />
     </ActionButton>
   );
 }
@@ -170,15 +201,7 @@ interface FullscreenIconProps {
 function FullscreenIcon(props: FullscreenIconProps) {
   const { expanded, color } = props;
   if (expanded) {
-    return (
-      <MaterialCommunityIcons
-        name="fit-to-screen-outline"
-        size={ICON_SIZE}
-        color={color}
-      />
-    );
+    return <ArrowsOutSimpleIcon size={ICON_SIZE} color={color} />;
   }
-  return (
-    <MaterialIcons name="fullscreen-exit" size={ICON_SIZE} color={color} />
-  );
+  return <ArrowsInSimpleIcon size={ICON_SIZE} color={color} />;
 }

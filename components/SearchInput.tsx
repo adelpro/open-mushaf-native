@@ -1,7 +1,10 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
-import { Feather, Ionicons } from '@expo/vector-icons';
+import {
+  MagnifyingGlassIcon,
+  SlidersHorizontalIcon,
+} from 'phosphor-react-native';
 
 import { ThemedTextInput } from './ThemedTextInput';
 import { ThemedView } from './ThemedView';
@@ -60,8 +63,7 @@ export function SearchInput({
           style={styles.icon}
         />
       ) : (
-        <Feather
-          name="search"
+        <MagnifyingGlassIcon
           size={20}
           color={primaryColor}
           style={styles.icon}
@@ -73,8 +75,7 @@ export function SearchInput({
         accessibilityLabel="خيارات البحث المتقدم"
         accessibilityState={{ expanded: showOptions }}
       >
-        <Ionicons
-          name="options"
+        <SlidersHorizontalIcon
           size={20}
           color={showOptions ? primaryColor : '#777'}
           style={styles.icon}

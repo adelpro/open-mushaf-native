@@ -10,12 +10,21 @@ import {
   View,
 } from 'react-native';
 
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
+import {
+  BellIcon,
+  BookOpenIcon,
+  FileTextIcon,
+  QuestionIcon,
+  ShareNetworkIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BookmarkSVG from '@/assets/svgs/bookmark.svg';
+import DownloadSVG from '@/assets/svgs/download.svg';
 import HelpSVG from '@/assets/svgs/help.svg';
 import InfoSVG from '@/assets/svgs/info.svg';
 import MailSVG from '@/assets/svgs/mail.svg';
@@ -117,6 +126,19 @@ export default function MoreScreen() {
         <SettingsSVG width={22} height={22} color={MENU_ICON_COLOR} />
       ),
     },
+    {
+      key: 'downloads',
+      title: 'التنزيلات',
+      subtitle: 'تنزيل المصاحف والتفاسير للقراءة دون إنترنت',
+      accessibilityLabel: 'التنزيلات',
+      accessibilityHint: 'انتقل إلى صفحة إدارة التنزيلات دون اتصال',
+      onPress: () => {
+        router.push('/downloads');
+      },
+      renderIcon: () => (
+        <DownloadSVG width={22} height={22} color={MENU_ICON_COLOR} />
+      ),
+    },
   ];
 
   if (!isWeb) {
@@ -129,13 +151,7 @@ export default function MoreScreen() {
       onPress: () => {
         router.push('/reminders');
       },
-      renderIcon: () => (
-        <MaterialCommunityIcons
-          name="bell-outline"
-          size={22}
-          color={MENU_ICON_COLOR}
-        />
-      ),
+      renderIcon: () => <BellIcon size={22} color={MENU_ICON_COLOR} />,
     });
   }
 
@@ -166,8 +182,8 @@ export default function MoreScreen() {
         },
         {
           key: 'tutorial',
-          title: 'جولة تعليمية',
-          subtitle: 'تعرف على مميزات التطبيق',
+          title: 'إعداد التطبيق وجولة المزايا',
+          subtitle: 'استكشف المزايا وخصّص إعدادات المصحف',
           accessibilityLabel: 'جولة تعليمية',
           accessibilityHint: 'ابدأ الجولة التعليمية للتطبيق',
           onPress: () => {
@@ -232,9 +248,7 @@ export default function MoreScreen() {
           onPress: () => {
             router.push('/terms');
           },
-          renderIcon: () => (
-            <Feather name="file-text" size={22} color={MENU_ICON_COLOR} />
-          ),
+          renderIcon: () => <FileTextIcon size={22} color={MENU_ICON_COLOR} />,
         },
         {
           key: 'about',
@@ -302,11 +316,15 @@ export default function MoreScreen() {
           {sections.map((section) => (
             <View key={section.key} style={styles.sectionBlock}>
               <View style={styles.sectionHeader}>
-                <Feather
-                  name={section.icon}
-                  size={18}
-                  color={primaryLightColor}
-                />
+                {section.icon === 'sliders' ? (
+                  <SlidersHorizontalIcon size={18} color={primaryLightColor} />
+                ) : section.icon === 'book-open' ? (
+                  <BookOpenIcon size={18} color={primaryLightColor} />
+                ) : section.icon === 'help-circle' ? (
+                  <QuestionIcon size={18} color={primaryLightColor} />
+                ) : (
+                  <ShareNetworkIcon size={18} color={primaryLightColor} />
+                )}
                 <ThemedText
                   style={[styles.sectionTitle, { color: primaryLightColor }]}
                 >
@@ -407,7 +425,7 @@ export default function MoreScreen() {
                 accessibilityRole="button"
                 accessibilityLabel="إغلاق رسالة الخطأ"
               >
-                <Feather name="x" size={24} color={iconColor} />
+                <XIcon size={24} color={iconColor} />
               </TouchableOpacity>
             </ThemedView>
 

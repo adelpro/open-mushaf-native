@@ -1,8 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, FlatList, StyleSheet } from 'react-native';
 
-import morphologyDataRaw from '@/assets/search/quran-morphology.json';
-import wordMapJSON from '@/assets/search/word-map.json';
+import type { WordMap } from 'quran-search-engine';
+
+import MORPHOLOGY_GZ_ASSET from '@/assets/search/quran-morphology.json.gz';
+import WORD_MAP_GZ_ASSET from '@/assets/search/word-map.json.gz';
 import {
   SearchAdvancedOptions,
   SearchColorLegend,
@@ -21,16 +23,58 @@ import {
   useQuranMetadata,
   useQuranSearch,
 } from '@/hooks';
-import { SearchOptions } from '@/types';
+import { MorphologyAya, SearchOptions } from '@/types';
+import { loadCompressedJsonAsset } from '@/utils/compressedJsonAsset';
 
-const MORPH = morphologyDataRaw;
-const WORD_MAP = new Map(
-  Object.entries(wordMapJSON),
-) as import('quran-search-engine').WordMap;
+let cachedMorphologyData: MorphologyAya[] | null = null;
+let cachedWordMap: WordMap | null = null;
+const EMPTY_WORD_MAP = new Map() as WordMap;
 
 export default function Search() {
-  const { quranData, isLoading, error } = useQuranMetadata();
+  const {
+    quranData,
+    isLoading: metadataLoading,
+    error: metadataError,
+  } = useQuranMetadata();
   const { tintColor, primaryColor, secondaryColor, dangerColor } = useColors();
+
+  const [morphologyData, setMorphologyData] = useState<MorphologyAya[] | null>(
+    () => cachedMorphologyData,
+  );
+  const [wordMap, setWordMap] = useState<WordMap | null>(() => cachedWordMap);
+  const [assetsError, setAssetsError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (cachedMorphologyData && cachedWordMap) return;
+    let active = true;
+
+    (async () => {
+      try {
+        const [morph, rawWordMap] = await Promise.all([
+          loadCompressedJsonAsset<MorphologyAya[]>(MORPHOLOGY_GZ_ASSET),
+          loadCompressedJsonAsset<Record<string, unknown>>(WORD_MAP_GZ_ASSET),
+        ]);
+        const map = new Map(Object.entries(rawWordMap)) as WordMap;
+        cachedMorphologyData = morph;
+        cachedWordMap = map;
+        if (!active) return;
+        setMorphologyData(morph);
+        setWordMap(map);
+      } catch (err) {
+        if (!active) return;
+        setAssetsError(
+          err instanceof Error ? err.message : 'فشل تحميل بيانات البحث',
+        );
+      }
+    })();
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const isLoading = metadataLoading || !morphologyData || !wordMap;
+  const error = metadataError ?? assetsError;
 
   const PAGE_SIZE = 50;
 
@@ -63,8 +107,8 @@ export default function Search() {
 
   const { pageResults, counts } = useQuranSearch({
     quranData,
-    morphologyData: MORPH,
-    wordMap: WORD_MAP,
+    morphologyData: morphologyData ?? [],
+    wordMap: wordMap ?? EMPTY_WORD_MAP,
     query,
     advancedOptions,
     fuseInstance: null,
@@ -243,7 +287,7 @@ export default function Search() {
               <ThemedView style={{ paddingVertical: 12 }}>
                 <ActivityIndicator size="small" color={tintColor} />
               </ThemedView>
-            ) : null
+            ) : undefined
           }
           ListEmptyComponent={
             !query.trim() && !inputText.trim() ? (
@@ -258,7 +302,7 @@ export default function Search() {
                 primaryColor={primaryColor}
                 dangerColor={dangerColor}
               />
-            ) : null
+            ) : undefined
           }
         />
       )}

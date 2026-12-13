@@ -20,17 +20,18 @@ export type ThemedViewProps = ViewProps & {
  * @param props - Inbound style block and children.
  * @returns A safe `<View>` wrapper.
  */
-export const ThemedView = React.forwardRef<View, ThemedViewProps>(
-  ({ style, lightColor, darkColor, ...otherProps }, ref) => {
-    const backgroundColor = useThemeColor(
-      { light: lightColor, dark: darkColor },
-      'background',
-    );
+export const ThemedView = React.forwardRef<
+  React.ComponentRef<typeof View>,
+  ThemedViewProps
+>(({ style, lightColor, darkColor, ...otherProps }, ref) => {
+  const backgroundColor = useThemeColor(
+    { light: lightColor, dark: darkColor },
+    'background',
+  );
 
-    return (
-      <View ref={ref} style={[{ backgroundColor }, style]} {...otherProps} />
-    );
-  },
-);
+  return (
+    <View ref={ref} style={[{ backgroundColor }, style]} {...otherProps} />
+  );
+});
 
 ThemedView.displayName = 'ThemedView';

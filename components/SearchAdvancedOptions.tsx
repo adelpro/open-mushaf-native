@@ -1,7 +1,15 @@
 import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
+import {
+  BookOpenIcon,
+  CodeIcon,
+  GitBranchIcon,
+  HashIcon,
+  InfoIcon,
+  MagnifyingGlassIcon,
+  TextTIcon,
+} from 'phosphor-react-native';
 
 import { useColors } from '@/hooks';
 import { SearchOptions } from '@/types';
@@ -51,7 +59,7 @@ export function SearchAdvancedOptions({
             >
               <View style={styles.helpItem}>
                 <View style={styles.helpIconContainer}>
-                  <Feather name="hash" size={16} color="#1976d2" />
+                  <HashIcon size={16} color="#1976d2" />
                 </View>
                 <View style={styles.helpTextContainer}>
                   <ThemedText style={styles.helpTitle}>
@@ -65,7 +73,7 @@ export function SearchAdvancedOptions({
 
               <View style={styles.helpItem}>
                 <View style={styles.helpIconContainer}>
-                  <Feather name="git-branch" size={16} color="#1976d2" />
+                  <GitBranchIcon size={16} color="#1976d2" />
                 </View>
                 <View style={styles.helpTextContainer}>
                   <ThemedText style={styles.helpTitle}>
@@ -79,7 +87,7 @@ export function SearchAdvancedOptions({
 
               <View style={styles.helpItem}>
                 <View style={styles.helpIconContainer}>
-                  <Feather name="code" size={16} color="#d32f2f" />
+                  <CodeIcon size={16} color="#d32f2f" />
                 </View>
                 <View style={styles.helpTextContainer}>
                   <ThemedText style={styles.helpTitle}>
@@ -99,7 +107,7 @@ export function SearchAdvancedOptions({
 
               <View style={styles.helpItem}>
                 <View style={styles.helpIconContainer}>
-                  <Feather name="book-open" size={16} color="#1976d2" />
+                  <BookOpenIcon size={16} color="#1976d2" />
                 </View>
                 <View style={styles.helpTextContainer}>
                   <ThemedText style={styles.helpTitle}>
@@ -113,7 +121,7 @@ export function SearchAdvancedOptions({
 
               <View style={styles.helpItem}>
                 <View style={styles.helpIconContainer}>
-                  <Feather name="type" size={16} color="#1976d2" />
+                  <TextTIcon size={16} color="#1976d2" />
                 </View>
                 <View style={styles.helpTextContainer}>
                   <ThemedText style={styles.helpTitle}>
@@ -142,7 +150,7 @@ export function SearchAdvancedOptions({
 
       <View style={styles.header}>
         <View style={styles.headerLeft}>
-          <Feather name="search" size={16} color="#1976d2" />
+          <MagnifyingGlassIcon size={16} color="#1976d2" />
           <ThemedText style={styles.headerTitle}>خيارات البحث</ThemedText>
         </View>
         <Pressable
@@ -151,7 +159,7 @@ export function SearchAdvancedOptions({
           accessibilityLabel="إرشادات البحث"
           hitSlop={8}
         >
-          <Feather name="info" size={20} color="#1976d2" />
+          <InfoIcon size={20} color="#1976d2" />
         </Pressable>
       </View>
 
@@ -249,8 +257,7 @@ export function SearchAdvancedOptions({
             ]}
             onPress={() => toggleOption('isRegex')}
           >
-            <Feather
-              name="code"
+            <CodeIcon
               size={16}
               color={advancedOptions.isRegex ? '#fff' : '#d32f2f'}
             />

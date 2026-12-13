@@ -1,0 +1,68 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import {
+  configureOpenQuranDataSource,
+  getPageSizingProps,
+  prefetchAdjacentPages,
+  resolveMushafLayout,
+} from '../mushafLayout';
+
+const { mockLoadPage, mockSetDataBaseUrl } = vi.hoisted(() => ({
+  mockLoadPage: vi.fn().mockResolvedValue(null),
+  mockSetDataBaseUrl: vi.fn(),
+}));
+
+vi.mock('open-quran-view/core', () => ({
+  loadPage: mockLoadPage,
+  setDataBaseUrl: mockSetDataBaseUrl,
+}));
+
+describe('mushafLayout', () => {
+  it('maps riwaya values to open-quran-view MushafLayout IDs', () => {
+    expect(resolveMushafLayout('hafs')).toBe('hafs-tanzil-unicode');
+    expect(resolveMushafLayout('warsh')).toBe('warsh-azraq-qud-unicode');
+    expect(resolveMushafLayout(undefined)).toBe('hafs-tanzil-unicode');
+    expect(resolveMushafLayout('qalon-kfqc')).toBe('hafs-tanzil-unicode');
+  });
+
+  it('prefetches valid N +/- 2 adjacent pages within bounds', () => {
+    mockLoadPage.mockClear();
+    prefetchAdjacentPages('hafs-tanzil-unicode', 1, 604);
+    expect(mockLoadPage.mock.calls.map((c) => c[1])).toEqual([2, 3]);
+
+    mockLoadPage.mockClear();
+    prefetchAdjacentPages('hafs-tanzil-unicode', 10, 604);
+    expect(mockLoadPage.mock.calls.map((c) => c[1])).toEqual([8, 9, 11, 12]);
+
+    mockLoadPage.mockClear();
+    prefetchAdjacentPages('hafs-tanzil-unicode', 604, 604);
+    expect(mockLoadPage.mock.calls.map((c) => c[1])).toEqual([602, 603]);
+  });
+
+  it('configures custom CDN base URL when EXPO_PUBLIC_QURAN_DATA_CDN is set', () => {
+    const prev = process.env.EXPO_PUBLIC_QURAN_DATA_CDN;
+    process.env.EXPO_PUBLIC_QURAN_DATA_CDN = 'https://example.com/packs';
+    configureOpenQuranDataSource();
+    expect(mockSetDataBaseUrl).toHaveBeenCalledWith(
+      'https://example.com/packs',
+    );
+    if (prev === undefined) {
+      delete process.env.EXPO_PUBLIC_QURAN_DATA_CDN;
+    } else {
+      process.env.EXPO_PUBLIC_QURAN_DATA_CDN = prev;
+    }
+  });
+
+  it('uses aspect ratio on pages 1-2 and full-height sizing from page 3 onward', () => {
+    expect(getPageSizingProps(1)).toEqual({ ratio: true });
+    expect(getPageSizingProps(2)).toEqual({ ratio: true });
+    expect(getPageSizingProps(3)).toEqual({
+      ratio: false,
+      verticalPadding: 0.015,
+    });
+    expect(getPageSizingProps(604)).toEqual({
+      ratio: false,
+      verticalPadding: 0.015,
+    });
+  });
+});

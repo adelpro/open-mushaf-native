@@ -10,6 +10,8 @@ export * from './list-tabs';
 
 export * from './tafseer-tabs';
 
+export * from './riwaya';
+
 export * from './tafseer-aya';
 
 export * from './specs';

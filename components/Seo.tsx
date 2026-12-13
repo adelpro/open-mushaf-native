@@ -33,7 +33,7 @@ type Props = {
  * @returns A `Helmet` block.
  */
 export function Seo({
-  title = 'Open Mushaf',
+  title = 'Open Mushaf - Mubin',
   description = 'A modern and minimalist Quran Mushaf application',
   image = 'https://open-mushaf-native.web.app/og-image.png',
   url = 'https://open-mushaf-native.web.app',
@@ -58,7 +58,7 @@ export function Seo({
       <meta property="og:locale" content={locale} />
 
       {/* Additional useful OG tags */}
-      <meta property="og:site_name" content="Open Mushaf" />
+      <meta property="og:site_name" content="Open Mushaf - Mubin" />
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />

@@ -1,13 +1,13 @@
 import React from 'react';
 import { Platform, useColorScheme } from 'react-native';
 
-import {
-  Feather,
-  FontAwesome6,
-  MaterialCommunityIcons,
-} from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
 import { useAtomValue } from 'jotai/react';
+import {
+  BookOpenIcon,
+  DotsThreeOutlineIcon,
+  ListBulletsIcon,
+} from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Colors } from '@/constants/Colors';
@@ -44,13 +44,10 @@ export default function TabLayout() {
         options={{
           title: 'الفهرس',
           tabBarIcon: ({ color, focused }) => (
-            <MaterialCommunityIcons
-              name={focused ? 'view-list' : 'view-list-outline'}
+            <ListBulletsIcon
               size={24}
-              color={color}
-              accessible={true}
-              accessibilityLabel="فهرس السور والأجزاء"
-              accessibilityHint="انتقل إلى صفحة الفهرس لعرض قائمة السور والأجزاء"
+              weight={focused ? 'bold' : 'regular'}
+              color={typeof color === 'string' ? color : undefined}
             />
           ),
         }}
@@ -59,14 +56,11 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'المصحف',
-          tabBarIcon: ({ color }) => (
-            <FontAwesome6
-              name="book-quran"
+          tabBarIcon: ({ color, focused }) => (
+            <BookOpenIcon
               size={24}
-              color={color}
-              accessible={true}
-              accessibilityLabel="المصحف"
-              accessibilityHint="انتقل إلى صفحة المصحف للقراءة"
+              weight={focused ? 'fill' : 'regular'}
+              color={typeof color === 'string' ? color : undefined}
             />
           ),
         }}
@@ -75,14 +69,11 @@ export default function TabLayout() {
         name="(more)"
         options={{
           title: 'المزيد',
-          tabBarIcon: ({ color }) => (
-            <Feather
-              name="more-horizontal"
+          tabBarIcon: ({ color, focused }) => (
+            <DotsThreeOutlineIcon
               size={24}
-              color={color}
-              accessible={true}
-              accessibilityLabel="المزيد"
-              accessibilityHint="انتقل إلى صفحة المزيد للإعدادات وخيارات أخرى"
+              weight={focused ? 'fill' : 'regular'}
+              color={typeof color === 'string' ? color : undefined}
             />
           ),
         }}

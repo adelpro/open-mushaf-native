@@ -8,8 +8,8 @@ import {
   View,
 } from 'react-native';
 
-import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Updates from 'expo-updates';
+import { BookOpenIcon } from 'phosphor-react-native';
 
 import { Colors } from '@/constants';
 import { logError } from '@/utils/errorLogger';
@@ -151,7 +151,7 @@ export class ErrorBoundary extends Component<
     return (
       <View style={styles.container}>
         <View style={styles.iconContainer}>
-          <Ionicons name="book-outline" size={80} color={colors.danger} />
+          <BookOpenIcon size={80} color={colors.danger} />
         </View>
 
         <Text style={styles.title}>عذراً، حدث انقطاع بسيط</Text>

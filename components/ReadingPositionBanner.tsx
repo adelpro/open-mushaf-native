@@ -1,10 +1,14 @@
 import React from 'react';
 import { StyleSheet, TouchableOpacity } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
-import FontAwesome6 from '@expo/vector-icons/FontAwesome6';
 import { useRouter } from 'expo-router';
 import { useAtom, useSetAtom } from 'jotai';
+import {
+  ArrowUpRightIcon,
+  BookmarkSimpleIcon,
+  CaretDownIcon,
+  CaretUpIcon,
+} from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -97,11 +101,11 @@ export function ReadingPositionBanner() {
           >
             العودة إلى موضع القراءة (صفحة {currentSavedPage})
           </ThemedText>
-          <Feather
-            name={isCollapsed ? 'chevron-down' : 'chevron-up'}
-            size={32}
-            color={tintColor}
-          />
+          {isCollapsed ? (
+            <CaretDownIcon size={28} color={tintColor} />
+          ) : (
+            <CaretUpIcon size={28} color={tintColor} />
+          )}
         </ThemedView>
       </TouchableOpacity>
 
@@ -117,7 +121,7 @@ export function ReadingPositionBanner() {
             accessibilityHint={`حفظ موضع الحالي ${currentPage}`}
           >
             <ThemedView style={styles.buttonContent}>
-              <FontAwesome6 name="bookmark" size={24} color="white" />
+              <BookmarkSimpleIcon size={22} weight="fill" color="white" />
               <ThemedText
                 style={{
                   fontFamily: 'Tajawal_400Regular',
@@ -140,7 +144,7 @@ export function ReadingPositionBanner() {
             <ThemedView
               style={[styles.buttonContent, { backgroundColor: 'transparent' }]}
             >
-              <Feather name="arrow-up-right" size={24} color={primaryColor} />
+              <ArrowUpRightIcon size={22} color={primaryColor} />
               <ThemedText
                 style={{
                   fontFamily: 'Tajawal_400Regular',

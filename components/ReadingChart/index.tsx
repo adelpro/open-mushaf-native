@@ -84,7 +84,7 @@ export function ReadingChart() {
         : `في ${CHART_PERIODS[periodIndex].label}`;
 
   const [selectedBar, setSelectedBar] = useState<number>(period - 1);
-  const scrollRef = useRef<ScrollView>(null);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
 
   // Measure the chart wrapper's actual width so we can center the bars in
   // the *visible* area. `screenWidth - 64` is a stale proxy that drifts from

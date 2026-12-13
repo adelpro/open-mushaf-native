@@ -5,6 +5,7 @@
     "target": "es2020",
     "incremental": true,
     "strict": true,
+    "types": ["jest"],
     "paths": {
       "@/*": ["./*"]
     }

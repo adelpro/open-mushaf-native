@@ -1,16 +1,17 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
-  LayoutChangeEvent,
   Platform,
   StyleSheet,
   useColorScheme,
+  useWindowDimensions,
+  View,
 } from 'react-native';
 
 import { useAudioPlayer } from 'expo-audio';
-import { Image } from 'expo-image';
 import { useAtomValue } from 'jotai/react';
-import { GestureDetector, ScrollView } from 'react-native-gesture-handler';
+import { type WordClickedData } from 'open-quran-view/core';
+import { OpenQuranViewRN } from 'open-quran-view/view/rn';
+import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -19,22 +20,29 @@ import { READING_THEMES } from '@/constants/readingThemes';
 import {
   useColors,
   useCurrentPage,
-  useImagePreloader,
-  useImagesArray,
-  useOrientation,
   usePanGestureHandler,
   useQuranMetadata,
 } from '@/hooks';
 import {
   flipSound,
   mushafContrast,
+  mushafRiwaya,
   panGestureSensitivity,
   readingTheme,
 } from '@/jotai/atoms';
+import {
+  getPageSizingProps,
+  prefetchAdjacentPages,
+  resolveMushafLayout,
+} from '@/utils/mushafLayout';
+import {
+  getSpreadPages,
+  isTwoPageSpread,
+  stepSpreadPage,
+} from '@/utils/spreadLayout';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
-import { PageOverlay } from './PageOverlay';
-import { ThemedText } from './ThemedText';
+import { TafseerPopup } from './TafseerPopup';
 
 const audioSource = require('@/assets/sounds/page-flip-sound.mp3');
 
@@ -47,63 +55,68 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   const player = useAudioPlayer(audioSource);
   const isFlipSoundEnabled = useAtomValue(flipSound);
   const mushafContrastValue = useAtomValue(mushafContrast);
+  const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const readingThemeValue = useAtomValue(readingTheme);
   const panGestureSensitivityValue = useAtomValue(panGestureSensitivity);
   const themeConfig =
     READING_THEMES[readingThemeValue] || READING_THEMES.default;
 
   const colorScheme = useColorScheme();
-  const { tintColor } = useColors();
-  const { isLandscape } = useOrientation();
+  const { ivoryColor } = useColors();
+  const { width, height } = useWindowDimensions();
   const { currentPage } = useCurrentPage();
   const { surahData, specsData } = useQuranMetadata();
-  const { defaultNumberOfPages } = specsData;
+  const totalPages = specsData?.defaultNumberOfPages || 604;
 
-  const {
-    asset,
-    isLoading: assetIsLoading,
-    error: assetError,
-  } = useImagesArray();
+  const [showTafseer, setShowTafseer] = useState(false);
+  const [selectedAya, setSelectedAya] = useState({ surah: 1, aya: 1 });
 
-  useImagePreloader(currentPage);
+  const layout = resolveMushafLayout(mushafRiwayaValue);
+  const spreadMode = isTwoPageSpread(width, height);
+  const spreadPages = spreadMode
+    ? getSpreadPages(currentPage, totalPages)
+    : [currentPage];
 
-  const [dimensions, setDimensions] = useState({
-    customPageWidth: 0,
-    customPageHeight: 0,
-  });
+  useEffect(() => {
+    prefetchAdjacentPages(layout, currentPage, totalPages);
+  }, [currentPage, layout, totalPages]);
 
-  // Records image dimensions used to position PageOverlay.
-  const handleImageLayout = (event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setDimensions({ customPageWidth: width, customPageHeight: height });
-  };
+  const handleWordPress = useCallback((data: WordClickedData) => {
+    if (!data.surahNumber || !data.ayahNumber) return;
+    setSelectedAya({ surah: data.surahNumber, aya: data.ayahNumber });
+    setShowTafseer(true);
+  }, []);
 
   const handlePageChange = useCallback(
     (delta: number) => {
-      const page = currentPage + delta;
+      const nextPage = stepSpreadPage(
+        currentPage,
+        delta,
+        spreadMode,
+        totalPages,
+      );
+      if (nextPage === currentPage) return;
 
-      if (page < 1 || page > defaultNumberOfPages) return;
-      if (page === currentPage) return;
-
-      handleSetPage(page);
+      handleSetPage(nextPage);
 
       if (isFlipSoundEnabled) {
         player.seekTo(0);
         player.play();
       }
 
-      const isSurahStart = surahData.some((s) => s.startingPage === page);
+      const isSurahStart = surahData.some((s) => s.startingPage === nextPage);
       if (isSurahStart) {
         triggerSelectionHaptic();
       }
     },
     [
       currentPage,
-      defaultNumberOfPages,
       handleSetPage,
       isFlipSoundEnabled,
       player,
+      spreadMode,
       surahData,
+      totalPages,
     ],
   );
 
@@ -112,7 +125,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
     panGestureSensitivityValue,
   );
 
-  React.useEffect(() => {
+  useEffect(() => {
     if (Platform.OS !== 'web') return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'ArrowLeft') {
@@ -149,116 +162,112 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
     };
   });
 
-  if (assetIsLoading) {
-    return (
-      <SafeAreaView
-        style={styles.loadingContainer}
-        edges={topOffset > 0 ? ['top'] : []}
-      >
-        <ActivityIndicator size="large" color={tintColor} />
-      </SafeAreaView>
-    );
-  }
+  const readerTheme = colorScheme === 'dark' ? 'dark' : 'light';
+  const pageBackground =
+    colorScheme === 'dark'
+      ? `rgba(26, 26, 26, ${1 - mushafContrastValue})`
+      : themeConfig.backgroundColor || ivoryColor;
+  const spineColor =
+    colorScheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
 
-  if (assetError) {
-    return (
-      <SafeAreaView
-        style={styles.errorContainer}
-        edges={topOffset > 0 ? ['top'] : []}
-      >
-        <ThemedText type="defaultSemiBold">{assetError}</ThemedText>
-      </SafeAreaView>
-    );
-  }
+  const rightPage = spreadPages[0];
+  const leftPage = spreadPages.length === 2 ? spreadPages[1] : undefined;
 
   return (
-    <GestureDetector gesture={panGestureHandler}>
-      <Animated.View style={[styles.imageContainer, animatedStyle]}>
-        <SafeAreaView style={{ flex: 1 }} edges={topOffset > 0 ? ['top'] : []}>
-          {asset?.localUri ? (
-            <>
-              {isLandscape ? (
-                <ScrollView style={styles.scrollContainer}>
-                  <Image
-                    style={[
-                      styles.image,
-                      {
-                        width: '100%',
-                        height: undefined,
-                        aspectRatio: 0.7,
-                      },
-                      colorScheme === 'dark' && {
-                        opacity: mushafContrastValue,
-                      },
-                      colorScheme !== 'dark' &&
-                        themeConfig.imageOpacity < 1 && {
-                          opacity: themeConfig.imageOpacity,
-                        },
-                    ]}
-                    source={{ uri: asset?.localUri }}
-                    contentFit="fill"
-                    onLayout={handleImageLayout}
+    <>
+      <GestureDetector gesture={panGestureHandler}>
+        <Animated.View
+          style={[
+            styles.readerContainer,
+            { backgroundColor: pageBackground },
+            animatedStyle,
+          ]}
+        >
+          <SafeAreaView
+            style={styles.safeArea}
+            edges={topOffset > 0 ? ['top'] : []}
+          >
+            {spreadMode && leftPage !== undefined ? (
+              <View style={styles.spreadRow}>
+                <View style={styles.spreadPane}>
+                  <OpenQuranViewRN
+                    page={leftPage}
+                    mushafLayout={layout}
+                    theme={readerTheme}
+                    backgroundColor={pageBackground}
+                    fit="height"
+                    {...getPageSizingProps(leftPage)}
+                    onWordPress={handleWordPress}
                   />
-                </ScrollView>
-              ) : (
-                <Image
-                  style={[
-                    styles.image,
-                    { width: '100%' },
-                    colorScheme === 'dark' && {
-                      opacity: mushafContrastValue,
-                    },
-                    colorScheme !== 'dark' &&
-                      themeConfig.imageOpacity < 1 && {
-                        opacity: themeConfig.imageOpacity,
-                      },
-                  ]}
-                  source={{ uri: asset?.localUri }}
-                  contentFit="fill"
-                  onLayout={handleImageLayout}
+                </View>
+                <View
+                  style={[styles.spineDivider, { backgroundColor: spineColor }]}
                 />
-              )}
-            </>
-          ) : (
-            <ActivityIndicator size="large" color={tintColor} />
-          )}
-          <PageOverlay
-            index={currentPage}
-            dimensions={dimensions}
-            topOffset={topOffset}
-          />
-        </SafeAreaView>
-      </Animated.View>
-    </GestureDetector>
+                <View style={styles.spreadPane}>
+                  <OpenQuranViewRN
+                    page={rightPage}
+                    mushafLayout={layout}
+                    theme={readerTheme}
+                    backgroundColor={pageBackground}
+                    fit="height"
+                    {...getPageSizingProps(rightPage)}
+                    onWordPress={handleWordPress}
+                  />
+                </View>
+              </View>
+            ) : (
+              <View style={styles.singlePane}>
+                <OpenQuranViewRN
+                  page={rightPage}
+                  mushafLayout={layout}
+                  theme={readerTheme}
+                  backgroundColor={pageBackground}
+                  fit="height"
+                  {...getPageSizingProps(rightPage)}
+                  onWordPress={handleWordPress}
+                />
+              </View>
+            )}
+          </SafeAreaView>
+        </Animated.View>
+      </GestureDetector>
+      <TafseerPopup
+        show={showTafseer}
+        setShow={setShowTafseer}
+        aya={selectedAya.aya}
+        surah={selectedAya.surah}
+      />
+    </>
   );
 }
 
 const styles = StyleSheet.create({
-  imageContainer: {
+  readerContainer: {
     width: '100%',
-    height: '100%',
-    maxWidth: 640,
+    flex: 1,
     overflow: 'hidden',
   },
-  scrollContainer: {
+  safeArea: {
+    flex: 1,
     width: '100%',
+  },
+  singlePane: {
+    flex: 1,
+    width: '100%',
+    direction: 'ltr',
+  },
+  spreadRow: {
+    flex: 1,
+    width: '100%',
+    flexDirection: 'row',
+    direction: 'ltr',
+  },
+  spreadPane: {
+    flex: 1,
     height: '100%',
-    maxWidth: 640,
   },
-  image: {
-    flex: 1,
-  },
-  errorContainer: {
-    width: '100%',
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    padding: 20,
-  },
-  loadingContainer: {
-    width: '100%',
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+  spineDivider: {
+    width: 1,
+    height: '100%',
   },
 });

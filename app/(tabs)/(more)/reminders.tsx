@@ -11,10 +11,21 @@ import {
   View,
 } from 'react-native';
 
-import { Feather, MaterialCommunityIcons } from '@expo/vector-icons';
 import uuid from 'expo-modules-core/src/uuid';
 import { Stack } from 'expo-router';
 import { useAtom } from 'jotai';
+import {
+  BellIcon,
+  BookOpenIcon,
+  CalendarIcon,
+  ClockIcon,
+  MoonIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+  WarningCircleIcon,
+  XIcon,
+} from 'phosphor-react-native';
 import {
   checkPermission as checkExactAlarmPermission,
   getPermission as openExactAlarmPermissionSettings,
@@ -58,19 +69,21 @@ const formatTimeArabic = (hour: number, minute: number): string => {
   return `${formatNumber(displayHour)}:${formatNumber(minute)} ${period}`;
 };
 
-/** Returns a preset icon name */
-const getPresetIcon = (
+/** Renders a Phosphor icon for a reminder preset */
+const renderPresetIcon = (
   preset: ReminderPreset,
-): React.ComponentProps<typeof MaterialCommunityIcons>['name'] => {
+  size: number,
+  color: string,
+) => {
   switch (preset) {
     case 'wird':
-      return 'book-open-page-variant-outline';
+      return <BookOpenIcon size={size} color={color} />;
     case 'mulk':
-      return 'moon-waning-crescent';
+      return <MoonIcon size={size} color={color} />;
     case 'kahf':
-      return 'calendar-week';
+      return <CalendarIcon size={size} color={color} />;
     case 'custom':
-      return 'bell-outline';
+      return <BellIcon size={size} color={color} />;
   }
 };
 
@@ -344,11 +357,11 @@ export default function RemindersScreen() {
     >
       <View style={styles.cardHeader}>
         <View style={styles.cardTitleRow}>
-          <MaterialCommunityIcons
-            name={getPresetIcon(reminder.preset)}
-            size={22}
-            color={reminder.enabled ? primaryColor : iconColor}
-          />
+          {renderPresetIcon(
+            reminder.preset,
+            22,
+            reminder.enabled ? primaryColor : iconColor,
+          )}
           <ThemedText style={[styles.cardTitle, { color: textColor }]}>
             {reminder.title}
           </ThemedText>
@@ -371,7 +384,7 @@ export default function RemindersScreen() {
         accessibilityHint="اضغط لتغيير وقت التذكير"
         accessibilityRole="button"
       >
-        <Feather name="clock" size={16} color={iconColor} />
+        <ClockIcon size={16} color={iconColor} />
         <ThemedText style={[styles.timeText, { color: textColor }]}>
           {formatTimeArabic(reminder.hour, reminder.minute)}
         </ThemedText>
@@ -380,12 +393,9 @@ export default function RemindersScreen() {
             {DAY_LABELS[reminder.dayOfWeek]}
           </ThemedText>
         )}
-        <Feather
-          name="edit-2"
-          size={14}
-          color={iconColor}
-          style={styles.editIcon}
-        />
+        <View style={styles.editIcon}>
+          <PencilSimpleIcon size={14} color={iconColor} />
+        </View>
       </TouchableOpacity>
 
       {/* Delete button for custom reminders only */}
@@ -398,7 +408,7 @@ export default function RemindersScreen() {
           accessibilityHint="اضغط لحذف هذا التذكير"
           accessibilityRole="button"
         >
-          <Feather name="trash-2" size={16} color={dangerColor} />
+          <TrashIcon size={16} color={dangerColor} />
           <ThemedText style={[styles.deleteText, { color: dangerColor }]}>
             حذف
           </ThemedText>
@@ -422,7 +432,7 @@ export default function RemindersScreen() {
               { backgroundColor: dangerColor + '15' },
             ]}
           >
-            <Feather name="alert-circle" size={18} color={dangerColor} />
+            <WarningCircleIcon size={18} color={dangerColor} />
             <ThemedText style={[styles.warningText, { color: dangerColor }]}>
               لم يتم السماح بالإشعارات. فعّل الإشعارات من إعدادات الجهاز.
             </ThemedText>
@@ -454,7 +464,7 @@ export default function RemindersScreen() {
           style={styles.addButton}
         >
           <ThemedView style={styles.addButtonContent}>
-            <Feather name="plus" size={20} color={primaryColor} />
+            <PlusIcon size={20} color={primaryColor} weight="bold" />
             <ThemedText style={[styles.addButtonText, { color: primaryColor }]}>
               إضافة تذكير
             </ThemedText>
@@ -497,7 +507,7 @@ export default function RemindersScreen() {
                 accessibilityLabel="إغلاق"
                 accessibilityRole="button"
               >
-                <Feather name="x" size={24} color={iconColor} />
+                <XIcon size={24} color={iconColor} />
               </TouchableOpacity>
             </ThemedView>
 
@@ -552,7 +562,7 @@ export default function RemindersScreen() {
                 accessibilityLabel="إغلاق"
                 accessibilityRole="button"
               >
-                <Feather name="x" size={24} color={iconColor} />
+                <XIcon size={24} color={iconColor} />
               </TouchableOpacity>
             </ThemedView>
 
@@ -617,7 +627,7 @@ export default function RemindersScreen() {
                 accessibilityLabel="إغلاق"
                 accessibilityRole="button"
               >
-                <Feather name="x" size={24} color={iconColor} />
+                <XIcon size={24} color={iconColor} />
               </TouchableOpacity>
             </ThemedView>
 

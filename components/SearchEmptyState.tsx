@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { Ionicons } from '@expo/vector-icons';
+import { BookOpenIcon, WarningCircleIcon } from 'phosphor-react-native';
 
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -40,11 +40,11 @@ export function SearchEmptyState({
           { backgroundColor: isInitial ? primaryColor : dangerColor },
         ]}
       >
-        <Ionicons
-          name={isInitial ? 'book-outline' : 'alert-circle-outline'}
-          size={40}
-          color="#fff"
-        />
+        {isInitial ? (
+          <BookOpenIcon size={40} color="#fff" />
+        ) : (
+          <WarningCircleIcon size={40} color="#fff" />
+        )}
       </ThemedView>
       <ThemedText type="defaultSemiBold" style={styles.emptyTitle}>
         {isInitial ? 'ابحث في القرآن الكريم' : 'لم يتم العثور على نتائج'}

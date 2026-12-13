@@ -2,9 +2,16 @@
 import React, { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
 import { Stack } from 'expo-router';
 import { useAtom } from 'jotai/react';
+import {
+  ArrowsClockwiseIcon,
+  BookOpenIcon,
+  InfoIcon,
+  MinusIcon,
+  PlusIcon,
+  XIcon,
+} from 'phosphor-react-native';
 
 import {
   ReadingChart,
@@ -102,11 +109,10 @@ export default function TrackerScreen() {
             <ThemedView
               style={[styles.labelContainer, { backgroundColor: cardColor }]}
             >
-              <Feather
-                name="book-open"
+              <BookOpenIcon
                 size={24}
-                color={iconColor}
-                style={[styles.icon, { color: primaryColor }]}
+                color={primaryColor}
+                style={styles.icon}
               />
               <ThemedText style={styles.label}>الورد اليومي:</ThemedText>
             </ThemedView>
@@ -161,7 +167,7 @@ export default function TrackerScreen() {
                     accessibilityHint="اضغط لتقليل عدد الأحزاب في الهدف اليومي"
                     accessibilityRole="button"
                   >
-                    <Feather name="minus" size={20} color={primaryColor} />
+                    <MinusIcon size={20} color={primaryColor} weight="bold" />
                   </TouchableOpacity>
                   <ThemedText style={styles.controlValue}>
                     {getHizbText(dailyTrackerGoalValue)}
@@ -173,7 +179,7 @@ export default function TrackerScreen() {
                     accessibilityHint="اضغط لزيادة عدد الأحزاب في الهدف اليومي"
                     accessibilityRole="button"
                   >
-                    <Feather name="plus" size={20} color={primaryColor} />
+                    <PlusIcon size={20} color={primaryColor} weight="bold" />
                   </TouchableOpacity>
                 </ThemedView>
               </ThemedView>
@@ -188,12 +194,7 @@ export default function TrackerScreen() {
             <ThemedView
               style={[styles.labelContainer, { backgroundColor: cardColor }]}
             >
-              <Feather
-                name="info"
-                size={24}
-                color={iconColor}
-                style={[styles.icon, { color: primaryColor }]}
-              />
+              <InfoIcon size={24} color={primaryColor} style={styles.icon} />
               <ThemedText style={styles.label}>عن تقسيم القرآن:</ThemedText>
             </ThemedView>
 
@@ -215,7 +216,7 @@ export default function TrackerScreen() {
                 accessibilityLabel="إعادة التعيين"
               >
                 <ThemedView style={styles.resetButtonContent}>
-                  <Feather name="refresh-cw" size={16} color={textColor} />
+                  <ArrowsClockwiseIcon size={16} color={textColor} />
                   <ThemedText style={styles.resetButtonText}>
                     إعادة التعيين
                   </ThemedText>
@@ -254,7 +255,7 @@ export default function TrackerScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="إغلاق نافذة التأكيد"
                 >
-                  <Feather name="x" size={24} color={iconColor} />
+                  <XIcon size={24} color={iconColor} />
                 </TouchableOpacity>
               </ThemedView>
 

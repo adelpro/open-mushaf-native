@@ -1,18 +1,18 @@
 import { useEffect, useMemo } from 'react';
-import { Modal, Platform, Pressable, StyleSheet } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { CheckCircleIcon, SparkleIcon } from 'phosphor-react-native';
 
 import changeLogsJSON from '@/assets/changelogs.json';
-import { ThemedButton } from '@/components/ThemedButton';
 import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
+import { NativeBottomSheet, NativeButton } from '@/components/ui';
+import { useColors } from '@/hooks';
+import { getAppVersion } from '@/utils';
 
-/**
- * Props for the ChangeLogs modal component.
- */
 interface ChangeLogsProps {
-  /** Controls the visibility of the modal. */
+  /** Controls the visibility of the What's New bottom sheet. */
   visible: boolean;
-  /** Callback fired when the user requests to close the modal. */
+  /** Callback fired when the user closes the sheet. */
   onClose: () => void;
 }
 
@@ -23,13 +23,12 @@ const platformLogsMap: Record<string, string[]> = {
 };
 
 /**
- * Modal component that displays the application changelog.
- * Parses and conditionally renders logs depending on the active platform (iOS/Android/Web).
- *
- * @param props - The component properties.
- * @returns A rendered Modal containing the formatted release notes, or null if no logs exist.
+ * Upgraded "What's New" experience backed by `NativeBottomSheet` (`@expo/ui`).
+ * Displays concise scannable cards with version pill and auto-closes if empty.
  */
 export function ChangeLogs({ visible, onClose }: ChangeLogsProps) {
+  const { cardColor, primaryColor, textColor, iconColor } = useColors();
+
   const changeLogs = useMemo(() => {
     const allLogs = changeLogsJSON.all ?? [];
     const platformLogs = platformLogsMap[Platform.OS] ?? [];
@@ -42,70 +41,110 @@ export function ChangeLogs({ visible, onClose }: ChangeLogsProps) {
     }
   }, [visible, changeLogs.length, onClose]);
 
-  if (changeLogs.length === 0) {
+  if (!visible || changeLogs.length === 0) {
     return null;
   }
 
   return (
-    <Modal
-      animationType="fade"
-      transparent={true}
-      visible={visible}
-      onRequestClose={onClose}
+    <NativeBottomSheet
+      isPresented={visible}
+      onDismiss={onClose}
+      containerColor={cardColor}
+      snapPoints={['half', 'full']}
     >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <ThemedView
-          style={styles.content}
-          onStartShouldSetResponder={() => true}
-        >
-          <ThemedText style={styles.title}>ما الجديد</ThemedText>
-          <ThemedView style={styles.list}>
-            {changeLogs.map((log, index) => (
-              <ThemedText
-                key={index}
-                style={styles.listItemText}
-              >{`${index + 1}. ${log}`}</ThemedText>
-            ))}
-          </ThemedView>
-          <ThemedButton variant="primary" onPress={onClose}>
-            إغلاق
-          </ThemedButton>
-        </ThemedView>
-      </Pressable>
-    </Modal>
+      <View style={styles.sheetBody}>
+        <View style={styles.headerRow}>
+          <View
+            style={[styles.badge, { backgroundColor: primaryColor + '1A' }]}
+          >
+            <SparkleIcon size={16} weight="fill" color={primaryColor} />
+            <ThemedText style={[styles.badgeText, { color: primaryColor }]}>
+              الإصدار {getAppVersion()}
+            </ThemedText>
+          </View>
+        </View>
+
+        <ThemedText style={[styles.title, { color: textColor }]}>
+          ما الجديد في مُبين
+        </ThemedText>
+
+        <View style={styles.cards}>
+          {changeLogs.map((log, index) => (
+            <View
+              key={index}
+              style={[styles.logCard, { borderColor: iconColor + '25' }]}
+            >
+              <CheckCircleIcon
+                size={18}
+                weight="fill"
+                color={primaryColor}
+                style={styles.logIcon}
+              />
+              <ThemedText style={[styles.logText, { color: textColor }]}>
+                {log}
+              </ThemedText>
+            </View>
+          ))}
+        </View>
+
+        <NativeButton
+          label="متابعة القراءة"
+          variant="filled"
+          seedColor={primaryColor}
+          onPress={onClose}
+        />
+      </View>
+    </NativeBottomSheet>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
+  sheetBody: {
+    gap: 14,
+    paddingHorizontal: 6,
+    paddingBottom: 12,
+  },
+  headerRow: {
+    flexDirection: 'row',
     alignItems: 'center',
   },
-  content: {
-    width: '80%',
-    padding: 20,
-    borderRadius: 8,
-    maxWidth: 400,
-    elevation: 5,
+  badge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  badgeText: {
+    fontSize: 12,
+    fontFamily: 'Tajawal_700Bold',
   },
   title: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    textAlign: 'right',
-    writingDirection: 'rtl',
+    fontSize: 21,
+    lineHeight: 28,
+    fontFamily: 'Tajawal_700Bold',
+    textAlign: 'left',
   },
-  list: {
-    marginBottom: 12,
-    width: '100%',
+  cards: {
+    gap: 10,
   },
-  listItemText: {
-    fontSize: 16,
-    lineHeight: 24,
-    writingDirection: 'rtl',
-    textAlign: 'right',
-    marginBottom: 8,
+  logCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 10,
+    padding: 12,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  logIcon: {
+    marginTop: 2,
+  },
+  logText: {
+    flex: 1,
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: 'left',
+    fontFamily: 'Tajawal_400Regular',
   },
 });

@@ -1,272 +1,282 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
-import { useAtom } from 'jotai/react';
+import { useRouter } from 'expo-router';
+import { useAtom, useSetAtom } from 'jotai/react';
+import {
+  CheckCircleIcon,
+  CloudSlashIcon,
+  DownloadSimpleIcon,
+  PlayIcon,
+} from 'phosphor-react-native';
 import HTMLView from 'react-native-htmlview';
 
 import {
+  DEFAULT_TAFSEER,
+  quranTafseerUrl,
+  TAFSEER_ARABIC_LABEL,
+  TafseerKey,
+  TAFSEERS_LIST,
+} from '@/constants/TafseerCdn';
+import {
   hasNoTafseerContent,
   useColors,
+  useDownloadStatus,
   useQuranMetadata,
   useTafseerContent,
 } from '@/hooks';
-import { tafseerTab } from '@/jotai/atoms';
-import { TafseerAya, TafseerTabs } from '@/types';
+import { audioPlayerVisible, audioTargetAyah, tafseerTab } from '@/jotai/atoms';
+import { TafseerAya } from '@/types';
+import { persistTafseer, readTafseerFromDisk } from '@/utils/downloads';
 
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
-const tabLabels: Partial<Record<TafseerTabs, string>> = {
-  katheer: 'إبن كثير',
-  maany: 'معاني القرآن',
-  earab: 'إعراب القرآن',
-  baghawy: 'البغوي',
-  muyassar: 'الميسر',
-  qortoby: 'القرطبي',
-  tabary: 'الطبري',
-  saady: 'السعدي',
-  wahidy: 'أسباب النزول',
-  tanweer: 'التحرير و التنوير',
-  waseet: 'الوسيط',
-};
+const TAB_KEYS = [...TAFSEERS_LIST];
 
-/**
- * Component configuration mapping the targeted verse payload rendering bounds.
- */
 type Props = {
-  /** The local Aya number in the bounds of the active `surah`. */
   aya: number;
-  /** The active Surah numeric ID. */
   surah: number;
-  /** Opacity override for animation bounds. */
   opacity?: number;
+  onRequestClose?: () => void;
 };
 
-/**
- * Core Tafseer reading component connecting to static textual databases (`tabary.json`, `katheer.json`, etc.).
- * Includes a segmented selector toggling horizontally across varying scholar interpretations.
- *
- * @param props - Mapped bounding variables.
- * @returns A `<View>` displaying localized HTML interpretations bounded by user selection.
- */
-export function Tafseer({ aya, surah, opacity = 1 }: Props) {
-  const { tintColor, textColor } = useColors();
-  const { surahData } = useQuranMetadata();
+export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
+  const { tintColor, textColor, primaryColor } = useColors();
+  const { surahData, specsData } = useQuranMetadata();
+  const { countBesmalAya } = specsData ?? {};
+  const router = useRouter();
+  const { tafseerIsDownloaded } = useDownloadStatus();
+  const setAudioPlayerVisible = useSetAtom(audioPlayerVisible);
+  const setAudioTargetAyah = useSetAtom(audioTargetAyah);
+
   const [surahName, setSurahName] = useState<string>('');
-  const [selectedTabValue, setSelectedTab] = useAtom(tafseerTab);
+  const [selectedTabRaw, setSelectedTab] = useAtom(tafseerTab);
+  const selectedTab: TafseerKey =
+    selectedTabRaw in TAFSEER_ARABIC_LABEL ? selectedTabRaw : DEFAULT_TAFSEER;
+
   const [tafseerData, setTafseerData] = useState<TafseerAya[] | null>(null);
-  const [tabsWithContent, setTabsWithContent] = useState<
-    Record<TafseerTabs, boolean>
-  >({} as Record<TafseerTabs, boolean>);
+  const [loading, setLoading] = useState<boolean>(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const { specsData } = useQuranMetadata();
-
-  const { countBesmalAya } = specsData;
-
-  const formattedTafseerHtml = useTafseerContent({ tafseerData, surah, aya });
-  const isCurrentTabEmpty = hasNoTafseerContent({ tafseerData, surah, aya });
+  const [cache, setCache] = useState<Record<TafseerKey, TafseerAya[] | null>>(
+    {} as Record<TafseerKey, TafseerAya[] | null>,
+  );
 
   useEffect(() => {
     const currentSurah = surahData.find((s) => s.number === surah);
     setSurahName(currentSurah?.name ?? '');
   }, [surah, surahData]);
 
-  // Add a state to track if we've loaded all tafseer data
-  const [allTafseersLoaded, setAllTafseersLoaded] = useState(false);
-
-  // Reset tabsWithContent when surah or aya changes
   useEffect(() => {
-    // Reset the content availability state when surah or aya changes
-    setTabsWithContent({} as Record<TafseerTabs, boolean>);
-    setAllTafseersLoaded(false);
-  }, [surah, aya]);
+    let isActive = true;
 
-  // Load all tafseer data to check content availability
-  useEffect(() => {
-    if (!allTafseersLoaded) {
-      const loadAllTafseers = async () => {
-        const tabsToCheck = Object.keys(tabLabels) as TafseerTabs[];
+    const fetchTafseer = async () => {
+      if (cache[selectedTab] !== undefined) {
+        setTafseerData(cache[selectedTab]);
+        setError(null);
+        return;
+      }
 
-        for (const tab of tabsToCheck) {
+      setLoading(true);
+      setError(null);
+      try {
+        // Check offline store (native filesystem or web Cache API) first.
+        const diskRaw = await readTafseerFromDisk(selectedTab);
+        if (diskRaw != null) {
           try {
-            let tafseerJSON;
-
-            // Use the same import logic as in loadTafseerData
-            switch (tab) {
-              case 'baghawy':
-                tafseerJSON = await import('@/assets/tafaseer/baghawy.json');
-                break;
-              case 'earab':
-                tafseerJSON = await import('@/assets/tafaseer/earab.json');
-                break;
-              case 'katheer':
-                tafseerJSON = await import('@/assets/tafaseer/katheer.json');
-                break;
-              case 'maany':
-                tafseerJSON = await import('@/assets/tafaseer/maany.json');
-                break;
-              case 'muyassar':
-                tafseerJSON = await import('@/assets/tafaseer/muyassar.json');
-                break;
-              case 'qortoby':
-                tafseerJSON = await import('@/assets/tafaseer/qortoby.json');
-                break;
-              case 'saady':
-                tafseerJSON = await import('@/assets/tafaseer/saady.json');
-                break;
-              case 'tabary':
-                tafseerJSON = await import('@/assets/tafaseer/tabary.json');
-                break;
-              case 'wahidy':
-                tafseerJSON =
-                  await import('@/assets/tafaseer/nozool-wahidy.json');
-                break;
-              case 'tanweer':
-                tafseerJSON = await import('@/assets/tafaseer/tanweer.json');
-                break;
-              case 'waseet':
-                tafseerJSON = await import('@/assets/tafaseer/waseet.json');
-                break;
-              default:
-                continue;
-            }
-
-            const data =
-              (tafseerJSON?.default as TafseerAya[]) ||
-              (tafseerJSON as TafseerAya[]);
-            const hasContent = !hasNoTafseerContent({
-              tafseerData: data,
-              surah,
-              aya,
-            });
-
-            setTabsWithContent((prev) => ({
-              ...prev,
-              [tab]: hasContent,
-            }));
+            const data = (JSON.parse(diskRaw) as TafseerAya[]) || [];
+            if (!isActive) return;
+            setTafseerData(data);
+            setCache((prev) => ({ ...prev, [selectedTab]: data }));
+            return;
           } catch {
-            // If there's an error loading the tafseer, mark it as not having content
-            setTabsWithContent((prev) => ({
-              ...prev,
-              [tab]: false,
-            }));
+            // Corrupt JSON on disk — fall through to CDN fetch.
           }
         }
 
-        setAllTafseersLoaded(true);
-      };
+        const url = quranTafseerUrl(selectedTab);
+        const response = await fetch(url);
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+        }
+        const rawText = await response.text();
+        const data = (JSON.parse(rawText) as TafseerAya[]) || [];
+        if (!isActive) return;
+        setTafseerData(data);
+        setCache((prev) => ({ ...prev, [selectedTab]: data }));
 
-      loadAllTafseers();
-    }
-  }, [surah, aya, allTafseersLoaded]);
-
-  const loadTafseerData = useCallback(async () => {
-    let tafseerJSON;
-    try {
-      switch (selectedTabValue) {
-        case 'baghawy':
-          tafseerJSON = await import('@/assets/tafaseer/baghawy.json');
-          break;
-        case 'earab':
-          tafseerJSON = await import('@/assets/tafaseer/earab.json');
-          break;
-        case 'katheer':
-          tafseerJSON = await import('@/assets/tafaseer/katheer.json');
-          break;
-        case 'maany':
-          tafseerJSON = await import('@/assets/tafaseer/maany.json');
-          break;
-        case 'muyassar':
-          tafseerJSON = await import('@/assets/tafaseer/muyassar.json');
-          break;
-        case 'qortoby':
-          tafseerJSON = await import('@/assets/tafaseer/qortoby.json');
-          break;
-        case 'saady':
-          tafseerJSON = await import('@/assets/tafaseer/saady.json');
-          break;
-        case 'tabary':
-          tafseerJSON = await import('@/assets/tafaseer/tabary.json');
-          break;
-        case 'wahidy':
-          tafseerJSON = await import('@/assets/tafaseer/nozool-wahidy.json');
-          break;
-        case 'tanweer':
-          tafseerJSON = await import('@/assets/tafaseer/tanweer.json');
-          break;
-        case 'waseet':
-          tafseerJSON = await import('@/assets/tafaseer/waseet.json');
-          break;
-        default:
-          // Fallback to katheer if the selected tab is somehow not in the list
-          // or if it's one of the newly added ones and something went wrong.
-          // However, with the fixes, this default should ideally not be hit for tanweer/waseet.
-          tafseerJSON = await import('@/assets/tafaseer/katheer.json');
+        // Best-effort download-as-you-use persistence.
+        try {
+          await persistTafseer(selectedTab, rawText);
+        } catch {
+          // Ignore cache write/quota failures during live reading.
+        }
+      } catch (err) {
+        if (!isActive) return;
+        setError(err instanceof Error ? err.message : 'فشل تحميل التفسير');
+        setTafseerData(null);
+      } finally {
+        if (isActive) setLoading(false);
       }
-      setTafseerData(
-        (tafseerJSON.default as TafseerAya[]) || (tafseerJSON as TafseerAya[]),
-      );
-    } catch {
-      setTafseerData(null);
-    }
-  }, [selectedTabValue]);
+    };
 
-  useEffect(() => {
-    loadTafseerData();
-  }, [loadTafseerData]);
+    void fetchTafseer();
+
+    return () => {
+      isActive = false;
+    };
+  }, [selectedTab, surah, aya, cache]);
+
+  const formattedTafseerHtml = useTafseerContent({
+    tafseerData,
+    surah,
+    aya,
+  });
 
   return (
     <ThemedView
       style={[styles.container, opacity !== undefined ? { opacity } : {}]}
     >
-      <ThemedText style={[styles.title, { backgroundColor: 'transparent' }]}>
-        {surahName} - الآية {countBesmalAya ? aya : aya - 1}
-      </ThemedText>
-      <ThemedView style={[styles.tabs, { backgroundColor: 'transparent' }]}>
-        {Object.keys(tabLabels).map((key) => {
-          const tabKey = key as TafseerTabs;
+      <ThemedView
+        style={[styles.headerRow, { backgroundColor: 'transparent' }]}
+      >
+        <ThemedText style={[styles.title, { backgroundColor: 'transparent' }]}>
+          {surahName} - الآية {countBesmalAya ? aya : aya - 1}
+        </ThemedText>
+        <Pressable
+          onPress={() => {
+            const logicalAya = countBesmalAya ? aya : Math.max(1, aya - 1);
+            setAudioTargetAyah({ surah, aya: logicalAya });
+            setAudioPlayerVisible(true);
+            onRequestClose?.();
+          }}
+          style={({ pressed }) => [
+            styles.listenButton,
+            {
+              borderColor: primaryColor + '55',
+              backgroundColor: primaryColor + '15',
+              opacity: pressed ? 0.7 : 1,
+            },
+          ]}
+          accessibilityRole="button"
+          accessibilityLabel="استماع للآية"
+        >
+          <PlayIcon size={14} weight="fill" color={primaryColor} />
+          <ThemedText
+            style={[styles.listenButtonLabel, { color: primaryColor }]}
+          >
+            استماع
+          </ThemedText>
+        </Pressable>
+      </ThemedView>
 
-          // Use tabsWithContent to check if the tab has content
-          // For the current tab, use isCurrentTabEmpty as a fallback if not yet in tabsWithContent
-          const isCurrentTab = tabKey === selectedTabValue;
-          const hasNoContent =
-            tabsWithContent[tabKey] === false ||
-            (isCurrentTab &&
-              isCurrentTabEmpty &&
-              tabsWithContent[tabKey] === undefined);
+      <ThemedView style={[styles.tabs, { backgroundColor: 'transparent' }]}>
+        {TAB_KEYS.map((tabKey) => {
+          const isSelected = tabKey === selectedTab;
+          const hasContent =
+            cache[tabKey] !== undefined
+              ? !hasNoTafseerContent({
+                  tafseerData: cache[tabKey],
+                  surah,
+                  aya,
+                })
+              : true;
+
+          const isDisabled = !hasContent && cache[tabKey] !== undefined;
+          const isDownloaded = tafseerIsDownloaded(tabKey);
 
           return (
             <Pressable
               key={tabKey}
               style={[
                 styles.tabButton,
-                selectedTabValue === tabKey && styles.activeTab,
-                selectedTabValue === tabKey && {
-                  borderColor: tintColor,
-                },
-                hasNoContent && styles.disabledTab,
+                isSelected && styles.activeTab,
+                isSelected && { borderColor: tintColor },
+                isDisabled && styles.disabledTab,
                 { backgroundColor: 'transparent' },
               ]}
               onPress={() => setSelectedTab(tabKey)}
-              accessibilityLabel={`${tabLabels[tabKey]} tab for Surah ${surahName}, Aya ${aya}`}
-              accessibilityHint={`Tap to see the tafseer for Surah ${surahName}, Aya ${aya} from ${tabLabels[tabKey]}`}
+              accessibilityLabel={`${TAFSEER_ARABIC_LABEL[tabKey]} tab for Surah ${surahName}, Aya ${aya}`}
+              accessibilityHint={`Tap to see the tafseer for Surah ${surahName}, Aya ${aya} from ${TAFSEER_ARABIC_LABEL[tabKey]}`}
+              disabled={isDisabled}
             >
               <ThemedText
+                numberOfLines={1}
                 style={[
                   { color: tintColor, backgroundColor: 'transparent' },
-                  hasNoContent && styles.disabledTabText,
+                  isDisabled && styles.disabledTabText,
                 ]}
               >
-                {tabLabels[tabKey]}
+                {TAFSEER_ARABIC_LABEL[tabKey]}
               </ThemedText>
+              {isDownloaded ? (
+                <CheckCircleIcon
+                  size={12}
+                  weight="fill"
+                  color={primaryColor}
+                  style={styles.tabDownloadedBadge}
+                />
+              ) : (
+                <DownloadSimpleIcon
+                  size={12}
+                  color={tintColor + '88'}
+                  style={styles.tabDownloadedBadge}
+                />
+              )}
             </Pressable>
           );
         })}
       </ThemedView>
 
-      {tafseerData ? (
+      {loading ? (
+        <ActivityIndicator size="large" color={tintColor} />
+      ) : error && !tafseerData ? (
+        <ThemedView
+          style={[styles.notDownloadedCard, { borderColor: tintColor + '44' }]}
+        >
+          <CloudSlashIcon
+            size={28}
+            color={primaryColor}
+            style={{ marginBottom: 6 }}
+          />
+          <ThemedText type="defaultSemiBold" style={{ textAlign: 'center' }}>
+            تعذّر تحميل التفسير دون اتصال
+          </ThemedText>
+          <ThemedText
+            style={{
+              fontSize: 12,
+              opacity: 0.6,
+              textAlign: 'center',
+              marginTop: 6,
+              marginBottom: 12,
+            }}
+          >
+            {error}
+          </ThemedText>
+          <Pressable
+            onPress={() => router.push('/downloads')}
+            style={({ pressed }) => [
+              styles.notDownloadedCta,
+              {
+                backgroundColor: primaryColor + '15',
+                borderColor: primaryColor + '55',
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="افتح صفحة التنزيلات"
+          >
+            <DownloadSimpleIcon size={16} color={primaryColor} />
+            <ThemedText
+              style={[styles.notDownloadedCtaLabel, { color: primaryColor }]}
+            >
+              افتح التنزيلات
+            </ThemedText>
+          </Pressable>
+        </ThemedView>
+      ) : tafseerData ? (
         <ThemedView style={{ flex: 1 }}>
-          {/* @ts-ignore - Ignoring type error for HTMLView component */}
           <HTMLView
             value={formattedTafseerHtml}
             style={{
@@ -295,7 +305,9 @@ export function Tafseer({ aya, surah, opacity = 1 }: Props) {
           />
         </ThemedView>
       ) : (
-        <ActivityIndicator size="large" color={tintColor} />
+        <ThemedText style={{ textAlign: 'center', padding: 20 }}>
+          لا يوجد تفسير لهذه الآية
+        </ThemedText>
       )}
     </ThemedView>
   );
@@ -310,19 +322,41 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    marginBottom: 10,
     padding: 8,
     fontFamily: 'Amiri_400Regular',
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+    gap: 8,
+  },
+  listenButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+  },
+  listenButtonLabel: {
+    fontSize: 13,
+    fontFamily: 'Tajawal_700Bold',
   },
   tabs: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
-    gap: 2,
-    justifyContent: 'flex-start',
+    gap: 6,
     marginBottom: 10,
   },
   tabButton: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    flexShrink: 1,
     paddingVertical: 10,
     paddingHorizontal: 15,
   },
@@ -334,5 +368,30 @@ const styles = StyleSheet.create({
   },
   disabledTabText: {
     textDecorationLine: 'line-through',
+  },
+  tabDownloadedBadge: {
+    marginHorizontal: 3,
+  },
+  notDownloadedCard: {
+    borderWidth: 1,
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 16,
+    alignItems: 'center',
+  },
+  notDownloadedCta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignSelf: 'center',
+  },
+  notDownloadedCtaLabel: {
+    fontSize: 14,
+    fontFamily: 'Tajawal_500Medium',
   },
 });

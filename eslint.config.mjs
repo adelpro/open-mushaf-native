@@ -15,6 +15,7 @@ const ignores = [
   'node_modules/',
   'coverage/',
   'builds/',
+  'replica/',
   'firebase.json',
   'google-services.json',
   '.firebase',
@@ -35,6 +36,9 @@ export default defineConfig([
     rules: {
       'prettier/prettier': 'error',
       'react-compiler/react-compiler': 'error',
+      'react-hooks/set-state-in-effect': 'off',
+      'react-hooks/refs': 'off',
+      'react-hooks/immutability': 'off',
       'sort-imports': [
         'error',
         { ignoreCase: true, ignoreDeclarationSort: true },

@@ -15,10 +15,17 @@ config.transformer = {
 // Module resolution
 config.resolver = {
   ...config.resolver,
-  assetExts: config.resolver.assetExts.filter((ext) => ext !== 'svg'),
-  sourceExts: [...config.resolver.sourceExts, 'svg'],
+  assetExts: [
+    ...new Set([
+      ...config.resolver.assetExts.filter((ext) => ext !== 'svg'),
+      'gz',
+    ]),
+  ],
+  sourceExts: [
+    ...new Set(['rn.ts', 'rn.tsx', ...config.resolver.sourceExts, 'svg']),
+  ],
 
-  unstable_conditionNames: ['require', 'react-native', 'default'],
+  unstable_conditionNames: ['require', 'import', 'react-native', 'default'],
 };
 
 // Cache configuration

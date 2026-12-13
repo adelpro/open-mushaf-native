@@ -6,6 +6,6 @@ export interface OnBoardingSlide {
   id: number;
   title: string;
   description: string;
-  image: ImageSourcePropType;
+  image?: ImageSourcePropType;
   details?: AppFeature[];
 }

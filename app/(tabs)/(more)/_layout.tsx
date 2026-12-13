@@ -3,7 +3,6 @@ import { Stack } from 'expo-router';
 export default function MoreLayout() {
   return (
     <Stack
-      initialRouteName="index"
       screenOptions={{
         headerShown: false,
         headerTitleStyle: {
@@ -38,6 +37,10 @@ export default function MoreLayout() {
       <Stack.Screen
         name="reminders"
         options={{ headerShown: true, title: 'التذكيرات' }}
+      />
+      <Stack.Screen
+        name="downloads"
+        options={{ headerShown: true, title: 'التنزيلات' }}
       />
     </Stack>
   );

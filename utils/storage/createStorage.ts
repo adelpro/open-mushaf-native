@@ -1,6 +1,8 @@
 import { createJSONStorage } from 'jotai/utils';
 import { MMKV } from 'react-native-mmkv';
 
+import { runStateMigrations } from './migrations';
+
 const mmkv = new MMKV();
 
 const storage = {
@@ -18,6 +20,8 @@ const storage = {
     return () => remove();
   },
 };
+
+runStateMigrations(storage);
 
 /**
  * Creates an MMKV-backed JSON storage adapter for Jotai atoms on native platforms.

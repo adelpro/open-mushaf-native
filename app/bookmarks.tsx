@@ -7,9 +7,14 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-import { Feather } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
 import { useAtom } from 'jotai/react';
+import {
+  BookmarkSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+  XIcon,
+} from 'phosphor-react-native';
 
 import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
 import { useColors, useCurrentPage } from '@/hooks';
@@ -61,9 +66,9 @@ export default function BookmarksScreen() {
         accessibilityRole="button"
         accessibilityLabel={`الانتقال إلى ${item.label}`}
       >
-        <Feather
-          name="bookmark"
+        <BookmarkSimpleIcon
           size={20}
+          weight="fill"
           color={primaryColor}
           style={styles.bookmarkIcon}
         />
@@ -81,7 +86,7 @@ export default function BookmarksScreen() {
         accessibilityLabel={`حذف ${item.label}`}
         style={styles.deleteButton}
       >
-        <Feather name="trash-2" size={18} color="#C62828" />
+        <TrashIcon size={18} color="#C62828" />
       </TouchableOpacity>
     </ThemedView>
   );
@@ -100,7 +105,7 @@ export default function BookmarksScreen() {
           style={styles.addButton}
         >
           <ThemedView style={styles.addButtonContent}>
-            <Feather name="plus" size={20} color="white" />
+            <PlusIcon size={20} color="white" weight="bold" />
             <ThemedText style={styles.addButtonText}>
               إضافة علامة (صفحة {currentPage})
             </ThemedText>
@@ -114,7 +119,7 @@ export default function BookmarksScreen() {
           style={styles.list}
           ListEmptyComponent={
             <ThemedView style={styles.emptyContainer}>
-              <Feather name="bookmark" size={48} color={iconColor} />
+              <BookmarkSimpleIcon size={48} color={iconColor} />
               <ThemedText style={styles.emptyText}>
                 لا توجد علامات مرجعية
               </ThemedText>
@@ -151,7 +156,7 @@ export default function BookmarksScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="إغلاق"
                 >
-                  <Feather name="x" size={24} color={iconColor} />
+                  <XIcon size={24} color={iconColor} />
                 </TouchableOpacity>
               </ThemedView>
 
@@ -215,7 +220,7 @@ export default function BookmarksScreen() {
                   accessibilityRole="button"
                   accessibilityLabel="إغلاق"
                 >
-                  <Feather name="x" size={24} color={iconColor} />
+                  <XIcon size={24} color={iconColor} />
                 </TouchableOpacity>
               </ThemedView>
 
