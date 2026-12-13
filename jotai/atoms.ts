@@ -1,6 +1,7 @@
 import { atom } from 'jotai/vanilla';
 import { observe } from 'jotai-effect';
 
+import { type AppThemeId } from '@/constants/Colors';
 import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { ReadingMode } from '@/types/reading-mode';
@@ -34,6 +35,15 @@ export const readingMode = createAtomWithStorage<ReadingMode>(
 export const tafseerTab = createAtomWithStorage<TafseerTabs>(
   'TafseerTab',
   'katheer',
+);
+export type TafseerMode = 'word' | 'ayah';
+export const tafseerMode = createAtomWithStorage<TafseerMode>(
+  'TafseerMode',
+  'word',
+);
+export const wordTafseerTab = createAtomWithStorage<TafseerKey>(
+  'WordTafseerTab',
+  'quran-words',
 );
 export const flipSound = createAtomWithStorage<boolean>('FlipSound', false);
 export const currentAppVersion = createAtomWithStorage<string | undefined>(
@@ -132,6 +142,12 @@ observe((get, set) => {
     return () => clearTimeout(timerId);
   }
 });
+
+// App theme: 'emerald' | 'minimal'
+export const appTheme = createAtomWithStorage<AppThemeId>(
+  'AppTheme',
+  'emerald',
+);
 
 // Reading theme: 'default' | 'sepia' | 'highContrast'
 export const readingTheme = createAtomWithStorage<string>(
@@ -252,3 +268,4 @@ export const audioRepeatMode = createAtomWithStorage<AudioRepeatMode>(
 // Non-persisted session controls for the docked mini-player
 export const audioPlayerVisible = atom<boolean>(false);
 export const audioTargetAyah = atom<AudioTargetAyah | null>(null);
+export const audioActiveAyah = atom<AudioTargetAyah | null>(null);

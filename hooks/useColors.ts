@@ -1,18 +1,24 @@
 import { useColorScheme } from 'react-native';
 
-import { Colors } from '@/constants';
+import { useAtomValue } from 'jotai/react';
+
+import { APP_THEMES } from '@/constants';
+import { appTheme } from '@/jotai/atoms';
 
 /**
  * Hook to retrieve the current application theme colors.
- * Automatically adapts to the system's light or dark mode setting.
+ * Automatically adapts to the system's light or dark mode setting and selected app theme.
  *
  * @returns An object containing all theme color values (e.g., background, primary, text).
  */
 export const useColors = () => {
   const colorScheme = useColorScheme();
-  const theme = Colors[colorScheme ?? 'light'];
+  const appThemeValue = useAtomValue(appTheme);
+  const palette = APP_THEMES[appThemeValue] ?? APP_THEMES.emerald;
+  const theme = palette[colorScheme ?? 'light'];
 
   return {
+    appTheme: appThemeValue,
     backgroundColor: theme.background,
     tintColor: theme.tint,
     textColor: theme.text,
@@ -24,6 +30,7 @@ export const useColors = () => {
     dangerLightColor: theme.dangerLight,
     cardColor: theme.card,
     ivoryColor: theme.ivory,
+    hairlineColor: theme.hairline,
     tabIconDefaultColor: theme.tabIconDefault,
     disabledIconColor: theme.disabledIcon,
 

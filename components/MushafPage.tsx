@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Platform,
@@ -18,6 +18,8 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { READING_THEMES } from '@/constants/readingThemes';
 import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
 import {
+  audioActiveAyah,
+  audioPlayerVisible,
   dailyTrackerCompleted,
   dailyTrackerGoal,
   hizbNotification,
@@ -70,19 +72,23 @@ export function MushafPage() {
   const dailyTrackerCompletedValue = useAtomValue(dailyTrackerCompleted);
 
   const {
+    ayaData,
     thumnData,
     surahData,
     hizbData,
     isLoading: metadataIsLoading,
     error: metadataError,
   } = useQuranMetadata();
+  const activeAudioAyah = useAtomValue(audioActiveAyah);
+  const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const lastAutoTurnKeyRef = useRef<string | null>(null);
 
   const { specsData } = useQuranMetadata();
   const { defaultNumberOfPages } = specsData;
   const { notify } = useNotification();
 
   const colorScheme = useColorScheme();
-  const { tintColor, ivoryColor } = useColors();
+  const { appTheme, tintColor, ivoryColor } = useColors();
   const router = useRouter();
 
   const { currentPage, setCurrentPage, isTemporaryNavigation } =
@@ -165,6 +171,29 @@ export function MushafPage() {
     },
     [currentPage, defaultNumberOfPages, router, temporary, setCurrentPage],
   );
+
+  // Auto page turn while Itqan recitation advances across pages.
+  useEffect(() => {
+    if (!isAudioVisible || !activeAudioAyah) {
+      lastAutoTurnKeyRef.current = null;
+      return;
+    }
+    const key = `${activeAudioAyah.surah}:${activeAudioAyah.aya}`;
+    if (key === lastAutoTurnKeyRef.current) return;
+    lastAutoTurnKeyRef.current = key;
+
+    const targetIdx = ayaData.findIndex((pageAyas) =>
+      pageAyas?.some(
+        (entry) =>
+          entry[0] === activeAudioAyah.surah &&
+          entry[1] === activeAudioAyah.aya,
+      ),
+    );
+    const targetPage = targetIdx >= 0 ? targetIdx + 1 : null;
+    if (targetPage && targetPage !== currentPage) {
+      handleSetPage(targetPage);
+    }
+  }, [activeAudioAyah, ayaData, currentPage, handleSetPage, isAudioVisible]);
 
   useEffect(() => {
     const tag = 'MushafPage';
@@ -250,9 +279,10 @@ export function MushafPage() {
     setDailyTrackerCompletedValue,
   ]);
 
+  const darkRgb = appTheme === 'minimal' ? '26, 26, 46' : '26, 26, 26';
   const containerBackgroundColor =
     colorScheme === 'dark'
-      ? `rgba(26, 26, 26, ${1 - mushafContrastValue})`
+      ? `rgba(${darkRgb}, ${1 - mushafContrastValue})`
       : themeConfig.backgroundColor || ivoryColor;
 
   // Handle errors from metadata loading

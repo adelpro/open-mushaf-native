@@ -1,4 +1,10 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   Platform,
   StyleSheet,
@@ -10,7 +16,7 @@ import {
 import { useAudioPlayer } from 'expo-audio';
 import { useAtomValue } from 'jotai/react';
 import { type WordClickedData } from 'open-quran-view/core';
-import { OpenQuranViewRN } from 'open-quran-view/view/rn';
+import { getAyahWordPosition, OpenQuranViewRN } from 'open-quran-view/view/rn';
 import { GestureDetector } from 'react-native-gesture-handler';
 import Animated, { useAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -24,6 +30,8 @@ import {
   useQuranMetadata,
 } from '@/hooks';
 import {
+  audioActiveAyah,
+  audioPlayerVisible,
   flipSound,
   mushafContrast,
   mushafRiwaya,
@@ -100,14 +108,39 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
     READING_THEMES[readingThemeValue] || READING_THEMES.default;
 
   const colorScheme = useColorScheme();
-  const { ivoryColor } = useColors();
+  const { appTheme, ivoryColor } = useColors();
   const { width, height } = useWindowDimensions();
   const { currentPage } = useCurrentPage();
   const { surahData, specsData } = useQuranMetadata();
   const totalPages = specsData?.defaultNumberOfPages || 604;
 
   const [showTafseer, setShowTafseer] = useState(false);
-  const [selectedAya, setSelectedAya] = useState({ surah: 1, aya: 1 });
+  const [selectedAya, setSelectedAya] = useState<{
+    surah: number;
+    aya: number;
+    wordText?: string;
+    wordPosition?: number | null;
+    charType?: string;
+  }>({ surah: 1, aya: 1 });
+  const tapSeqRef = useRef(0);
+
+  const activeAudioAyah = useAtomValue(audioActiveAyah);
+  const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const highlightedVerse = useMemo(
+    () =>
+      isAudioVisible && activeAudioAyah
+        ? { surah: activeAudioAyah.surah, verse: activeAudioAyah.aya }
+        : null,
+    [activeAudioAyah, isAudioVisible],
+  );
+  const verseHighlightColor =
+    appTheme === 'minimal'
+      ? colorScheme === 'dark'
+        ? 'rgba(148, 163, 184, 0.28)'
+        : 'rgba(37, 49, 61, 0.14)'
+      : colorScheme === 'dark'
+        ? 'rgba(98, 164, 155, 0.28)'
+        : 'rgba(30, 82, 67, 0.16)';
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const spreadMode = isTwoPageSpread(width, height);
@@ -121,11 +154,36 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
     prefetchAdjacentPages(layout, currentPage, totalPages);
   }, [currentPage, layout, totalPages]);
 
-  const handleWordPress = useCallback((data: WordClickedData) => {
-    if (!data.surahNumber || !data.ayahNumber) return;
-    setSelectedAya({ surah: data.surahNumber, aya: data.ayahNumber });
-    setShowTafseer(true);
-  }, []);
+  const handleWordPress = useCallback(
+    (data: WordClickedData) => {
+      if (!data.surahNumber || !data.ayahNumber) return;
+      const tapId = ++tapSeqRef.current;
+      setSelectedAya({
+        surah: data.surahNumber,
+        aya: data.ayahNumber,
+        wordText: data.text,
+        wordPosition: data.position,
+        charType: data.charType,
+      });
+      setShowTafseer(true);
+
+      if (data.charType === 'word') {
+        void getAyahWordPosition(
+          data.surahNumber,
+          data.ayahNumber,
+          data.id,
+          layout,
+        ).then((resolvedPosition) => {
+          if (tapSeqRef.current !== tapId || resolvedPosition == null) return;
+          setSelectedAya((prev) => ({
+            ...prev,
+            wordPosition: resolvedPosition,
+          }));
+        });
+      }
+    },
+    [layout],
+  );
 
   const handlePageChange = useCallback(
     (delta: number) => {
@@ -203,9 +261,10 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   });
 
   const readerTheme = colorScheme === 'dark' ? 'dark' : 'light';
+  const darkRgb = appTheme === 'minimal' ? '26, 26, 46' : '26, 26, 26';
   const pageBackground =
     colorScheme === 'dark'
-      ? `rgba(26, 26, 26, ${1 - mushafContrastValue})`
+      ? `rgba(${darkRgb}, ${1 - mushafContrastValue})`
       : themeConfig.backgroundColor || ivoryColor;
   const spineColor =
     colorScheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
@@ -252,6 +311,8 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                             theme={readerTheme}
                             backgroundColor={pageBackground}
                             fit="height"
+                            highlightedVerse={highlightedVerse}
+                            verseHighlightColor={verseHighlightColor}
                             {...getPageSizingProps(leftPage)}
                             onWordPress={handleWordPress}
                           />
@@ -269,6 +330,8 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                             theme={readerTheme}
                             backgroundColor={pageBackground}
                             fit="height"
+                            highlightedVerse={highlightedVerse}
+                            verseHighlightColor={verseHighlightColor}
                             {...getPageSizingProps(rightPage)}
                             onWordPress={handleWordPress}
                           />
@@ -282,6 +345,8 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                           theme={readerTheme}
                           backgroundColor={pageBackground}
                           fit="height"
+                          highlightedVerse={highlightedVerse}
+                          verseHighlightColor={verseHighlightColor}
                           {...getPageSizingProps(rightPage)}
                           onWordPress={handleWordPress}
                         />
@@ -299,6 +364,9 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
         setShow={setShowTafseer}
         aya={selectedAya.aya}
         surah={selectedAya.surah}
+        wordText={selectedAya.wordText}
+        wordPosition={selectedAya.wordPosition}
+        charType={selectedAya.charType}
       />
     </>
   );

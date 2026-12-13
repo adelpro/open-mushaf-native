@@ -31,7 +31,7 @@ export function SelectRiwaya() {
           <RiwayaSelector
             value={mushafRiwayaValue}
             onChange={setMushafRiwayaValue}
-            showUpcomingNote
+            variant="grid"
           />
         </ThemedView>
       </ThemedView>

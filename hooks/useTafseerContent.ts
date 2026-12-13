@@ -2,6 +2,16 @@ import { useMemo } from 'react';
 
 import { TafseerAya } from '@/types';
 
+export type WordTafseerEntry = {
+  text?: string;
+  tafseer: string;
+  verse: number;
+  surah: number;
+  position?: number;
+};
+
+export type WordTafseerMap = Record<string, WordTafseerEntry>;
+
 type UseFormattedTafseerParams = {
   tafseerData: TafseerAya[] | null;
   surah: number;
@@ -72,6 +82,111 @@ export function parseTafseerParagraphs(rawText: string | undefined): string[] {
     .filter((line) => line.length > 0);
 
   return paragraphs.length > 0 ? paragraphs : ['لا يوجد تفسير.'];
+}
+
+/**
+ * Strips Arabic diacritics, tatweel, and normalizes hamza/alef variants so
+ * Mushaf word tokens match headwords in `earab` and `maany` tafseer books.
+ */
+export function normalizeArabicWord(input: string): string {
+  return input
+    .replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
+    .replace(/[أإآٱ]/g, 'ا')
+    .replace(/ى/g, 'ي')
+    .replace(/[ؤئ]/g, 'ء')
+    .replace(/ة/g, 'ه')
+    .replace(/[^\u0621-\u064A\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function cleanWordTafseerText(raw: string): string {
+  return raw.replace(/`+/g, '').trim();
+}
+
+/**
+ * Looks up a word or ayah entry inside Mubin's `quran-words` dataset.
+ * Falls back to the ayah entry when word position is absent or unmapped.
+ */
+export function selectQuranWordsEntry(
+  map: WordTafseerMap | null,
+  surah: number,
+  aya: number,
+  wordPosition?: number | null,
+  mode: 'word' | 'ayah' = 'word',
+): {
+  text?: string;
+  paragraphs: string[];
+  isFallbackAyah: boolean;
+} | null {
+  if (!map) return null;
+  const verseKey = `${surah}:${aya}`;
+
+  if (mode === 'word' && wordPosition && wordPosition > 0) {
+    const wordEntry = map[`${verseKey}:${wordPosition}`];
+    if (wordEntry?.tafseer) {
+      return {
+        text: wordEntry.text,
+        paragraphs: parseTafseerParagraphs(
+          cleanWordTafseerText(wordEntry.tafseer),
+        ),
+        isFallbackAyah: false,
+      };
+    }
+  }
+
+  const verseEntry = map[verseKey];
+  if (verseEntry?.tafseer) {
+    return {
+      paragraphs: parseTafseerParagraphs(
+        cleanWordTafseerText(verseEntry.tafseer),
+      ),
+      isFallbackAyah: mode === 'word',
+    };
+  }
+
+  return null;
+}
+
+/**
+ * Filters ayah-level paragraphs (such as `earab` `(الكلمة) ...` or `maany`
+ * `الكلمة : ...`) down to those matching the tapped Arabic word, falling back
+ * to all paragraphs when no direct word match is found.
+ */
+export function extractWordParagraphs(
+  paragraphs: string[],
+  wordText?: string,
+): string[] {
+  if (!wordText || paragraphs.length <= 1) return paragraphs;
+  const target = normalizeArabicWord(wordText);
+  if (!target) return paragraphs;
+
+  const headwordMatches = paragraphs.filter((p) => {
+    const parenMatch = p.match(/^\s*\(([^)]+)\)/);
+    if (parenMatch) {
+      const head = normalizeArabicWord(parenMatch[1]);
+      if (head === target || head.includes(target) || target.includes(head)) {
+        return true;
+      }
+    }
+    const colonMatch = p.match(/^\s*([^:]+):/);
+    if (colonMatch) {
+      const head = normalizeArabicWord(colonMatch[1]);
+      if (head === target || head.includes(target)) {
+        return true;
+      }
+    }
+    return false;
+  });
+
+  if (headwordMatches.length > 0) {
+    return headwordMatches;
+  }
+
+  const bodyMatches = paragraphs.filter((p) =>
+    normalizeArabicWord(p).includes(target),
+  );
+  return bodyMatches.length > 0 ? bodyMatches : paragraphs;
 }
 
 /**

@@ -6,9 +6,10 @@ import {
   useAudioPlayer,
   useAudioPlayerStatus,
 } from 'expo-audio';
-import { useAtom, useAtomValue } from 'jotai/react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 
 import {
+  audioActiveAyah,
   audioPlaybackRate,
   AudioPlaybackRate,
   audioRepeatMode,
@@ -38,6 +39,7 @@ export function useItqanAudioPlayer(defaultSurah = 1, defaultAya = 1) {
   const [playbackRate, setPlaybackRate] = useAtom(audioPlaybackRate);
   const [repeatMode, setRepeatMode] = useAtom(audioRepeatMode);
   const targetAyah = useAtomValue(audioTargetAyah);
+  const setAudioActiveAyah = useSetAtom(audioActiveAyah);
 
   const [recitations, setRecitations] = useState<ItqanRecitation[]>(
     FALLBACK_ITQAN_RECITATIONS,
@@ -95,6 +97,14 @@ export function useItqanAudioPlayer(defaultSurah = 1, defaultAya = 1) {
       (status.currentTime ?? 0) * 1000,
     );
   }, [currentTrack, status.currentTime]);
+
+  useEffect(() => {
+    if (activeAyah && (status.playing || currentTrack)) {
+      setAudioActiveAyah({ surah: activeAyah.surah, aya: activeAyah.aya });
+    } else if (!currentTrack) {
+      setAudioActiveAyah(null);
+    }
+  }, [activeAyah, currentTrack, setAudioActiveAyah, status.playing]);
 
   const applyLockScreen = useCallback(
     (track: ItqanSurahTrack, reciter: ItqanRecitation) => {
@@ -298,6 +308,7 @@ export function useItqanAudioPlayer(defaultSurah = 1, defaultAya = 1) {
   );
 
   const stop = useCallback(() => {
+    setAudioActiveAyah(null);
     try {
       player.pause();
       if (Platform.OS !== 'web') {
@@ -306,7 +317,7 @@ export function useItqanAudioPlayer(defaultSurah = 1, defaultAya = 1) {
     } catch {
       // Ignore cleanup errors.
     }
-  }, [player]);
+  }, [player, setAudioActiveAyah]);
 
   return {
     recitations,

@@ -3,11 +3,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { compressUtf8ToGzip } from '@/utils/compression';
 
 import {
+  AYAH_TAFSEERS_LIST,
   fetchTafseerPayload,
+  QURAN_WORDS_FALLBACK_URL,
   quranTafseerUrl,
   quranTafseerUrls,
   TAFSEER_CDN_BASE,
   TAFSEER_FALLBACK_CDN_BASE,
+  WORD_TAFSEERS_LIST,
 } from '../TafseerCdn';
 
 describe('TafseerCdn compressed .json.gz routing and fallback', () => {
@@ -26,6 +29,16 @@ describe('TafseerCdn compressed .json.gz routing and fallback', () => {
       `${TAFSEER_CDN_BASE}/tabary.json.gz`,
       `${TAFSEER_FALLBACK_CDN_BASE}/tabary.json`,
     ]);
+    expect(quranTafseerUrls('quran-words')).toEqual([
+      `${TAFSEER_CDN_BASE}/quran-words.json.gz`,
+      QURAN_WORDS_FALLBACK_URL,
+    ]);
+  });
+
+  it('exposes word-capable and ayah-capable tafseer lists', () => {
+    expect(WORD_TAFSEERS_LIST).toEqual(['quran-words', 'earab', 'maany']);
+    expect(AYAH_TAFSEERS_LIST).toContain('muyassar');
+    expect(AYAH_TAFSEERS_LIST).toContain('quran-words');
   });
 
   it('decompresses a gzipped .json.gz response via fflate and returns raw bytes + text', async () => {

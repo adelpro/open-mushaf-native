@@ -1,5 +1,5 @@
 import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, StyleSheet, useColorScheme } from 'react-native';
+import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import BottomSheet, {
   BottomSheetBackdrop,
@@ -12,7 +12,7 @@ import {
   useSharedValue,
 } from 'react-native-reanimated';
 
-import { Colors } from '@/constants/Colors';
+import { useColors } from '@/hooks';
 
 import { Tafseer } from './Tafseer';
 import { ThemedView } from './ThemedView';
@@ -26,15 +26,27 @@ type Props = {
   aya: number;
   /** Focus Surah ID. */
   surah: number;
+  /** Tapped Arabic word text (when opened from word tap). */
+  wordText?: string;
+  /** Verse-relative 1-based word position. */
+  wordPosition?: number | null;
+  /** Token charType from OpenQuranViewRN ('word' | 'end'). */
+  charType?: string;
 };
 
 /**
  * Bottom sheet drawer wrapping `<Tafseer />` via `@gorhom/bottom-sheet`.
  */
-export function TafseerPopup({ show, setShow, aya, surah }: Props) {
-  const colorScheme = useColorScheme();
-  const tintColor = Colors[colorScheme ?? 'light'].tint;
-  const backgroundColor = Colors[colorScheme ?? 'light'].background;
+export function TafseerPopup({
+  show,
+  setShow,
+  aya,
+  surah,
+  wordText,
+  wordPosition,
+  charType,
+}: Props) {
+  const { tintColor, backgroundColor } = useColors();
   const bottomSheetRef = useRef<BottomSheet>(null);
   const [opacity, setOpacity] = useState(1);
   const animatedPosition = useSharedValue(0);
@@ -110,6 +122,9 @@ export function TafseerPopup({ show, setShow, aya, surah }: Props) {
           <Tafseer
             aya={aya}
             surah={surah}
+            wordText={wordText}
+            wordPosition={wordPosition}
+            charType={charType}
             opacity={opacity}
             onRequestClose={handleRequestClose}
           />

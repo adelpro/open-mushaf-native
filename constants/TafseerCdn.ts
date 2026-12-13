@@ -1,10 +1,10 @@
 /**
  * CDN configuration + single source of truth for every tafseer the app
- * supports.
+ * supports (both word-level and ayah-level).
  *
  * Pre-compressed `.json.gz` files live in `cdn/tafaseer/` (under jsDelivr's
  * 20 MB per-file cap) and are decompressed on-device via `fflate` on both
- * Native and Web. Falls back to `v4.0.0` raw JSON on GitHub Raw if needed.
+ * Native and Web. Falls back to raw JSON on GitHub Raw if needed.
  * Override at runtime by setting `EXPO_PUBLIC_TAFSEER_CDN` in `.env`.
  */
 
@@ -16,23 +16,38 @@ const DEFAULT_GZ_CDN_BASE =
 export const TAFSEER_FALLBACK_CDN_BASE =
   'https://raw.githubusercontent.com/adelpro/open-mushaf-native/v4.0.0/assets/tafaseer';
 
+export const QURAN_WORDS_FALLBACK_URL =
+  'https://raw.githubusercontent.com/adelpro/mubin/develop/data/tafseers/quran-words.json';
+
 const CUSTOM_CDN_BASE =
   typeof process !== 'undefined' ? process.env?.EXPO_PUBLIC_TAFSEER_CDN : '';
 
 export const TAFSEER_CDN_BASE: string = CUSTOM_CDN_BASE || DEFAULT_GZ_CDN_BASE;
 
-/** Canonical tafseer list in display order. */
+export type TafseerScope = 'word' | 'ayah' | 'both';
+
+/** Canonical tafseer list in display order with word/ayah scope metadata. */
 export const TAFSEERS = [
-  { id: 'baghawy', arabic: 'البغوي' },
-  { id: 'earab', arabic: 'إعراب القرآن' },
-  { id: 'katheer', arabic: 'تفسير ابن كثير' },
-  { id: 'maany', arabic: 'معاني القرآن' },
-  { id: 'muyassar', arabic: 'الميسر' },
-  { id: 'nozool-wahidy', arabic: 'أسباب النزول' },
-  { id: 'qortoby', arabic: 'القرطبي' },
-  { id: 'saady', arabic: 'السعدي' },
-  { id: 'tabary', arabic: 'الطبري' },
-  { id: 'tanweer', arabic: 'تفسير التنوير' },
+  {
+    id: 'quran-words',
+    arabic: 'كلمات القرآن',
+    scope: 'both' as TafseerScope,
+    source: 'موقع كلمات القرآن (quran-words.com)',
+  },
+  { id: 'earab', arabic: 'إعراب القرآن', scope: 'both' as TafseerScope },
+  { id: 'maany', arabic: 'معاني القرآن', scope: 'both' as TafseerScope },
+  { id: 'muyassar', arabic: 'الميسر', scope: 'ayah' as TafseerScope },
+  { id: 'saady', arabic: 'السعدي', scope: 'ayah' as TafseerScope },
+  { id: 'katheer', arabic: 'تفسير ابن كثير', scope: 'ayah' as TafseerScope },
+  { id: 'baghawy', arabic: 'البغوي', scope: 'ayah' as TafseerScope },
+  { id: 'qortoby', arabic: 'القرطبي', scope: 'ayah' as TafseerScope },
+  { id: 'tabary', arabic: 'الطبري', scope: 'ayah' as TafseerScope },
+  { id: 'tanweer', arabic: 'تفسير التنوير', scope: 'ayah' as TafseerScope },
+  {
+    id: 'nozool-wahidy',
+    arabic: 'أسباب النزول',
+    scope: 'ayah' as TafseerScope,
+  },
 ] as const;
 
 export type TafseerKey = (typeof TAFSEERS)[number]['id'];
@@ -45,10 +60,36 @@ export const TAFSEER_ARABIC_LABEL: Record<TafseerKey, string> =
     string
   >;
 
+/** Word/ayah scope lookup per tafseer book. */
+export const TAFSEER_SCOPE: Record<TafseerKey, TafseerScope> =
+  Object.fromEntries(TAFSEERS.map((t) => [t.id, t.scope])) as Record<
+    TafseerKey,
+    TafseerScope
+  >;
+
+/** Optional scholarly source attribution for external datasets. */
+export const TAFSEER_SOURCE: Partial<Record<TafseerKey, string>> =
+  Object.fromEntries(
+    TAFSEERS.filter((t) => 'source' in t && t.source).map((t) => [
+      t.id,
+      (t as { id: TafseerKey; source: string }).source,
+    ]),
+  );
+
 /** Canonical display order (matches `TAFSEERS` insertion order). */
 export const TAFSEERS_LIST: readonly TafseerKey[] = TAFSEERS.map(
   (t) => t.id,
 ) as readonly TafseerKey[];
+
+/** Books supporting word-level inspection. */
+export const WORD_TAFSEERS_LIST: readonly TafseerKey[] = TAFSEERS.filter(
+  (t) => t.scope === 'word' || t.scope === 'both',
+).map((t) => t.id) as readonly TafseerKey[];
+
+/** Books supporting ayah-level tafseer. */
+export const AYAH_TAFSEERS_LIST: readonly TafseerKey[] = TAFSEERS.filter(
+  (t) => t.scope === 'ayah' || t.scope === 'both',
+).map((t) => t.id) as readonly TafseerKey[];
 
 /** Build the primary URL for a tafseer file (`.json.gz` on jsDelivr by default). */
 export function quranTafseerUrl(key: TafseerKey): string {
@@ -67,7 +108,10 @@ export function quranTafseerUrl(key: TafseerKey): string {
 /** Build ordered candidate URLs (primary compressed `.json.gz` + raw `.json` fallback). */
 export function quranTafseerUrls(key: TafseerKey): string[] {
   const primary = quranTafseerUrl(key);
-  const fallback = `${TAFSEER_FALLBACK_CDN_BASE}/${key}.json`;
+  const fallback =
+    key === 'quran-words'
+      ? QURAN_WORDS_FALLBACK_URL
+      : `${TAFSEER_FALLBACK_CDN_BASE}/${key}.json`;
   return [...new Set([primary, fallback])];
 }
 
@@ -125,5 +169,8 @@ export async function fetchTafseerText(
   return text;
 }
 
-/** Default tafseer to show when nothing is selected. */
+/** Default ayah tafseer to show when nothing is selected. */
 export const DEFAULT_TAFSEER: TafseerKey = 'muyassar';
+
+/** Default word-level tafseer to show when word mode is selected. */
+export const DEFAULT_WORD_TAFSEER: TafseerKey = 'quran-words';

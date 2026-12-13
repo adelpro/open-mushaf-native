@@ -1,41 +1,51 @@
 /**
- * Mushaf reader TopMenu overlay — Surah/Juz context plus compact actions
- * (daily progress, navigation, search, fullscreen).
+ * Mushaf reader TopMenu overlay — single-row hairline bar with Surah/Juz/Page
+ * navigation and icon-only actions (Audio, Search, More).
  *
  * Shown when `topMenuState` is true (soft tap on the Mushaf page).
- * Used from `app/(tabs)/index.tsx` above `MushafPage`.
- * Re-exported via `components/index.ts` as `TopMenu`.
  */
-import React from 'react';
+import React, { useState } from 'react';
 
 import { useAtomValue } from 'jotai/react';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 
 import { topMenuState } from '@/jotai/atoms';
 
+import { TopMenuMoreSheet } from './MoreSheet';
 import { styles } from './styles';
+import { useTopMenuTheme } from './theme';
 import { TopMenuBar } from './TopMenuBar';
+import { useMushafContext } from './useMushafContext';
 
-/**
- * Overlay control panel typically accessible via a soft tap on the Mushaf view.
- * Exposes Surah/Juz context and core actions (progress, navigation, search, fullscreen).
- *
- * @returns The TopMenu bar when `topMenuState` is true; otherwise `null`.
- */
 export function TopMenu() {
   const visible = useAtomValue(topMenuState);
-  if (!visible) {
-    return null;
-  }
+  const [moreOpen, setMoreOpen] = useState(false);
+  const theme = useTopMenuTheme();
+  const context = useMushafContext();
 
   return (
-    <Animated.View
-      entering={SlideInUp.duration(320)}
-      exiting={SlideOutUp.duration(220)}
-      style={styles.container}
-      pointerEvents="box-none"
-    >
-      <TopMenuBar />
-    </Animated.View>
+    <>
+      {visible && (
+        <Animated.View
+          entering={SlideInUp.duration(260)}
+          exiting={SlideOutUp.duration(200)}
+          style={styles.container}
+          pointerEvents="box-none"
+        >
+          <TopMenuBar
+            context={context}
+            theme={theme}
+            onOpenMore={() => setMoreOpen(true)}
+          />
+        </Animated.View>
+      )}
+
+      <TopMenuMoreSheet
+        open={moreOpen}
+        isTemporary={context.isTemporary}
+        theme={theme}
+        onDismiss={() => setMoreOpen(false)}
+      />
+    </>
   );
 }

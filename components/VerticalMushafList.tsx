@@ -15,12 +15,18 @@ import {
 import { FlashList, FlashListRef, ViewToken } from '@shopify/flash-list';
 import { useAtomValue } from 'jotai/react';
 import { type MushafLayout, type WordClickedData } from 'open-quran-view/core';
-import { OpenQuranViewRN } from 'open-quran-view/view/rn';
+import { getAyahWordPosition, OpenQuranViewRN } from 'open-quran-view/view/rn';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { READING_THEMES } from '@/constants/readingThemes';
 import { useColors } from '@/hooks';
-import { mushafContrast, mushafRiwaya, readingTheme } from '@/jotai/atoms';
+import {
+  audioActiveAyah,
+  audioPlayerVisible,
+  mushafContrast,
+  mushafRiwaya,
+  readingTheme,
+} from '@/jotai/atoms';
 import {
   getPageSizingProps,
   prefetchAdjacentPages,
@@ -52,7 +58,14 @@ export function VerticalMushafList({
   const onVisiblePageChangeRef = useRef<(page: number) => void>(noop);
   const [listHeight, setListHeight] = useState(0);
   const [showTafseer, setShowTafseer] = useState(false);
-  const [selectedAya, setSelectedAya] = useState({ surah: 1, aya: 1 });
+  const [selectedAya, setSelectedAya] = useState<{
+    surah: number;
+    aya: number;
+    wordText?: string;
+    wordPosition?: number | null;
+    charType?: string;
+  }>({ surah: 1, aya: 1 });
+  const tapSeqRef = useRef(0);
 
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const mushafContrastValue = useAtomValue(mushafContrast);
@@ -60,15 +73,33 @@ export function VerticalMushafList({
   const themeConfig =
     READING_THEMES[readingThemeValue] || READING_THEMES.default;
   const colorScheme = useColorScheme();
-  const { ivoryColor } = useColors();
+  const { appTheme, ivoryColor } = useColors();
+  const activeAudioAyah = useAtomValue(audioActiveAyah);
+  const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const highlightedVerse = useMemo(
+    () =>
+      isAudioVisible && activeAudioAyah
+        ? { surah: activeAudioAyah.surah, verse: activeAudioAyah.aya }
+        : null,
+    [activeAudioAyah, isAudioVisible],
+  );
+  const verseHighlightColor =
+    appTheme === 'minimal'
+      ? colorScheme === 'dark'
+        ? 'rgba(148, 163, 184, 0.28)'
+        : 'rgba(37, 49, 61, 0.14)'
+      : colorScheme === 'dark'
+        ? 'rgba(98, 164, 155, 0.28)'
+        : 'rgba(30, 82, 67, 0.16)';
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const effectiveTotalPages = totalPages || 604;
 
   const readerTheme = colorScheme === 'dark' ? 'dark' : 'light';
+  const darkRgb = appTheme === 'minimal' ? '26, 26, 46' : '26, 26, 26';
   const pageBackground =
     colorScheme === 'dark'
-      ? `rgba(26, 26, 26, ${1 - mushafContrastValue})`
+      ? `rgba(${darkRgb}, ${1 - mushafContrastValue})`
       : themeConfig.backgroundColor || backgroundColor || ivoryColor;
 
   useEffect(() => {
@@ -118,11 +149,36 @@ export function VerticalMushafList({
     }
   };
 
-  const handleWordPress = useCallback((data: WordClickedData) => {
-    if (!data.surahNumber || !data.ayahNumber) return;
-    setSelectedAya({ surah: data.surahNumber, aya: data.ayahNumber });
-    setShowTafseer(true);
-  }, []);
+  const handleWordPress = useCallback(
+    (data: WordClickedData) => {
+      if (!data.surahNumber || !data.ayahNumber) return;
+      const tapId = ++tapSeqRef.current;
+      setSelectedAya({
+        surah: data.surahNumber,
+        aya: data.ayahNumber,
+        wordText: data.text,
+        wordPosition: data.position,
+        charType: data.charType,
+      });
+      setShowTafseer(true);
+
+      if (data.charType === 'word') {
+        void getAyahWordPosition(
+          data.surahNumber,
+          data.ayahNumber,
+          data.id,
+          layout,
+        ).then((resolvedPosition) => {
+          if (tapSeqRef.current !== tapId || resolvedPosition == null) return;
+          setSelectedAya((prev) => ({
+            ...prev,
+            wordPosition: resolvedPosition,
+          }));
+        });
+      }
+    },
+    [layout],
+  );
 
   return (
     <>
@@ -142,13 +198,15 @@ export function VerticalMushafList({
                   layout={layout}
                   readerTheme={readerTheme}
                   pageBackground={pageBackground}
+                  highlightedVerse={highlightedVerse}
+                  verseHighlightColor={verseHighlightColor}
                   onWordPress={handleWordPress}
                 />
               )}
               keyExtractor={(item) => item.toString()}
               initialScrollIndex={currentPage - 1}
               drawDistance={listHeight * 4}
-              extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}`}
+              extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${verseHighlightColor}`}
               onViewableItemsChanged={onViewableItemsChanged}
               viewabilityConfig={viewabilityConfig}
               showsVerticalScrollIndicator={false}
@@ -161,6 +219,9 @@ export function VerticalMushafList({
         setShow={setShowTafseer}
         aya={selectedAya.aya}
         surah={selectedAya.surah}
+        wordText={selectedAya.wordText}
+        wordPosition={selectedAya.wordPosition}
+        charType={selectedAya.charType}
       />
     </>
   );
@@ -172,6 +233,8 @@ function VerticalPageItem({
   layout,
   readerTheme,
   pageBackground,
+  highlightedVerse,
+  verseHighlightColor,
   onWordPress,
 }: {
   page: number;
@@ -179,6 +242,8 @@ function VerticalPageItem({
   layout: MushafLayout;
   readerTheme: 'light' | 'dark';
   pageBackground: string;
+  highlightedVerse: { surah: number; verse: number } | null;
+  verseHighlightColor: string;
   onWordPress: (data: WordClickedData) => void;
 }) {
   return (
@@ -189,6 +254,8 @@ function VerticalPageItem({
         theme={readerTheme}
         backgroundColor={pageBackground}
         fit="height"
+        highlightedVerse={highlightedVerse}
+        verseHighlightColor={verseHighlightColor}
         {...getPageSizingProps(page)}
         onWordPress={onWordPress}
       />

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet, useColorScheme } from 'react-native';
+import { Platform, StyleSheet } from 'react-native';
 
 import { Tabs } from 'expo-router';
 import { useAtomValue } from 'jotai/react';
@@ -10,23 +10,25 @@ import {
 } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Colors } from '@/constants/Colors';
+import { useColors } from '@/hooks';
 import { bottomMenuState } from '@/jotai/atoms';
 
 export default function TabLayout() {
-  const colorScheme = useColorScheme();
+  const { tintColor, backgroundColor, tabIconDefaultColor, hairlineColor } =
+    useColors();
   const menuStateValue = useAtomValue<boolean>(bottomMenuState);
   const insets = useSafeAreaInsets();
   return (
     <Tabs
       screenOptions={() => ({
-        tabBarActiveTintColor: Colors[colorScheme ?? 'light'].tint,
+        tabBarActiveTintColor: tintColor,
+        tabBarInactiveTintColor: tabIconDefaultColor,
         tabBarLabelPosition: 'below-icon',
         tabBarStyle: {
           display: menuStateValue ? 'flex' : 'none',
-          backgroundColor: Colors[colorScheme ?? 'light'].background,
+          backgroundColor,
           borderTopWidth: StyleSheet.hairlineWidth,
-          borderTopColor: colorScheme === 'dark' ? '#2A2A2A' : '#E6E1D6',
+          borderTopColor: hairlineColor,
           height: (Platform.OS === 'ios' ? 54 : 62) + insets.bottom,
           paddingTop: 6,
           paddingBottom: Math.max(insets.bottom, 6),

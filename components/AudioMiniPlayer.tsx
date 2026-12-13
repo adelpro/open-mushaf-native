@@ -10,6 +10,8 @@ import {
 import { useAtom, useAtomValue } from 'jotai/react';
 import {
   CheckIcon,
+  DotsThreeIcon,
+  GaugeIcon,
   PauseIcon,
   PlayIcon,
   RepeatIcon,
@@ -39,7 +41,8 @@ const REPEAT_LABEL: Record<'off' | 'ayah' | 'page', string> = {
 };
 
 /**
- * Minimalist collapsed audio player docked above the bottom bar during Mushaf reading.
+ * Minimalist docked audio player positioned in normal flex flow below the Mushaf
+ * so the reading page resizes cleanly above it without overlap.
  */
 export function AudioMiniPlayer() {
   const [visible, setVisible] = useAtom(audioPlayerVisible);
@@ -47,8 +50,15 @@ export function AudioMiniPlayer() {
   const isBottomBarVisible = useAtomValue(bottomMenuState);
   const insets = useSafeAreaInsets();
   const { ayaData } = useQuranMetadata();
-  const { primaryColor, cardColor, textColor, iconColor } = useColors();
-  const [pickerOpen, setPickerOpen] = useState(false);
+  const {
+    primaryColor,
+    cardColor,
+    textColor,
+    iconColor,
+    hairlineColor,
+    dangerColor,
+  } = useColors();
+  const [moreOpen, setMoreOpen] = useState(false);
 
   const pageMeta = useMemo(() => {
     const pageAyas = ayaData[currentPage - 1];
@@ -96,12 +106,17 @@ export function AudioMiniPlayer() {
           styles.container,
           {
             backgroundColor: cardColor,
-            borderColor: textColor + '22',
+            borderTopColor: hairlineColor,
             paddingBottom: isBottomBarVisible ? 0 : insets.bottom,
           },
         ]}
       >
-        <View style={styles.progressTrack}>
+        <View
+          style={[
+            styles.progressTrack,
+            { backgroundColor: hairlineColor + '99' },
+          ]}
+        >
           <View
             style={[
               styles.progressFill,
@@ -114,60 +129,35 @@ export function AudioMiniPlayer() {
         </View>
 
         <View style={styles.row}>
-          <View style={styles.controls}>
-            <Pressable
-              onPress={() => {
-                stop();
-                setVisible(false);
-              }}
-              style={styles.iconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="إغلاق مشغل التلاوة"
-            >
-              <XIcon size={18} color={iconColor} />
-            </Pressable>
-
-            <Pressable
-              onPress={prevAyah}
-              style={styles.iconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="الآية السابقة"
-            >
-              <SkipBackIcon size={18} weight="fill" color={iconColor} />
-            </Pressable>
-
-            <Pressable
-              onPress={togglePlayPause}
-              style={[styles.playBtn, { backgroundColor: primaryColor }]}
-              accessibilityRole="button"
-              accessibilityLabel={
-                status.playing ? 'إيقاف مؤقت' : 'تشغيل التلاوة'
-              }
-            >
-              {loading || status.isBuffering ? (
-                <ActivityIndicator size="small" color="#ffffff" />
-              ) : status.playing ? (
-                <PauseIcon size={18} weight="fill" color="#ffffff" />
-              ) : (
-                <PlayIcon size={18} weight="fill" color="#ffffff" />
-              )}
-            </Pressable>
-
-            <Pressable
-              onPress={nextAyah}
-              style={styles.iconBtn}
-              accessibilityRole="button"
-              accessibilityLabel="الآية التالية"
-            >
-              <SkipForwardIcon size={18} weight="fill" color={iconColor} />
-            </Pressable>
-          </View>
+          <Pressable
+            onPress={togglePlayPause}
+            style={({ pressed }) => [
+              styles.playBtn,
+              {
+                backgroundColor: primaryColor,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel={status.playing ? 'إيقاف مؤقت' : 'تشغيل التلاوة'}
+          >
+            {loading || status.isBuffering ? (
+              <ActivityIndicator size="small" color="#ffffff" />
+            ) : status.playing ? (
+              <PauseIcon size={18} weight="fill" color="#ffffff" />
+            ) : (
+              <PlayIcon size={18} weight="fill" color="#ffffff" />
+            )}
+          </Pressable>
 
           <Pressable
-            onPress={() => setPickerOpen(true)}
-            style={styles.meta}
+            onPress={() => setMoreOpen(true)}
+            style={({ pressed }) => [
+              styles.meta,
+              { opacity: pressed ? 0.7 : 1 },
+            ]}
             accessibilityRole="button"
-            accessibilityLabel="اختيار القارئ"
+            accessibilityLabel="خيارات التلاوة والقارئ"
           >
             <ThemedText
               numberOfLines={1}
@@ -176,56 +166,176 @@ export function AudioMiniPlayer() {
             >
               {error ? error : titleText}
             </ThemedText>
-            <ThemedText numberOfLines={1} style={styles.subtitle}>
-              {selectedRecitation.reciterName} ▾
+            <ThemedText
+              numberOfLines={1}
+              style={[styles.subtitle, { color: iconColor }]}
+            >
+              {selectedRecitation.reciterName}
             </ThemedText>
           </Pressable>
 
-          <View style={styles.badges}>
+          <Pressable
+            onPress={() => setMoreOpen(true)}
+            style={({ pressed }) => [
+              styles.moreBtn,
+              { opacity: pressed ? 0.65 : 1 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="المزيد من خيارات التلاوة"
+          >
+            <DotsThreeIcon size={22} weight="bold" color={textColor} />
+          </Pressable>
+        </View>
+      </ThemedView>
+
+      <NativeBottomSheet
+        isPresented={moreOpen}
+        onDismiss={() => setMoreOpen(false)}
+        containerColor={cardColor}
+        snapPoints={['half', 'full']}
+      >
+        <View style={styles.sheetContainer}>
+          <View
+            style={[styles.sheetHeader, { borderBottomColor: hairlineColor }]}
+          >
+            <View style={styles.sheetTitleGroup}>
+              <ThemedText type="defaultSemiBold" style={styles.sheetTitle}>
+                {titleText}
+              </ThemedText>
+              <ThemedText style={[styles.sheetSubtitle, { color: iconColor }]}>
+                {selectedRecitation.reciterName} ·{' '}
+                {selectedRecitation.riwayahName}
+              </ThemedText>
+            </View>
+
+            <Pressable
+              onPress={() => {
+                stop();
+                setMoreOpen(false);
+                setVisible(false);
+              }}
+              style={({ pressed }) => [
+                styles.closeBtn,
+                { opacity: pressed ? 0.65 : 1 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="إغلاق مشغل التلاوة"
+            >
+              <XIcon size={18} color={dangerColor} />
+            </Pressable>
+          </View>
+
+          <View style={styles.transportRow}>
+            <Pressable
+              onPress={prevAyah}
+              style={({ pressed }) => [
+                styles.transportBtn,
+                {
+                  borderColor: hairlineColor,
+                  opacity: pressed ? 0.65 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="الآية السابقة"
+            >
+              <SkipBackIcon size={18} weight="fill" color={textColor} />
+              <ThemedText style={styles.transportLabel}>السابقة</ThemedText>
+            </Pressable>
+
+            <Pressable
+              onPress={togglePlayPause}
+              style={({ pressed }) => [
+                styles.transportPlayBtn,
+                {
+                  backgroundColor: primaryColor,
+                  opacity: pressed ? 0.85 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel={
+                status.playing ? 'إيقاف مؤقت' : 'تشغيل التلاوة'
+              }
+            >
+              {loading || status.isBuffering ? (
+                <ActivityIndicator size="small" color="#ffffff" />
+              ) : status.playing ? (
+                <PauseIcon size={20} weight="fill" color="#ffffff" />
+              ) : (
+                <PlayIcon size={20} weight="fill" color="#ffffff" />
+              )}
+            </Pressable>
+
+            <Pressable
+              onPress={nextAyah}
+              style={({ pressed }) => [
+                styles.transportBtn,
+                {
+                  borderColor: hairlineColor,
+                  opacity: pressed ? 0.65 : 1,
+                },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="الآية التالية"
+            >
+              <SkipForwardIcon size={18} weight="fill" color={textColor} />
+              <ThemedText style={styles.transportLabel}>التالية</ThemedText>
+            </Pressable>
+          </View>
+
+          <View style={styles.optionsRow}>
             <Pressable
               onPress={cyclePlaybackRate}
-              style={[styles.chip, { borderColor: primaryColor + '55' }]}
+              style={({ pressed }) => [
+                styles.optionBtn,
+                {
+                  borderColor: hairlineColor,
+                  opacity: pressed ? 0.7 : 1,
+                },
+              ]}
               accessibilityRole="button"
               accessibilityLabel={`سرعة التلاوة ${playbackRate}x`}
             >
-              <ThemedText style={[styles.chipText, { color: primaryColor }]}>
-                {playbackRate}x
+              <GaugeIcon size={16} color={primaryColor} />
+              <ThemedText style={[styles.optionText, { color: textColor }]}>
+                السرعة {playbackRate}x
               </ThemedText>
             </Pressable>
 
             <Pressable
               onPress={cycleRepeatMode}
-              style={[
-                styles.chip,
+              style={({ pressed }) => [
+                styles.optionBtn,
                 {
                   borderColor:
-                    repeatMode === 'off' ? textColor + '33' : primaryColor,
+                    repeatMode === 'off' ? hairlineColor : primaryColor,
                   backgroundColor:
-                    repeatMode === 'off' ? 'transparent' : primaryColor + '18',
+                    repeatMode === 'off' ? 'transparent' : primaryColor + '12',
+                  opacity: pressed ? 0.7 : 1,
                 },
               ]}
               accessibilityRole="button"
               accessibilityLabel={REPEAT_LABEL[repeatMode]}
             >
               <RepeatIcon
-                size={13}
+                size={16}
                 weight={repeatMode === 'off' ? 'regular' : 'bold'}
                 color={repeatMode === 'off' ? iconColor : primaryColor}
               />
+              <ThemedText
+                style={[
+                  styles.optionText,
+                  { color: repeatMode === 'off' ? textColor : primaryColor },
+                ]}
+              >
+                {REPEAT_LABEL[repeatMode]}
+              </ThemedText>
             </Pressable>
           </View>
-        </View>
-      </ThemedView>
 
-      <NativeBottomSheet
-        isPresented={pickerOpen}
-        onDismiss={() => setPickerOpen(false)}
-        containerColor={cardColor}
-        snapPoints={['half', 'full']}
-      >
-        <View style={styles.sheetContainer}>
-          <ThemedText type="defaultSemiBold" style={styles.sheetTitle}>
-            اختر القارئ (إتقان)
+          <ThemedText
+            style={[styles.reciterSectionTitle, { color: iconColor }]}
+          >
+            القارئ (إتقان)
           </ThemedText>
           <FlatList
             data={recitations}
@@ -237,11 +347,12 @@ export function AudioMiniPlayer() {
                 <Pressable
                   onPress={() => {
                     selectRecitation(item.id);
-                    setPickerOpen(false);
+                    setMoreOpen(false);
                   }}
                   style={[
                     styles.reciterRow,
-                    selected && { backgroundColor: primaryColor + '16' },
+                    { borderBottomColor: hairlineColor },
+                    selected && { backgroundColor: primaryColor + '12' },
                   ]}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
@@ -250,7 +361,9 @@ export function AudioMiniPlayer() {
                     <ThemedText type="defaultSemiBold">
                       {item.reciterName}
                     </ThemedText>
-                    <ThemedText style={styles.reciterMeta}>
+                    <ThemedText
+                      style={[styles.reciterMeta, { color: iconColor }]}
+                    >
                       {item.riwayahName}
                     </ThemedText>
                   </View>
@@ -269,19 +382,12 @@ export function AudioMiniPlayer() {
 
 const styles = StyleSheet.create({
   container: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
+    width: '100%',
     borderTopWidth: StyleSheet.hairlineWidth,
-    overflow: 'hidden',
-    elevation: 8,
-    zIndex: 40,
   },
   progressTrack: {
-    height: 3,
+    height: 2.5,
     width: '100%',
-    backgroundColor: 'rgba(128,128,128,0.2)',
   },
   progressFill: {
     height: '100%',
@@ -289,67 +395,127 @@ const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-    gap: 8,
-  },
-  controls: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  iconBtn: {
-    padding: 6,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    gap: 12,
   },
   playBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
   meta: {
     flex: 1,
-    alignItems: 'flex-end',
+    alignItems: 'flex-start',
+    gap: 1,
   },
   title: {
     fontSize: 13,
     fontFamily: 'Tajawal_700Bold',
+    includeFontPadding: false,
   },
   subtitle: {
     fontSize: 11,
-    opacity: 0.7,
     fontFamily: 'Tajawal_400Regular',
+    includeFontPadding: false,
   },
-  badges: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  chip: {
-    borderWidth: 1,
+  moreBtn: {
+    width: 38,
+    height: 38,
     borderRadius: 10,
-    paddingHorizontal: 7,
-    paddingVertical: 4,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  chipText: {
-    fontSize: 11,
-    fontFamily: 'Tajawal_700Bold',
-  },
   sheetContainer: {
-    paddingVertical: 6,
-    maxHeight: 380,
+    paddingVertical: 4,
+    gap: 12,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingBottom: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 12,
+  },
+  sheetTitleGroup: {
+    flex: 1,
+    gap: 2,
   },
   sheetTitle: {
-    fontSize: 17,
-    textAlign: 'center',
-    marginBottom: 10,
+    fontSize: 16,
     fontFamily: 'Tajawal_700Bold',
+    textAlign: 'left',
+  },
+  sheetSubtitle: {
+    fontSize: 12,
+    fontFamily: 'Tajawal_400Regular',
+    textAlign: 'left',
+  },
+  closeBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  transportRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  transportBtn: {
+    flex: 1,
+    height: 44,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  transportLabel: {
+    fontSize: 13,
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
+  },
+  transportPlayBtn: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  optionsRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  optionBtn: {
+    flex: 1,
+    height: 42,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  optionText: {
+    fontSize: 13,
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
+  },
+  reciterSectionTitle: {
+    fontSize: 12,
+    fontFamily: 'Tajawal_700Bold',
+    textAlign: 'left',
+    marginTop: 2,
   },
   reciterList: {
-    maxHeight: 320,
+    maxHeight: 240,
   },
   reciterRow: {
     flexDirection: 'row',
@@ -358,9 +524,9 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 10,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   reciterMeta: {
     fontSize: 12,
-    opacity: 0.65,
   },
 });

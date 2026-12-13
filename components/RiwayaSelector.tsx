@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CheckCircleIcon } from 'phosphor-react-native';
+import { CheckCircleIcon, CheckIcon } from 'phosphor-react-native';
 
 import {
   getMushafEdition,
@@ -16,22 +16,18 @@ import { ThemedText } from './ThemedText';
 interface Props {
   value: SelectedMushafRiwaya | undefined;
   onChange: (id: MushafEditionId) => void;
-  showUpcomingNote?: boolean;
+  variant?: 'list' | 'grid';
 }
 
 /**
- * Editorial 2x2 selector for the 4 RN-bundled Mushaf editions in `open-quran-view`.
+ * Selector for the 4 RN-bundled Mushaf editions in `open-quran-view`.
  */
-export function RiwayaSelector({
-  value,
-  onChange,
-  showUpcomingNote = false,
-}: Props) {
-  const { primaryColor, textColor, iconColor } = useColors();
+export function RiwayaSelector({ value, onChange, variant = 'list' }: Props) {
+  const { primaryColor, textColor, iconColor, hairlineColor } = useColors();
   const activeEdition = getMushafEdition(value);
 
-  return (
-    <View style={styles.wrapper}>
+  if (variant === 'grid') {
+    return (
       <View style={styles.grid} accessibilityRole="radiogroup">
         {MUSHAF_EDITIONS.map((edition) => {
           const selected = activeEdition.id === edition.id;
@@ -45,7 +41,7 @@ export function RiwayaSelector({
               style={({ pressed }) => [
                 styles.card,
                 {
-                  borderColor: selected ? primaryColor : iconColor + '30',
+                  borderColor: selected ? primaryColor : hairlineColor,
                   backgroundColor: selected
                     ? primaryColor + '14'
                     : 'transparent',
@@ -81,21 +77,81 @@ export function RiwayaSelector({
           );
         })}
       </View>
+    );
+  }
 
-      {showUpcomingNote ? (
-        <ThemedText style={[styles.footnote, { color: iconColor }]}>
-          الروايات الإضافية (قالون، الدوري، السوسي، شعبة، البزي) ستُضاف تلقائيًا
-          فور تفعيل دعمها للجوّال في open-quran-view.
-        </ThemedText>
-      ) : null}
+  return (
+    <View style={styles.list} accessibilityRole="radiogroup">
+      {MUSHAF_EDITIONS.map((edition, index) => {
+        const selected = activeEdition.id === edition.id;
+        const isLast = index === MUSHAF_EDITIONS.length - 1;
+        return (
+          <Pressable
+            key={edition.id}
+            onPress={() => onChange(edition.id)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected }}
+            accessibilityLabel={`${edition.title} - ${edition.subtitle}`}
+            style={({ pressed }) => [
+              styles.listRow,
+              !isLast && {
+                borderBottomWidth: StyleSheet.hairlineWidth,
+                borderBottomColor: hairlineColor,
+              },
+              { opacity: pressed ? 0.72 : 1 },
+            ]}
+          >
+            <View style={styles.listMeta}>
+              <ThemedText
+                style={[
+                  styles.listTitle,
+                  { color: selected ? primaryColor : textColor },
+                ]}
+              >
+                {edition.title} · {edition.subtitle}
+              </ThemedText>
+              <ThemedText style={[styles.listSubtitle, { color: iconColor }]}>
+                {edition.fullLabel}
+              </ThemedText>
+            </View>
+            {selected ? (
+              <CheckIcon size={18} weight="bold" color={primaryColor} />
+            ) : null}
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  wrapper: {
+  list: {
     width: '100%',
-    gap: 10,
+  },
+  listRow: {
+    minHeight: 56,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    gap: 12,
+  },
+  listMeta: {
+    flex: 1,
+    gap: 2,
+  },
+  listTitle: {
+    fontSize: 15,
+    fontFamily: 'Tajawal_700Bold',
+    textAlign: 'left',
+    includeFontPadding: false,
+  },
+  listSubtitle: {
+    fontSize: 12,
+    fontFamily: 'Tajawal_400Regular',
+    textAlign: 'left',
+    includeFontPadding: false,
   },
   grid: {
     width: '100%',
@@ -129,11 +185,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: 'Tajawal_400Regular',
     includeFontPadding: false,
-  },
-  footnote: {
-    fontSize: 12,
-    lineHeight: 19,
-    fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
   },
 });

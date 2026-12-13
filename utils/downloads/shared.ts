@@ -22,6 +22,7 @@ export const RIWAYA_SIZE_ESTIMATE_BYTES: Record<Riwaya, number> =
 
 /** Pre-download size estimates per tafseer. */
 export const TAFSEER_SIZE_ESTIMATE_BYTES: Record<TafseerKey, number> = {
+  'quran-words': 13_700_000,
   baghawy: 8_100_000,
   earab: 5_400_000,
   katheer: 15_900_000,

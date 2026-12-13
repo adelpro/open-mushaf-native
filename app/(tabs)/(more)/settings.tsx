@@ -13,9 +13,11 @@ import { useAtom } from 'jotai/react';
 import {
   BellIcon,
   BookOpenIcon,
+  CaretLeftIcon,
   ColumnsIcon,
   CompassIcon,
   EyeIcon,
+  PaletteIcon,
   SlidersHorizontalIcon,
   SpeakerHighIcon,
   SunIcon,
@@ -33,10 +35,16 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
-import { NativeSwitch } from '@/components/ui';
-import { READING_THEME_KEYS, READING_THEME_LABELS } from '@/constants';
+import { NativeBottomSheet, NativeSwitch } from '@/components/ui';
+import {
+  APP_THEME_OPTIONS,
+  getMushafEdition,
+  READING_THEME_KEYS,
+  READING_THEME_LABELS,
+} from '@/constants';
 import { useColors } from '@/hooks';
 import {
+  appTheme,
   flipSound,
   hizbNotification,
   mushafContrast,
@@ -69,10 +77,18 @@ export default function SettingsScreen() {
   const [passengerMotionCuesEnabledValue, setPassengerMotionCuesEnabledValue] =
     useAtom(passengerMotionCuesEnabled);
   const [mushafRiwayaValue, setMushafRiwayaValue] = useAtom(mushafRiwaya);
+  const [appThemeValue, setAppThemeValue] = useAtom(appTheme);
   const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
   const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
+  const [riwayaSheetOpen, setRiwayaSheetOpen] = useState(false);
   const readingModeOptions = ['أفقي', 'عمودي'];
+  const activeEdition = getMushafEdition(mushafRiwayaValue);
+  const appThemeLabels = APP_THEME_OPTIONS.map((t) => t.label);
+  const activeAppThemeIndex = Math.max(
+    0,
+    APP_THEME_OPTIONS.findIndex((t) => t.id === appThemeValue),
+  );
 
   const handleReadingModeSelection = (index: number) => {
     setReadingModeValue(getReadingModeByIndex(index));
@@ -347,19 +363,56 @@ export default function SettingsScreen() {
             { backgroundColor: cardColor },
           ]}
         >
-          <BookOpenIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <PaletteIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText type="defaultSemiBold" style={styles.itemText}>
-            إختيار الرواية :
+            مظهر التطبيق:
           </ThemedText>
         </ThemedView>
-        <View style={styles.fullWidth}>
-          <RiwayaSelector
-            value={mushafRiwayaValue}
-            onChange={setMushafRiwayaValue}
-            showUpcomingNote
+        <Pressable style={styles.fullWidth} accessibilityRole="radiogroup">
+          <SegmentedControl
+            options={appThemeLabels}
+            initialSelectedIndex={activeAppThemeIndex}
+            activeColor={primaryColor}
+            textColor={primaryColor}
+            onSelectionChange={(index: number) => {
+              const selected = APP_THEME_OPTIONS[index];
+              if (selected) {
+                setAppThemeValue(selected.id);
+              }
+            }}
           />
-        </View>
+        </Pressable>
       </ThemedView>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.settingsSection,
+          { backgroundColor: cardColor, opacity: pressed ? 0.78 : 1 },
+        ]}
+        onPress={() => setRiwayaSheetOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`الرواية: ${activeEdition.fullLabel}`}
+        accessibilityHint="اضغط لاختيار رواية المصحف"
+      >
+        <ThemedView style={styles.iconTextContainer}>
+          <BookOpenIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedText
+            type="defaultSemiBold"
+            style={[styles.itemText, { backgroundColor: cardColor }]}
+          >
+            الرواية:
+          </ThemedText>
+        </ThemedView>
+        <View style={styles.riwayaValueWrap}>
+          <ThemedText
+            numberOfLines={1}
+            style={[styles.riwayaValueText, { color: iconColor }]}
+          >
+            {activeEdition.fullLabel}
+          </ThemedText>
+          <CaretLeftIcon size={18} color={iconColor} />
+        </View>
+      </Pressable>
       <Pressable
         style={[
           styles.settingsSection,
@@ -502,6 +555,26 @@ export default function SettingsScreen() {
           </ThemedView>
         </TouchableOpacity>
       </Modal>
+      <NativeBottomSheet
+        isPresented={riwayaSheetOpen}
+        onDismiss={() => setRiwayaSheetOpen(false)}
+        containerColor={cardColor}
+        snapPoints={['half']}
+      >
+        <View style={styles.riwayaSheetContent}>
+          <ThemedText type="defaultSemiBold" style={styles.riwayaSheetTitle}>
+            اختر الرواية
+          </ThemedText>
+          <RiwayaSelector
+            variant="list"
+            value={mushafRiwayaValue}
+            onChange={(id) => {
+              setMushafRiwayaValue(id);
+              setRiwayaSheetOpen(false);
+            }}
+          />
+        </View>
+      </NativeBottomSheet>
     </ScrollView>
   );
 }
@@ -618,5 +691,27 @@ const styles = StyleSheet.create({
   },
   iconStyle: {
     paddingVertical: 8,
+  },
+  riwayaValueWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+    maxWidth: '60%',
+  },
+  riwayaValueText: {
+    fontSize: 14,
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
+  },
+  riwayaSheetContent: {
+    paddingVertical: 4,
+    gap: 8,
+  },
+  riwayaSheetTitle: {
+    fontSize: 17,
+    fontFamily: 'Tajawal_700Bold',
+    textAlign: 'center',
+    marginBottom: 4,
   },
 });
