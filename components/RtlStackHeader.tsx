@@ -1,0 +1,164 @@
+import React from 'react';
+import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+
+import { useRouter } from 'expo-router';
+import { ArrowRightIcon } from 'phosphor-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { useColors } from '@/hooks';
+
+import { ThemedText } from './ThemedText';
+
+export interface RtlStackHeaderProps {
+  navigation: {
+    canGoBack: () => boolean;
+    goBack: () => void;
+  };
+  route: {
+    name: string;
+  };
+  options: {
+    title?: string;
+    headerTitle?: unknown;
+    headerBackVisible?: boolean;
+    headerRight?: (props: {
+      tintColor?: string;
+      canGoBack?: boolean;
+    }) => React.ReactNode;
+  };
+  back?: {
+    title?: string;
+    href?: string;
+  };
+}
+
+/**
+ * Custom RTL-locked stack header for all NativeStack screens.
+ *
+ * `open-quran-view/view/rn` forces `I18nManager.forceRTL(false)` at module load,
+ * which flips Android's native toolbar back into LTR (back arrow & title on the left).
+ * Rendering a JS header with explicit `direction: 'ltr'` + `flexDirection: 'row-reverse'`
+ * keeps the back arrow and title consistently on the physical right across Android,
+ * iOS, and Web.
+ */
+export function RtlStackHeader({
+  navigation,
+  route,
+  options,
+  back,
+}: RtlStackHeaderProps) {
+  const insets = useSafeAreaInsets();
+  const colorScheme = useColorScheme();
+  const router = useRouter();
+  const { cardColor, textColor } = useColors();
+
+  const title =
+    typeof options.headerTitle === 'string'
+      ? options.headerTitle
+      : (options.title ?? route.name);
+
+  const canGoBack = Boolean(back) || navigation.canGoBack();
+  const showBack =
+    options.headerBackVisible !== false &&
+    (canGoBack || route.name === 'downloads');
+
+  const handleBack = () => {
+    if (navigation.canGoBack()) {
+      navigation.goBack();
+    } else if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/');
+    }
+  };
+
+  const bgColor = colorScheme === 'dark' ? '#121212' : cardColor;
+  const borderColor =
+    colorScheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
+
+  return (
+    <View
+      style={[
+        styles.wrapper,
+        {
+          paddingTop: insets.top,
+          backgroundColor: bgColor,
+          borderBottomColor: borderColor,
+        },
+      ]}
+    >
+      <View style={styles.bar}>
+        {showBack ? (
+          <Pressable
+            onPress={handleBack}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.backButton,
+              { opacity: pressed ? 0.6 : 1 },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="رجوع"
+          >
+            <ArrowRightIcon size={22} color={textColor} />
+          </Pressable>
+        ) : (
+          <View style={styles.backSpacer} />
+        )}
+
+        <ThemedText
+          numberOfLines={1}
+          style={[styles.title, { color: textColor }]}
+        >
+          {title}
+        </ThemedText>
+
+        {options.headerRight ? (
+          <View style={styles.rightSlot}>
+            {options.headerRight({ tintColor: textColor, canGoBack })}
+          </View>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrapper: {
+    width: '100%',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  bar: {
+    height: 56,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    direction: 'ltr',
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+  },
+  backButton: {
+    minWidth: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: 22,
+  },
+  backSpacer: {
+    width: 12,
+  },
+  title: {
+    flex: 1,
+    paddingHorizontal: 8,
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 19,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    includeFontPadding: false,
+  },
+  rightSlot: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 4,
+  },
+});

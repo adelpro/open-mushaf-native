@@ -45,8 +45,10 @@ export function useQuranMetadata(): QuranMetadata {
         setIsLoading(true);
         setError(null);
 
-        // Use conditional imports instead of template literals
-        if (mushafRiwayaValue === 'hafs') {
+        // Load Hafs or Warsh family metadata based on selected edition
+        const isWarshFamily =
+          mushafRiwayaValue === 'warsh' || mushafRiwayaValue === 'warsh-madani';
+        if (!isWarshFamily) {
           // Load Hafs metadata
           const [
             thumnModule,

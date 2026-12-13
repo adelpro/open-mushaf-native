@@ -52,10 +52,10 @@ export default function HomeScreen() {
           <>
             <TopMenu />
             <MushafPage />
-            <AudioMiniPlayer />
           </>
         )}
       </Pressable>
+      {mushafRiwayaValue !== undefined && <AudioMiniPlayer />}
     </ThemedView>
   );
 }

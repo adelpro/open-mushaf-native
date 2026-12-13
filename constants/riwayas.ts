@@ -67,3 +67,58 @@ export const RIWAYA_PAGE_COUNTS: Record<Riwaya, number> = Object.fromEntries(
 export const RIWAYAT_LIST: readonly Riwaya[] = RIWAYAS.map(
   (r) => r.id,
 ) as readonly Riwaya[];
+
+/**
+ * Interactive Mushaf reading editions bundled for React Native + Web in `open-quran-view`.
+ *
+ * Note: Additional upstream editions in `open-quran-view` (`qalun`, `duri`, `susi`,
+ * `shubah`, `bazzi`) currently ship with `platforms.rn: false` and `bundled: false`
+ * and have no remote mobile loader in `open-quran-view@1.0.0-rc.1`.
+ */
+export const MUSHAF_EDITIONS = [
+  {
+    id: 'hafs',
+    layout: 'hafs-tanzil-unicode',
+    title: 'حفص',
+    subtitle: 'تجويد (تنزيل)',
+    fullLabel: 'حفص عن عاصم · تجويد',
+    metadataFamily: 'hafs',
+  },
+  {
+    id: 'hafs-madani',
+    layout: 'hafs-madani-unicode',
+    title: 'حفص',
+    subtitle: 'طبعة المدينة',
+    fullLabel: 'حفص عن عاصم · طبعة المدينة',
+    metadataFamily: 'hafs',
+  },
+  {
+    id: 'warsh',
+    layout: 'warsh-azraq-qud-unicode',
+    title: 'ورش',
+    subtitle: 'تجويد (الأزرق)',
+    fullLabel: 'ورش عن نافع · تجويد',
+    metadataFamily: 'warsh',
+  },
+  {
+    id: 'warsh-madani',
+    layout: 'warsh-azraq-madani-unicode',
+    title: 'ورش',
+    subtitle: 'طبعة المدينة',
+    fullLabel: 'ورش عن نافع · طبعة المدينة',
+    metadataFamily: 'warsh',
+  },
+] as const;
+
+export type MushafEditionId = (typeof MUSHAF_EDITIONS)[number]['id'];
+export type MushafEdition = (typeof MUSHAF_EDITIONS)[number];
+export type SelectedMushafRiwaya = Riwaya | MushafEditionId;
+
+export function getMushafEdition(
+  value: SelectedMushafRiwaya | undefined,
+): MushafEdition {
+  return (
+    MUSHAF_EDITIONS.find((edition) => edition.id === value) ??
+    MUSHAF_EDITIONS[0]
+  );
+}

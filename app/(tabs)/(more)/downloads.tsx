@@ -16,7 +16,6 @@ import {
 } from 'expo-router';
 import { useAtom } from 'jotai/react';
 import {
-  ArrowLeftIcon,
   CaretDownIcon,
   CaretUpIcon,
   DownloadSimpleIcon,
@@ -384,24 +383,6 @@ export default function DownloadsScreen() {
         options={{
           headerShown: true,
           title: 'التنزيلات',
-          headerBackVisible: false,
-          headerLeft: () => (
-            <Pressable
-              onPress={() => {
-                if (router.canGoBack()) {
-                  router.back();
-                } else {
-                  router.replace('/');
-                }
-              }}
-              hitSlop={8}
-              style={styles.headerBackButton}
-              accessibilityRole="button"
-              accessibilityLabel="رجوع"
-            >
-              <ArrowLeftIcon size={22} color={textColor} />
-            </Pressable>
-          ),
         }}
       />
       <ScrollView
@@ -868,12 +849,6 @@ const styles = StyleSheet.create({
   scroll: {
     padding: 16,
     paddingBottom: 80,
-  },
-  headerBackButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   firstLaunchBanner: {
     borderWidth: 1,

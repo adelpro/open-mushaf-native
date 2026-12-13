@@ -8,15 +8,13 @@ import {
 } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { useAtom, useSetAtom } from 'jotai/react';
+import { useAtom } from 'jotai/react';
 import {
   ArrowClockwiseIcon,
   CheckCircleIcon,
   CloudSlashIcon,
   DownloadSimpleIcon,
-  PlayIcon,
 } from 'phosphor-react-native';
-import HTMLView from 'react-native-htmlview';
 
 import {
   DEFAULT_TAFSEER,
@@ -30,9 +28,9 @@ import {
   useColors,
   useDownloadStatus,
   useQuranMetadata,
-  useTafseerContent,
+  useTafseerParagraphs,
 } from '@/hooks';
-import { audioPlayerVisible, audioTargetAyah, tafseerTab } from '@/jotai/atoms';
+import { tafseerTab } from '@/jotai/atoms';
 import { TafseerAya } from '@/types';
 import { persistTafseerBytes, readTafseerFromDisk } from '@/utils/downloads';
 
@@ -56,8 +54,6 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
   const { countBesmalAya } = specsData ?? {};
   const router = useRouter();
   const { tafseerIsDownloaded } = useDownloadStatus();
-  const setAudioPlayerVisible = useSetAtom(audioPlayerVisible);
-  const setAudioTargetAyah = useSetAtom(audioTargetAyah);
 
   const [surahName, setSurahName] = useState<string>('');
   const [selectedTabRaw, setSelectedTab] = useAtom(tafseerTab);
@@ -144,7 +140,7 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
     };
   }, [selectedTab, surah, aya, retryTick]);
 
-  const formattedTafseerHtml = useTafseerContent({
+  const tafseerParagraphs = useTafseerParagraphs({
     tafseerData,
     surah,
     aya,
@@ -156,37 +152,9 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
     <ThemedView
       style={[styles.container, opacity !== undefined ? { opacity } : {}]}
     >
-      <ThemedView
-        style={[styles.headerRow, { backgroundColor: 'transparent' }]}
-      >
-        <ThemedText style={[styles.title, { backgroundColor: 'transparent' }]}>
-          {surahName} - الآية {logicalAya}
-        </ThemedText>
-        <Pressable
-          onPress={() => {
-            setAudioTargetAyah({ surah, aya: logicalAya });
-            setAudioPlayerVisible(true);
-            onRequestClose?.();
-          }}
-          style={({ pressed }) => [
-            styles.listenButton,
-            {
-              borderColor: primaryColor + '55',
-              backgroundColor: primaryColor + '15',
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="استماع للآية"
-        >
-          <PlayIcon size={14} weight="fill" color={primaryColor} />
-          <ThemedText
-            style={[styles.listenButtonLabel, { color: primaryColor }]}
-          >
-            استماع
-          </ThemedText>
-        </Pressable>
-      </ThemedView>
+      <ThemedText style={[styles.title, { backgroundColor: 'transparent' }]}>
+        {surahName} - الآية {logicalAya}
+      </ThemedText>
 
       <ScrollView
         horizontal
@@ -314,34 +282,16 @@ export function Tafseer({ aya, surah, opacity = 1, onRequestClose }: Props) {
           </View>
         </ThemedView>
       ) : tafseerData ? (
-        <ThemedView style={{ flex: 1 }}>
-          <HTMLView
-            value={formattedTafseerHtml}
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 5,
-              backgroundColor: 'transparent',
-            }}
-            stylesheet={{
-              div: {
-                color: textColor,
-                fontFamily: 'Tajawal_400Regular',
-                fontSize: 16,
-                lineHeight: 24,
-                backgroundColor: 'transparent',
-              },
-              p: {
-                color: textColor,
-                fontFamily: 'Tajawal_400Regular',
-                fontSize: 16,
-                lineHeight: 24,
-                flexDirection: 'row',
-                backgroundColor: 'transparent',
-              },
-            }}
-            addLineBreaks={false}
-          />
-        </ThemedView>
+        <View style={styles.tafseerBody}>
+          {tafseerParagraphs.map((paragraph, idx) => (
+            <ThemedText
+              key={idx}
+              style={[styles.tafseerParagraph, { color: textColor }]}
+            >
+              {paragraph}
+            </ThemedText>
+          ))}
+        </View>
       ) : (
         <ThemedText style={{ textAlign: 'center', padding: 20 }}>
           لا يوجد تفسير لهذه الآية
@@ -363,29 +313,21 @@ const styles = StyleSheet.create({
     padding: 8,
     fontFamily: 'Amiri_400Regular',
     includeFontPadding: false,
+    textAlign: 'left',
   },
-  headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-    gap: 8,
+  tafseerBody: {
+    width: '100%',
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    gap: 10,
   },
-  listenButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    height: 34,
-    paddingHorizontal: 12,
-    borderRadius: 17,
-    borderWidth: 1,
-  },
-  listenButtonLabel: {
-    fontSize: 13,
-    fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
+  tafseerParagraph: {
+    width: '100%',
+    fontFamily: 'Tajawal_400Regular',
+    fontSize: 16,
+    lineHeight: 28,
+    textAlign: 'justify',
+    writingDirection: 'rtl',
   },
   tabsScroll: {
     flexGrow: 0,

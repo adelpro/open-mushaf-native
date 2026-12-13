@@ -16,11 +16,11 @@ import {
 } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { SegmentedControl } from '@/components/SegmentControl';
+import { RiwayaSelector } from '@/components/RiwayaSelector';
 import { ThemedButton } from '@/components/ThemedButton';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { READING_THEME_KEYS, riwayaOptions } from '@/constants';
+import { getMushafEdition, READING_THEME_KEYS } from '@/constants';
 import { READING_THEMES } from '@/constants/readingThemes';
 import { useColors } from '@/hooks';
 import {
@@ -30,7 +30,7 @@ import {
   mushafRiwaya,
   readingTheme,
 } from '@/jotai/atoms';
-import { getAppVersion, RiwayaByIndice, RiwayaByValue } from '@/utils';
+import { getAppVersion } from '@/utils';
 
 const TOTAL_STEPS = 3;
 
@@ -79,8 +79,7 @@ export function TutorialGuide() {
         ? '#1C1C1E'
         : READING_THEMES[readingThemeValue]?.backgroundColor || ivoryColor;
 
-  const riwayaLabel =
-    mushafRiwayaValue === 'warsh' ? 'ورش عن نافع' : 'حفص عن عاصم';
+  const riwayaLabel = getMushafEdition(mushafRiwayaValue).fullLabel;
   const themeLabel = THEME_LABELS[readingThemeValue] ?? 'عادي';
 
   const completeOnboarding = (goToDownloads: boolean) => {
@@ -279,14 +278,9 @@ export function TutorialGuide() {
               <ThemedText type="defaultSemiBold" style={styles.optionLabel}>
                 الرواية
               </ThemedText>
-              <SegmentedControl
-                options={riwayaOptions}
-                initialSelectedIndex={RiwayaByIndice(mushafRiwayaValue)}
-                activeColor={primaryColor}
-                textColor={primaryColor}
-                onSelectionChange={(idx) =>
-                  setMushafRiwayaValue(RiwayaByValue(idx))
-                }
+              <RiwayaSelector
+                value={mushafRiwayaValue}
+                onChange={setMushafRiwayaValue}
               />
             </View>
 

@@ -1,26 +1,22 @@
 import React from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { useAtom } from 'jotai/react';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { riwayaOptions } from '@/constants';
-import { useColors } from '@/hooks';
 import { mushafRiwaya } from '@/jotai/atoms';
-import { RiwayaByIndice, RiwayaByValue } from '@/utils';
 
-import { SegmentedControl } from './SegmentControl';
+import { RiwayaSelector } from './RiwayaSelector';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
 /**
- * A setting component integrating `SegmentedControl` to manipulate the active `mushafRiwaya` atom.
+ * A setting component integrating `RiwayaSelector` to manipulate the active `mushafRiwaya` atom.
  *
  * @returns An interactive UI block explicitly for mutating the global Riwaya state.
  */
 export function SelectRiwaya() {
   const [mushafRiwayaValue, setMushafRiwayaValue] = useAtom(mushafRiwaya);
-  const { primaryColor } = useColors();
 
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
@@ -32,18 +28,11 @@ export function SelectRiwaya() {
           >
             يرجى اختيار الرواية
           </ThemedText>
-          <Pressable style={[{ width: '100%' }]} accessibilityRole="radiogroup">
-            <SegmentedControl
-              options={riwayaOptions}
-              initialSelectedIndex={RiwayaByIndice(mushafRiwayaValue)}
-              activeColor={primaryColor}
-              textColor={primaryColor}
-              onSelectionChange={(index: number) => {
-                const selectedRiwaya = RiwayaByValue(index);
-                setMushafRiwayaValue(selectedRiwaya);
-              }}
-            />
-          </Pressable>
+          <RiwayaSelector
+            value={mushafRiwayaValue}
+            onChange={setMushafRiwayaValue}
+            showUpcomingNote
+          />
         </ThemedView>
       </ThemedView>
     </SafeAreaView>

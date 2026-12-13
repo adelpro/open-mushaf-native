@@ -1,7 +1,9 @@
 import { Stack } from 'expo-router';
 
+import { RtlStackHeader } from '@/components';
+
 export const unstable_settings = {
-  initialRouteName: 'index',
+  anchor: 'index',
 };
 
 export default function MoreLayout() {
@@ -9,6 +11,7 @@ export default function MoreLayout() {
     <Stack
       screenOptions={{
         headerShown: false,
+        header: (props) => <RtlStackHeader {...props} />,
         headerTitleStyle: {
           fontFamily: 'Tajawal_400Regular',
         },

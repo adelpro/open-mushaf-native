@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   TouchableOpacity,
+  View,
 } from 'react-native';
 
 import * as StoreReview from 'expo-store-review';
@@ -23,6 +24,8 @@ import {
 import { ScrollView } from 'react-native-gesture-handler';
 
 import {
+  AwesomeSlider,
+  RiwayaSelector,
   SegmentedControl,
   SegmentedControlWithDisabled,
   Seo,
@@ -30,12 +33,8 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
-import { NativeSlider, NativeSwitch } from '@/components/ui';
-import {
-  READING_THEME_KEYS,
-  READING_THEME_LABELS,
-  riwayaOptions,
-} from '@/constants';
+import { NativeSwitch } from '@/components/ui';
+import { READING_THEME_KEYS, READING_THEME_LABELS } from '@/constants';
 import { useColors } from '@/hooks';
 import {
   flipSound,
@@ -48,7 +47,7 @@ import {
   readingTheme,
   showTrackerNotification,
 } from '@/jotai/atoms';
-import { isWeb, RiwayaByIndice, RiwayaByValue } from '@/utils';
+import { isWeb } from '@/utils';
 import {
   getReadingModeByIndex,
   getReadingModeIndex,
@@ -192,14 +191,14 @@ export default function SettingsScreen() {
         <ThemedView
           style={[styles.sliderContainer, { backgroundColor: cardColor }]}
         >
-          <NativeSlider
+          <AwesomeSlider
             value={mushafContrastValue}
-            min={0.3}
-            max={1.0}
+            minimumValue={0.3}
+            maximumValue={1.0}
             step={0.05}
+            formatBubble={(v) => `${Math.round(v * 100)}%`}
             onValueChange={setMushafContrastValue}
-            seedColor={primaryColor}
-            accessibilityLabel="سطوع الوضع الليلي"
+            primaryColor={primaryColor}
           />
         </ThemedView>
       </ThemedView>
@@ -231,14 +230,14 @@ export default function SettingsScreen() {
         <ThemedView
           style={[styles.sliderContainer, { backgroundColor: cardColor }]}
         >
-          <NativeSlider
+          <AwesomeSlider
             value={panGestureSensitivityValue}
-            min={0.5}
-            max={2.0}
+            minimumValue={0.5}
+            maximumValue={2.0}
             step={0.1}
+            formatBubble={(v) => `${v.toFixed(1)}x`}
             onValueChange={setPanGestureSensitivityValue}
-            seedColor={primaryColor}
-            accessibilityLabel="حساسية السحب"
+            primaryColor={primaryColor}
           />
         </ThemedView>
       </ThemedView>
@@ -353,18 +352,13 @@ export default function SettingsScreen() {
             إختيار الرواية :
           </ThemedText>
         </ThemedView>
-        <Pressable style={styles.fullWidth} accessibilityRole="radiogroup">
-          <SegmentedControl
-            options={riwayaOptions}
-            initialSelectedIndex={RiwayaByIndice(mushafRiwayaValue)}
-            activeColor={primaryColor}
-            textColor={primaryColor}
-            onSelectionChange={(index: number) => {
-              const selectedRiwaya = RiwayaByValue(index);
-              setMushafRiwayaValue(selectedRiwaya);
-            }}
+        <View style={styles.fullWidth}>
+          <RiwayaSelector
+            value={mushafRiwayaValue}
+            onChange={setMushafRiwayaValue}
+            showUpcomingNote
           />
-        </Pressable>
+        </View>
       </ThemedView>
       <Pressable
         style={[

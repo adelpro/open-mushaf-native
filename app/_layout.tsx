@@ -24,7 +24,7 @@ import { HelmetProvider } from 'react-helmet-async';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ErrorBoundary, Notification, Seo } from '@/components';
+import { ErrorBoundary, Notification, RtlStackHeader, Seo } from '@/components';
 import { NotificationProvider } from '@/Context/NotificationProvider';
 import { useDailyTrackerReset, useWirdReminderSync } from '@/hooks';
 import { finishedTutorial } from '@/jotai/atoms';
@@ -110,6 +110,7 @@ export default function RootLayout() {
                 {!finishedTutorialValue && <Redirect href="/tutorial" />}
                 <Stack
                   screenOptions={{
+                    header: (props) => <RtlStackHeader {...props} />,
                     headerTitleStyle: { fontFamily: 'Tajawal_700Bold' },
                     contentStyle: {
                       maxWidth: 640,

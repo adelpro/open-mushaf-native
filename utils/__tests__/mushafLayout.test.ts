@@ -20,7 +20,11 @@ vi.mock('open-quran-view/core', () => ({
 describe('mushafLayout', () => {
   it('maps riwaya values to open-quran-view MushafLayout IDs', () => {
     expect(resolveMushafLayout('hafs')).toBe('hafs-tanzil-unicode');
+    expect(resolveMushafLayout('hafs-madani')).toBe('hafs-madani-unicode');
     expect(resolveMushafLayout('warsh')).toBe('warsh-azraq-qud-unicode');
+    expect(resolveMushafLayout('warsh-madani')).toBe(
+      'warsh-azraq-madani-unicode',
+    );
     expect(resolveMushafLayout(undefined)).toBe('hafs-tanzil-unicode');
     expect(resolveMushafLayout('qalon-kfqc')).toBe('hafs-tanzil-unicode');
   });

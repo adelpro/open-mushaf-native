@@ -17,11 +17,16 @@ import {
   SkipForwardIcon,
   XIcon,
 } from 'phosphor-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NativeBottomSheet } from '@/components/ui';
 import { useColors, useQuranMetadata } from '@/hooks';
 import { useItqanAudioPlayer } from '@/hooks/useItqanAudioPlayer';
-import { audioPlayerVisible, currentSavedPage } from '@/jotai/atoms';
+import {
+  audioPlayerVisible,
+  bottomMenuState,
+  currentSavedPage,
+} from '@/jotai/atoms';
 import { ItqanRecitation } from '@/utils/itqanAudio';
 
 import { ThemedText } from './ThemedText';
@@ -39,6 +44,8 @@ const REPEAT_LABEL: Record<'off' | 'ayah' | 'page', string> = {
 export function AudioMiniPlayer() {
   const [visible, setVisible] = useAtom(audioPlayerVisible);
   const currentPage = useAtomValue(currentSavedPage);
+  const isBottomBarVisible = useAtomValue(bottomMenuState);
+  const insets = useSafeAreaInsets();
   const { ayaData } = useQuranMetadata();
   const { primaryColor, cardColor, textColor, iconColor } = useColors();
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -90,6 +97,7 @@ export function AudioMiniPlayer() {
           {
             backgroundColor: cardColor,
             borderColor: textColor + '22',
+            paddingBottom: isBottomBarVisible ? 0 : insets.bottom,
           },
         ]}
       >
@@ -262,13 +270,12 @@ export function AudioMiniPlayer() {
 const styles = StyleSheet.create({
   container: {
     position: 'absolute',
-    left: 12,
-    right: 12,
-    bottom: 72,
-    borderRadius: 14,
-    borderWidth: 1,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderTopWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
-    elevation: 6,
+    elevation: 8,
     zIndex: 40,
   },
   progressTrack: {

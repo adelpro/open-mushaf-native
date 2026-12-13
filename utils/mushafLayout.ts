@@ -4,12 +4,24 @@ import {
   setDataBaseUrl,
 } from 'open-quran-view/core';
 
-import { type Riwaya } from '@/types/riwaya';
+import { type SelectedMushafRiwaya } from '@/types/riwaya';
 
-export function resolveMushafLayout(riwaya: Riwaya | undefined): MushafLayout {
+/**
+ * Maps an app riwaya/edition selection to an `open-quran-view` MushafLayout ID.
+ * Note: `qalun`, `duri`, `susi`, `shubah`, and `bazzi` have `platforms.rn: false`
+ * in `open-quran-view@1.0.0-rc.1`, so only the 4 RN-bundled layouts are exposed
+ * interactively; any other value safely falls back to `hafs-tanzil-unicode`.
+ */
+export function resolveMushafLayout(
+  riwaya: SelectedMushafRiwaya | undefined,
+): MushafLayout {
   switch (riwaya) {
+    case 'hafs-madani':
+      return 'hafs-madani-unicode';
     case 'warsh':
       return 'warsh-azraq-qud-unicode';
+    case 'warsh-madani':
+      return 'warsh-azraq-madani-unicode';
     case 'hafs':
     default:
       return 'hafs-tanzil-unicode';

@@ -4,7 +4,7 @@ import { observe } from 'jotai-effect';
 import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { ReadingMode } from '@/types/reading-mode';
-import { Riwaya } from '@/types/riwaya';
+import { Riwaya, SelectedMushafRiwaya } from '@/types/riwaya';
 
 import { createAtomWithStorage } from './createAtomWithStorage';
 
@@ -24,10 +24,9 @@ export const finishedTutorial = createAtomWithStorage<boolean | undefined>(
   'FinishedTutorial',
   undefined,
 );
-export const mushafRiwaya = createAtomWithStorage<Riwaya | undefined>(
-  'MushafRiwaya',
-  'hafs',
-);
+export const mushafRiwaya = createAtomWithStorage<
+  SelectedMushafRiwaya | undefined
+>('MushafRiwaya', 'hafs');
 export const readingMode = createAtomWithStorage<ReadingMode>(
   'ReadingMode',
   'horizontal',

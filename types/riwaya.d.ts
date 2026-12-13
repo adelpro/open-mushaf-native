@@ -1,1 +1,7 @@
-export type { Riwaya, RiwayaArabic } from '@/constants/riwayas';
+export type {
+  MushafEdition,
+  MushafEditionId,
+  Riwaya,
+  RiwayaArabic,
+  SelectedMushafRiwaya,
+} from '@/constants/riwayas';
