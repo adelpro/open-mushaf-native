@@ -9458,10 +9458,10 @@ onetime@^7.0.0:
   dependencies:
     mimic-function "^5.0.0"
 
-open-quran-view@1.0.0-rc.1:
-  version "1.0.0-rc.1"
-  resolved "https://registry.npmjs.org/open-quran-view/-/open-quran-view-1.0.0-rc.1.tgz#aa5359ef43f56f7cb158d4269abd40f45f7a594e"
-  integrity sha512-IRBQwCCJDXFvBOtXagz1+1VRIEzEqow9zli+2pHQfijHt2suXKDvz42Gf15F4gaRtdfX/OgXCjgp15IexW70SA==
+open-quran-view@1.0.0-rc.3:
+  version "1.0.0-rc.3"
+  resolved "https://registry.yarnpkg.com/open-quran-view/-/open-quran-view-1.0.0-rc.3.tgz#02a7805077e6bdd4ea777a0fe122dbd35edc3da3"
+  integrity sha512-Ayu4qzxFi3AIO74JuBROruHsNH0itnUY7o44U0bDmreHe3KAetgaxaUUtZHFPyDygETyeXeo3UM1xu0l6oWl1A==
 
 open@^7.0.3:
   version "7.4.2"

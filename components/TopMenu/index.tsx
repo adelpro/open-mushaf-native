@@ -42,7 +42,6 @@ export function TopMenu() {
 
       <TopMenuMoreSheet
         open={moreOpen}
-        isTemporary={context.isTemporary}
         theme={theme}
         onDismiss={() => setMoreOpen(false)}
       />

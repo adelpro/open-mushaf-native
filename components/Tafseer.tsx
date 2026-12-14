@@ -1,16 +1,24 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Pressable,
+  StyleSheet,
+  useColorScheme,
+  View,
+} from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { useAtom, useSetAtom } from 'jotai/react';
+import { useAtom } from 'jotai/react';
 import {
   ArrowClockwiseIcon,
+  BookBookmarkIcon,
+  BookOpenTextIcon,
   CaretDownIcon,
   CaretUpIcon,
   CheckCircleIcon,
   CloudSlashIcon,
   DownloadSimpleIcon,
-  PlayCircleIcon,
+  TextAaIcon,
 } from 'phosphor-react-native';
 
 import {
@@ -19,7 +27,6 @@ import {
   DEFAULT_WORD_TAFSEER,
   fetchTafseerPayload,
   TAFSEER_ARABIC_LABEL,
-  TAFSEER_SOURCE,
   TafseerKey,
   WORD_TAFSEERS_LIST,
 } from '@/constants/TafseerCdn';
@@ -34,8 +41,6 @@ import {
   type WordTafseerMap,
 } from '@/hooks';
 import {
-  audioPlayerVisible,
-  audioTargetAyah,
   tafseerMode,
   type TafseerMode,
   tafseerTab,
@@ -56,7 +61,6 @@ type Props = {
   wordText?: string;
   wordPosition?: number | null;
   charType?: string;
-  opacity?: number;
   onRequestClose?: () => void;
 };
 
@@ -66,9 +70,10 @@ export function Tafseer({
   wordText,
   wordPosition,
   charType,
-  opacity = 1,
   onRequestClose,
 }: Props) {
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === 'dark';
   const {
     tintColor,
     textColor,
@@ -81,9 +86,6 @@ export function Tafseer({
   const { countBesmalAya } = specsData ?? {};
   const router = useRouter();
   const { tafseerIsDownloaded } = useDownloadStatus();
-
-  const setAudioPlayerVisible = useSetAtom(audioPlayerVisible);
-  const setAudioTargetAyah = useSetAtom(audioTargetAyah);
 
   const [persistedMode, setPersistedMode] = useAtom(tafseerMode);
   const [ayahBookRaw, setAyahBookRaw] = useAtom(tafseerTab);
@@ -230,7 +232,6 @@ export function Tafseer({
   ]);
 
   const logicalAya = countBesmalAya ? aya : Math.max(1, aya - 1);
-  const sourceAttribution = TAFSEER_SOURCE[selectedBook];
 
   const handleSelectBook = (key: TafseerKey) => {
     if (activeMode === 'word') {
@@ -247,46 +248,19 @@ export function Tafseer({
     setBooksExpanded(false);
   };
 
-  const handlePlayFromAyah = () => {
-    setAudioTargetAyah({
-      surah,
-      aya,
-      wordPosition:
-        activeMode === 'word' && wordPosition && wordPosition > 0
-          ? wordPosition
-          : undefined,
-      requestId: Date.now(),
-    });
-    setAudioPlayerVisible(true);
-    onRequestClose?.();
-  };
-
   return (
-    <ThemedView
-      style={[styles.container, opacity !== undefined ? { opacity } : {}]}
-    >
+    <ThemedView style={styles.container}>
       <View style={[styles.headerRow, { borderBottomColor: hairlineColor }]}>
-        <ThemedText style={styles.title}>
-          {surahName} · الآية {logicalAya}
+        <ThemedText style={styles.title} numberOfLines={1}>
+          {surahName}
         </ThemedText>
-
-        <Pressable
-          onPress={handlePlayFromAyah}
-          style={({ pressed }) => [
-            styles.playAyahBtn,
-            {
-              borderColor: hairlineColor,
-              opacity: pressed ? 0.7 : 1,
-            },
-          ]}
-          accessibilityRole="button"
-          accessibilityLabel="تشغيل التلاوة من هذه الآية"
+        <View
+          style={[styles.ayahBadge, { backgroundColor: primaryColor + '16' }]}
         >
-          <PlayCircleIcon size={18} color={primaryColor} />
-          <ThemedText style={[styles.playAyahText, { color: primaryColor }]}>
-            استماع
+          <ThemedText style={[styles.ayahBadgeText, { color: primaryColor }]}>
+            الآية {logicalAya}
           </ThemedText>
-        </Pressable>
+        </View>
       </View>
 
       {canShowWordMode ? (
@@ -294,31 +268,53 @@ export function Tafseer({
           style={[
             styles.modeRow,
             {
-              borderColor: hairlineColor,
-              backgroundColor: cardColor,
+              backgroundColor: isDark
+                ? 'rgba(255,255,255,0.07)'
+                : 'rgba(0,0,0,0.05)',
             },
           ]}
           accessibilityRole="tablist"
         >
           {(['word', 'ayah'] as const).map((modeOption) => {
             const active = activeMode === modeOption;
+            const TabIcon =
+              modeOption === 'word' ? TextAaIcon : BookOpenTextIcon;
             return (
               <Pressable
                 key={modeOption}
                 onPress={() => handleModeChange(modeOption)}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: active }}
-                style={[
+                style={({ pressed }) => [
                   styles.modeBtn,
-                  active && {
-                    backgroundColor: primaryColor + '16',
-                    borderColor: primaryColor + '55',
-                  },
+                  active && [
+                    styles.modeBtnActive,
+                    {
+                      backgroundColor: cardColor,
+                      borderColor: isDark
+                        ? 'rgba(255,255,255,0.10)'
+                        : 'rgba(0,0,0,0.05)',
+                      shadowOpacity: isDark ? 0.25 : 0.08,
+                    },
+                  ],
+                  pressed && !active && { opacity: 0.72 },
                 ]}
               >
+                <TabIcon
+                  size={17}
+                  weight={
+                    active
+                      ? modeOption === 'word'
+                        ? 'bold'
+                        : 'fill'
+                      : 'regular'
+                  }
+                  color={active ? primaryColor : iconColor}
+                />
                 <ThemedText
                   style={[
                     styles.modeLabel,
+                    active ? styles.modeLabelActive : styles.modeLabelInactive,
                     { color: active ? primaryColor : iconColor },
                   ]}
                 >
@@ -346,21 +342,41 @@ export function Tafseer({
           ]}
         >
           <View style={styles.bookTriggerLeading}>
-            <ThemedText style={[styles.bookTriggerLabel, { color: textColor }]}>
+            <View
+              style={[
+                styles.bookIconBadge,
+                { backgroundColor: primaryColor + '14' },
+              ]}
+            >
+              <BookBookmarkIcon size={18} color={primaryColor} />
+            </View>
+            <ThemedText
+              style={[styles.bookTriggerLabel, { color: textColor }]}
+              numberOfLines={1}
+            >
               {TAFSEER_ARABIC_LABEL[selectedBook]}
             </ThemedText>
             {tafseerIsDownloaded(selectedBook) ? (
               <CheckCircleIcon size={14} weight="fill" color={primaryColor} />
             ) : null}
           </View>
-          <View style={styles.bookTriggerTrailing}>
+          <View
+            style={[
+              styles.bookTriggerPill,
+              {
+                backgroundColor: isDark
+                  ? 'rgba(255,255,255,0.06)'
+                  : 'rgba(0,0,0,0.045)',
+              },
+            ]}
+          >
             <ThemedText style={[styles.bookTriggerHint, { color: iconColor }]}>
-              تغيير الكتاب
+              تغيير
             </ThemedText>
             {booksExpanded ? (
-              <CaretUpIcon size={16} color={iconColor} />
+              <CaretUpIcon size={14} color={iconColor} />
             ) : (
-              <CaretDownIcon size={16} color={iconColor} />
+              <CaretDownIcon size={14} color={iconColor} />
             )}
           </View>
         </Pressable>
@@ -393,8 +409,9 @@ export function Tafseer({
                     styles.bookOption,
                     {
                       borderColor: isSelected ? primaryColor : hairlineColor,
+                      borderWidth: isSelected ? 1.5 : 1,
                       backgroundColor: isSelected
-                        ? primaryColor + '12'
+                        ? primaryColor + '14'
                         : 'transparent',
                       opacity: isDisabled ? 0.45 : pressed ? 0.72 : 1,
                     },
@@ -425,21 +442,23 @@ export function Tafseer({
 
       {activeMode === 'word' && wordText ? (
         <View
-          style={[styles.wordHeaderBox, { borderBottomColor: hairlineColor }]}
+          style={[
+            styles.wordHeaderBox,
+            {
+              backgroundColor: isDark
+                ? primaryColor + '14'
+                : primaryColor + '0A',
+              borderColor: primaryColor + '28',
+            },
+          ]}
         >
+          <ThemedText style={[styles.wordEyebrow, { color: primaryColor }]}>
+            الكلمة المختارة
+          </ThemedText>
           <ThemedText style={[styles.selectedWordText, { color: textColor }]}>
             {wordText}
           </ThemedText>
-          {sourceAttribution ? (
-            <ThemedText style={[styles.sourceText, { color: iconColor }]}>
-              {sourceAttribution}
-            </ThemedText>
-          ) : null}
         </View>
-      ) : sourceAttribution ? (
-        <ThemedText style={[styles.sourceText, { color: iconColor }]}>
-          {sourceAttribution}
-        </ThemedText>
       ) : null}
 
       {loading ? (
@@ -522,112 +541,140 @@ const styles = StyleSheet.create({
     flex: 1,
     height: '100%',
     backgroundColor: 'transparent',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    gap: 10,
+    paddingHorizontal: 4,
+    paddingVertical: 8,
+    gap: 16,
   },
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingBottom: 10,
+    paddingBottom: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 8,
+    gap: 10,
   },
   title: {
-    fontSize: 18,
+    fontSize: 22,
+    lineHeight: 34,
     fontFamily: 'Amiri_400Regular',
     includeFontPadding: false,
     textAlign: 'left',
     flex: 1,
   },
-  playAyahBtn: {
-    flexDirection: 'row',
+  ayahBadge: {
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
+    justifyContent: 'center',
   },
-  playAyahText: {
-    fontSize: 12,
+  ayahBadgeText: {
+    fontSize: 13,
+    lineHeight: 18,
     fontFamily: 'Tajawal_700Bold',
     includeFontPadding: false,
   },
   modeRow: {
     flexDirection: 'row',
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    padding: 3,
+    borderRadius: 16,
+    padding: 4,
     gap: 4,
   },
   modeBtn: {
     flex: 1,
-    height: 36,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'transparent',
+    minHeight: 46,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 12,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  modeLabel: {
-    fontSize: 13,
-    fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-  },
-  bookSelectorWrap: {
     gap: 8,
   },
-  bookTrigger: {
-    minHeight: 42,
-    borderRadius: 10,
+  modeBtnActive: {
     borderWidth: StyleSheet.hairlineWidth,
+    shadowColor: '#000000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  modeLabel: {
+    fontSize: 14,
+    lineHeight: 20,
+    includeFontPadding: false,
+  },
+  modeLabelActive: {
+    fontFamily: 'Tajawal_700Bold',
+  },
+  modeLabelInactive: {
+    fontFamily: 'Tajawal_500Medium',
+  },
+  bookSelectorWrap: {
+    gap: 10,
+  },
+  bookTrigger: {
+    minHeight: 52,
+    borderRadius: 14,
+    borderWidth: 1,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 10,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 8,
+    gap: 10,
   },
   bookTriggerLeading: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 10,
     flex: 1,
   },
+  bookIconBadge: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bookTriggerLabel: {
-    fontSize: 14,
+    fontSize: 15,
+    lineHeight: 22,
     fontFamily: 'Tajawal_700Bold',
     includeFontPadding: false,
+    flexShrink: 1,
   },
-  bookTriggerTrailing: {
+  bookTriggerPill: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
   },
   bookTriggerHint: {
     fontSize: 12,
-    fontFamily: 'Tajawal_400Regular',
+    fontFamily: 'Tajawal_500Medium',
     includeFontPadding: false,
   },
   bookWrapGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    paddingTop: 2,
+    gap: 10,
+    paddingTop: 4,
   },
   bookOption: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-    borderRadius: 8,
-    borderWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 12,
+    borderWidth: 1,
   },
   bookOptionLabel: {
-    fontSize: 13,
+    fontSize: 14,
+    lineHeight: 20,
     fontFamily: 'Tajawal_500Medium',
     includeFontPadding: false,
   },
@@ -635,25 +682,29 @@ const styles = StyleSheet.create({
     textDecorationLine: 'line-through',
   },
   wordHeaderBox: {
-    paddingBottom: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 2,
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    borderRadius: 16,
+    borderWidth: 1,
+    alignItems: 'center',
+    gap: 4,
+  },
+  wordEyebrow: {
+    fontSize: 11,
+    lineHeight: 16,
+    fontFamily: 'Tajawal_700Bold',
+    includeFontPadding: false,
   },
   selectedWordText: {
-    fontSize: 28,
-    lineHeight: 44,
+    fontSize: 30,
+    lineHeight: 50,
     fontFamily: 'Amiri_400Regular',
-    textAlign: 'left',
-  },
-  sourceText: {
-    fontSize: 11,
-    fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
+    textAlign: 'center',
   },
   tafseerBody: {
     width: '100%',
     paddingVertical: 4,
-    gap: 10,
+    gap: 12,
   },
   tafseerParagraph: {
     width: '100%',
@@ -667,7 +718,7 @@ const styles = StyleSheet.create({
     paddingVertical: 32,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 10,
+    gap: 12,
   },
   loadingHint: {
     fontSize: 13,
@@ -676,11 +727,11 @@ const styles = StyleSheet.create({
   },
   notDownloadedCard: {
     borderWidth: 1,
-    borderRadius: 14,
-    padding: 18,
+    borderRadius: 16,
+    padding: 24,
     marginTop: 8,
     alignItems: 'center',
-    gap: 6,
+    gap: 12,
   },
   errorTitle: {
     textAlign: 'center',
@@ -697,20 +748,23 @@ const styles = StyleSheet.create({
     fontSize: 11,
     opacity: 0.65,
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: 4,
   },
   errorActionsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'stretch',
     justifyContent: 'center',
-    gap: 10,
+    gap: 12,
     width: '100%',
-    marginTop: 6,
+    marginTop: 8,
   },
   errorActionBtn: {
     flex: 1,
-    minHeight: 44,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
+    minWidth: 130,
+    minHeight: 48,
+    paddingVertical: 12,
+    paddingHorizontal: 18,
+    borderRadius: 12,
   },
 });

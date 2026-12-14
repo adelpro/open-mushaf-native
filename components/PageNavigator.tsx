@@ -240,24 +240,23 @@ const styles = StyleSheet.create({
     paddingHorizontal: 2,
   },
   pageNumber: {
-    // Increased size for better touch targets
-    minWidth: 36,
-    height: 36,
-    borderRadius: 18,
+    minWidth: 44,
+    height: 44,
+    borderRadius: 22,
     justifyContent: 'center',
     alignItems: 'center',
-    marginHorizontal: 5, // Increased horizontal spacing
-    paddingHorizontal: 4, // Added padding for numbers with multiple digits
+    marginHorizontal: 4,
+    paddingHorizontal: 8,
   },
   pageNumberText: {
-    fontSize: 14, // Slightly larger font
+    fontSize: 14,
     fontFamily: 'Tajawal_500Medium',
   },
 
   currentPageNumber: {
-    minWidth: 44,
-    height: 44,
-    borderRadius: 22,
+    minWidth: 48,
+    height: 48,
+    borderRadius: 24,
   },
   currentPageNumberText: {
     fontSize: 16,
@@ -274,7 +273,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   goToPageButton: {
-    padding: 4,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
   },
   inputContainer: {
     flexDirection: 'row',
@@ -285,14 +288,19 @@ const styles = StyleSheet.create({
   pageInput: {
     borderWidth: 1,
     borderRadius: 8,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    minWidth: 60,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    minWidth: 64,
+    minHeight: 44,
     textAlign: 'center',
     fontSize: 14,
   },
   submitButton: {
-    padding: 6,
+    minWidth: 44,
+    minHeight: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 8,
     marginLeft: 4,
   },
   compactContainer: {
@@ -302,13 +310,13 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   compactPageIndicator: {
-    minWidth: 50,
-    height: 36,
-    borderRadius: 18,
+    minWidth: 56,
+    height: 44,
+    borderRadius: 22,
     borderWidth: 1.5,
     justifyContent: 'center',
     alignItems: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 16,
   },
   compactPageText: {
     fontSize: 16,

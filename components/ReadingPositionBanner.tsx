@@ -169,8 +169,10 @@ const styles = StyleSheet.create({
   button: {
     flex: 1,
     maxWidth: 180,
-    minHeight: 44,
-    paddingVertical: 8,
+    minHeight: 46,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 12,
   },
   buttonsContainer: {
     flexDirection: 'row',
@@ -182,7 +184,9 @@ const styles = StyleSheet.create({
   },
   toggleIcon: {
     width: '100%',
-    padding: 2,
+    minHeight: 44,
+    justifyContent: 'center',
+    padding: 4,
     margin: 2,
   },
 });

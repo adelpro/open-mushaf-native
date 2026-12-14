@@ -6,6 +6,10 @@ import type {
   SurahNameFontId,
 } from 'open-quran-view/view/rn';
 
+import {
+  DEFAULT_PINNED_TOP_MENU_ACTIONS,
+  type TopMenuActionId,
+} from '@/components/TopMenu/actionsRegistry';
 import { type AppThemeId } from '@/constants/Colors';
 import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
@@ -319,3 +323,14 @@ export const audioPlayerVisible = atom<boolean>(false);
 export const audioTargetAyah = atom<AudioTargetAyah | null>(null);
 export const audioActiveAyah = atom<AudioActiveAyah | null>(null);
 export const audioActiveWord = atom<AudioActiveWord | null>(null);
+
+// TopMenu pinned actions (max 3 pinned + fixed More button = 4 visible icons)
+export const pinnedTopMenuActions = createAtomWithStorage<TopMenuActionId[]>(
+  'PinnedTopMenuActions',
+  DEFAULT_PINNED_TOP_MENU_ACTIONS,
+);
+
+// About screen persisted accordion state (sections default to expanded when absent)
+export const aboutExpandedSections = createAtomWithStorage<
+  Record<string, boolean>
+>('AboutExpandedSections', {});

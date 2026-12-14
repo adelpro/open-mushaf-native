@@ -14,7 +14,7 @@ import {
 } from 'react-native';
 
 import { useAudioPlayer } from 'expo-audio';
-import { useAtomValue } from 'jotai/react';
+import { useAtomValue, useSetAtom } from 'jotai/react';
 import { type WordClickedData } from 'open-quran-view/core';
 import { getAyahWordPosition, OpenQuranViewRN } from 'open-quran-view/view/rn';
 import { GestureDetector } from 'react-native-gesture-handler';
@@ -24,6 +24,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { PAN_GESTURE_CONFIG } from '@/constants';
 import { READING_THEMES } from '@/constants/readingThemes';
 import {
+  useAudioHighlightedWords,
   useColors,
   useCurrentPage,
   usePanGestureHandler,
@@ -42,12 +43,14 @@ import {
   mushafSurahNameFont,
   panGestureSensitivity,
   readingTheme,
+  topMenuState,
 } from '@/jotai/atoms';
 import {
   getPageSizingProps,
   prefetchAdjacentPages,
   resolveMushafLayout,
 } from '@/utils/mushafLayout';
+import { markWordLongPress } from '@/utils/readerGestures';
 import {
   getSpreadPages,
   isTwoPageSpread,
@@ -136,6 +139,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const setShowTopMenu = useSetAtom(topMenuState);
   const highlightedVerse = useMemo(
     () =>
       isAudioVisible && activeAudioAyah
@@ -143,18 +147,11 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
         : null,
     [activeAudioAyah, isAudioVisible],
   );
-  const highlightedWords = useMemo(
-    () =>
-      isAudioVisible && activeAudioWord
-        ? [
-            {
-              surah: activeAudioWord.surah,
-              verse: activeAudioWord.aya,
-              position: activeAudioWord.position,
-            },
-          ]
-        : undefined,
-    [activeAudioWord, isAudioVisible],
+  const layout = resolveMushafLayout(mushafRiwayaValue);
+  const highlightedWords = useAudioHighlightedWords(
+    isAudioVisible,
+    activeAudioWord,
+    layout,
   );
   const wordHighlightColor =
     appTheme === 'minimal'
@@ -173,7 +170,6 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
         ? 'rgba(98, 164, 155, 0.18)'
         : 'rgba(30, 82, 67, 0.12)';
 
-  const layout = resolveMushafLayout(mushafRiwayaValue);
   const spreadMode = isTwoPageSpread(width, height);
 
   const spreadSlots = useMemo(
@@ -185,9 +181,12 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
     prefetchAdjacentPages(layout, currentPage, totalPages);
   }, [currentPage, layout, totalPages]);
 
-  const handleWordPress = useCallback(
+  const handleWordLongPress = useCallback(
     (data: WordClickedData) => {
       if (!data.surahNumber || !data.ayahNumber) return;
+      markWordLongPress();
+      triggerSelectionHaptic();
+      setShowTopMenu(false);
       const tapId = ++tapSeqRef.current;
       setSelectedAya({
         surah: data.surahNumber,
@@ -213,7 +212,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
         });
       }
     },
-    [layout],
+    [layout, setShowTopMenu],
   );
 
   const handlePageChange = useCallback(
@@ -351,7 +350,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                             surahNameFont={surahNameFontValue}
                             ahkam={ahkamEnabledValue}
                             {...getPageSizingProps(leftPage)}
-                            onWordPress={handleWordPress}
+                            onWordLongPress={handleWordLongPress}
                           />
                         </View>
                         <View
@@ -376,7 +375,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                             surahNameFont={surahNameFontValue}
                             ahkam={ahkamEnabledValue}
                             {...getPageSizingProps(rightPage)}
-                            onWordPress={handleWordPress}
+                            onWordLongPress={handleWordLongPress}
                           />
                         </View>
                       </View>
@@ -397,7 +396,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                           surahNameFont={surahNameFontValue}
                           ahkam={ahkamEnabledValue}
                           {...getPageSizingProps(rightPage)}
-                          onWordPress={handleWordPress}
+                          onWordLongPress={handleWordLongPress}
                         />
                       </View>
                     )}

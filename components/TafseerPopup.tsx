@@ -1,4 +1,4 @@
-import React, { Suspense, useCallback, useMemo, useRef, useState } from 'react';
+import React, { Suspense, useCallback, useMemo, useRef } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import BottomSheet, {
@@ -6,11 +6,6 @@ import BottomSheet, {
   type BottomSheetBackdropProps,
   BottomSheetScrollView,
 } from '@gorhom/bottom-sheet';
-import {
-  runOnJS,
-  useAnimatedReaction,
-  useSharedValue,
-} from 'react-native-reanimated';
 
 import { useColors } from '@/hooks';
 
@@ -48,16 +43,6 @@ export function TafseerPopup({
 }: Props) {
   const { tintColor, backgroundColor } = useColors();
   const bottomSheetRef = useRef<BottomSheet>(null);
-  const [opacity, setOpacity] = useState(1);
-  const animatedPosition = useSharedValue(0);
-
-  useAnimatedReaction(
-    () => animatedPosition.value,
-    (currentValue) => {
-      const isResizing = currentValue % 1 !== 0;
-      runOnJS(setOpacity)(isResizing ? 0.85 : 1);
-    },
-  );
 
   const snapPoints = useMemo(() => ['45%', '75%', '92%'], []);
 
@@ -109,7 +94,6 @@ export function TafseerPopup({
       handleComponent={renderHandle}
       enablePanDownToClose
       backgroundStyle={{ backgroundColor }}
-      animatedPosition={animatedPosition}
       activeOffsetY={[-1, 1]}
     >
       <BottomSheetScrollView
@@ -125,7 +109,6 @@ export function TafseerPopup({
             wordText={wordText}
             wordPosition={wordPosition}
             charType={charType}
-            opacity={opacity}
             onRequestClose={handleRequestClose}
           />
         </Suspense>
@@ -137,12 +120,12 @@ export function TafseerPopup({
 const styles = StyleSheet.create({
   content: {
     flexGrow: 1,
-    paddingHorizontal: 8,
-    paddingBottom: 24,
+    paddingHorizontal: 16,
+    paddingBottom: 32,
   },
   resizer: {
     alignSelf: 'center',
-    paddingVertical: 10,
+    paddingVertical: 12,
     backgroundColor: 'transparent',
   },
   resizerIcon: {

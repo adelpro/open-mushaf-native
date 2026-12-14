@@ -40,7 +40,7 @@ import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
 const REPEAT_LABEL: Record<'off' | 'ayah' | 'page', string> = {
-  off: 'بدون تكرار',
+  off: 'دون تكرار',
   ayah: 'تكرار آية',
   page: 'تكرار سورة',
 };
@@ -204,6 +204,7 @@ export function AudioMiniPlayer() {
         <View style={styles.row}>
           <Pressable
             onPress={togglePlayPause}
+            hitSlop={4}
             style={({ pressed }) => [
               styles.playBtn,
               {
@@ -250,6 +251,7 @@ export function AudioMiniPlayer() {
           <View style={styles.trailingActions}>
             <Pressable
               onPress={() => setMoreOpen(true)}
+              hitSlop={4}
               style={({ pressed }) => [
                 styles.barIconBtn,
                 { opacity: pressed ? 0.65 : 1 },
@@ -262,6 +264,7 @@ export function AudioMiniPlayer() {
 
             <Pressable
               onPress={handleClosePlayer}
+              hitSlop={4}
               style={({ pressed }) => [
                 styles.barIconBtn,
                 { opacity: pressed ? 0.65 : 1 },
@@ -297,6 +300,7 @@ export function AudioMiniPlayer() {
 
             <Pressable
               onPress={handleClosePlayer}
+              hitSlop={4}
               style={({ pressed }) => [
                 styles.closeBtn,
                 { opacity: pressed ? 0.65 : 1 },
@@ -728,11 +732,12 @@ const styles = StyleSheet.create({
     maxHeight: 200,
   },
   reciterRow: {
+    minHeight: 52,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 10,
-    paddingHorizontal: 12,
+    paddingVertical: 12,
+    paddingHorizontal: 16,
     borderRadius: 10,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },

@@ -27,7 +27,8 @@ type Props = {
  */
 export function ChapterCard({ chapter }: Props) {
   const router = useRouter();
-  const { backgroundColor, textColor, secondaryColor } = useColors();
+  const { backgroundColor, textColor, secondaryColor, hairlineColor } =
+    useColors();
 
   const handlePress = () => {
     router.replace({
@@ -39,7 +40,10 @@ export function ChapterCard({ chapter }: Props) {
   return (
     <Pressable
       onPress={handlePress}
-      style={[styles.container, { backgroundColor }]}
+      style={[
+        styles.container,
+        { backgroundColor, borderColor: hairlineColor },
+      ]}
     >
       <ThemedView style={styles.content}>
         <ThemedView style={styles.numberContainer}>
@@ -70,10 +74,9 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     borderWidth: 1,
-    borderRadius: 5,
-    padding: 1,
-    borderColor: '#e0e0e0',
-    elevation: 3,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -94,26 +97,25 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   numberView: {
+    width: 50,
+    height: 50,
     backgroundColor: 'transparent',
     justifyContent: 'center',
-    alignItems: 'baseline',
+    alignItems: 'center',
   },
   number: {
     fontSize: 16,
+    lineHeight: 20,
     fontFamily: 'Tajawal_400Regular',
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,
-    /* position: 'absolute',
-    top: 25, // half of the height of the number container
-    left: 25, // half of the width of the number container
-    transform: [{ translateX: '-50%' }, { translateY: '-50%' }], */
   },
 
   name: {
     fontSize: 22,
     fontFamily: 'Amiri_400Regular',
-    lineHeight: 26,
+    lineHeight: 34,
     padding: 10,
   },
   chapterContainer: {

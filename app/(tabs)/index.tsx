@@ -15,6 +15,7 @@ import {
 } from '@/components';
 import { currentAppVersion, mushafRiwaya, topMenuState } from '@/jotai/atoms';
 import { getAppVersion, isWeb } from '@/utils';
+import { wasRecentWordLongPress } from '@/utils/readerGestures';
 
 export default function HomeScreen() {
   const setShowTopMenu = useSetAtom(topMenuState);
@@ -45,16 +46,16 @@ export default function HomeScreen() {
       />
       <ReadingPositionBanner />
       <ChangeLogs visible={showChangeLogs} onClose={handleCloseChangeLogs} />
-      <Pressable style={styles.content} onPress={() => setShowTopMenu(true)}>
-        {mushafRiwayaValue === undefined ? (
-          <SelectRiwaya />
-        ) : (
-          <>
-            <TopMenu />
-            <MushafPage />
-          </>
-        )}
+      <Pressable
+        style={styles.content}
+        onPress={() => {
+          if (wasRecentWordLongPress()) return;
+          setShowTopMenu((prev) => !prev);
+        }}
+      >
+        {mushafRiwayaValue === undefined ? <SelectRiwaya /> : <MushafPage />}
       </Pressable>
+      {mushafRiwayaValue !== undefined && <TopMenu />}
       {mushafRiwayaValue !== undefined && <AudioMiniPlayer />}
     </ThemedView>
   );

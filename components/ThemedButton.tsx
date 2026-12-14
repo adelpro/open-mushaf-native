@@ -81,14 +81,14 @@ export function ThemedButton({
 
 const styles = StyleSheet.create({
   base: {
-    paddingVertical: 12,
-    paddingHorizontal: 18,
-    borderRadius: 10,
+    paddingVertical: 14,
+    paddingHorizontal: 22,
+    borderRadius: 12,
     minHeight: 48,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 10,
   },
   filledElevation: {
     elevation: 1,
@@ -103,7 +103,7 @@ const styles = StyleSheet.create({
   text: {
     fontFamily: 'Tajawal_700Bold',
     fontSize: 15,
-    lineHeight: 20,
+    lineHeight: 22,
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,

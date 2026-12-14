@@ -57,8 +57,8 @@ export const ORNAMENT_STYLE_OPTIONS: readonly MushafViewOption<OrnamentChoice>[]
     },
     {
       id: 'none',
-      label: 'بدون زخرفة',
-      description: 'عرض اسم السورة بدون إطار',
+      label: 'دون زخرفة',
+      description: 'عرض اسم السورة دون إطار',
     },
   ];
 

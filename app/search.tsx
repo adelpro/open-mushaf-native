@@ -29,6 +29,7 @@ import { loadCompressedJsonAsset } from '@/utils/compressedJsonAsset';
 let cachedMorphologyData: MorphologyAya[] | null = null;
 let cachedWordMap: WordMap | null = null;
 const EMPTY_WORD_MAP = new Map() as WordMap;
+const EMPTY_MORPHOLOGY: MorphologyAya[] = [];
 
 export default function Search() {
   const {
@@ -107,7 +108,7 @@ export default function Search() {
 
   const { pageResults, counts } = useQuranSearch({
     quranData,
-    morphologyData: morphologyData ?? [],
+    morphologyData: morphologyData ?? EMPTY_MORPHOLOGY,
     wordMap: wordMap ?? EMPTY_WORD_MAP,
     query,
     advancedOptions,

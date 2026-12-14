@@ -28,17 +28,30 @@ export function SearchAdvancedOptions({
   toggleOption,
 }: SearchAdvancedOptionsProps) {
   const [modalVisible, setModalVisible] = useState(false);
-  const { cardColor, iconColor, textColor } = useColors();
+  const {
+    cardColor,
+    backgroundColor,
+    iconColor,
+    textColor,
+    primaryColor,
+    dangerColor,
+    hairlineColor,
+  } = useColors();
 
   // The pill surface must follow the theme; a hardcoded white background left the
   // themed label text invisible in dark mode.
   const themedOption = {
     backgroundColor: cardColor,
-    borderColor: iconColor,
+    borderColor: hairlineColor,
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView
+      style={[
+        styles.container,
+        { backgroundColor: cardColor, borderColor: hairlineColor },
+      ]}
+    >
       <Modal
         animationType="fade"
         transparent={true}
@@ -46,9 +59,19 @@ export function SearchAdvancedOptions({
         onRequestClose={() => setModalVisible(false)}
       >
         <View style={styles.modalOverlay}>
-          <ThemedView style={styles.modalContent}>
-            <View style={styles.modalHeader}>
-              <ThemedText style={styles.modalTitle}>
+          <ThemedView
+            style={[styles.modalContent, { backgroundColor: cardColor }]}
+          >
+            <View
+              style={[
+                styles.modalHeader,
+                {
+                  borderBottomColor: hairlineColor,
+                  backgroundColor,
+                },
+              ]}
+            >
+              <ThemedText style={[styles.modalTitle, { color: textColor }]}>
                 إرشادات البحث المتقدم
               </ThemedText>
             </View>
@@ -58,47 +81,72 @@ export function SearchAdvancedOptions({
               showsVerticalScrollIndicator={false}
             >
               <View style={styles.helpItem}>
-                <View style={styles.helpIconContainer}>
-                  <HashIcon size={16} color="#1976d2" />
+                <View
+                  style={[
+                    styles.helpIconContainer,
+                    { backgroundColor: primaryColor + '16' },
+                  ]}
+                >
+                  <HashIcon size={16} color={primaryColor} />
                 </View>
                 <View style={styles.helpTextContainer}>
-                  <ThemedText style={styles.helpTitle}>
+                  <ThemedText style={[styles.helpTitle, { color: textColor }]}>
                     النطاق (Range)
                   </ThemedText>
-                  <ThemedText style={styles.helpDesc}>
+                  <ThemedText style={[styles.helpDesc, { color: iconColor }]}>
                     اكتب 2:255 أو 1:1-7 للبحث في آيات محددة.
                   </ThemedText>
                 </View>
               </View>
 
               <View style={styles.helpItem}>
-                <View style={styles.helpIconContainer}>
-                  <GitBranchIcon size={16} color="#1976d2" />
+                <View
+                  style={[
+                    styles.helpIconContainer,
+                    { backgroundColor: primaryColor + '16' },
+                  ]}
+                >
+                  <GitBranchIcon size={16} color={primaryColor} />
                 </View>
                 <View style={styles.helpTextContainer}>
-                  <ThemedText style={styles.helpTitle}>
+                  <ThemedText style={[styles.helpTitle, { color: textColor }]}>
                     المنطق (Logic)
                   </ThemedText>
-                  <ThemedText style={styles.helpDesc}>
+                  <ThemedText style={[styles.helpDesc, { color: iconColor }]}>
                     + (إجباري)، - (مستبعد)، | (أو) مثل: +موسى -فرعون.
                   </ThemedText>
                 </View>
               </View>
 
               <View style={styles.helpItem}>
-                <View style={styles.helpIconContainer}>
-                  <CodeIcon size={16} color="#d32f2f" />
+                <View
+                  style={[
+                    styles.helpIconContainer,
+                    { backgroundColor: dangerColor + '16' },
+                  ]}
+                >
+                  <CodeIcon size={16} color={dangerColor} />
                 </View>
                 <View style={styles.helpTextContainer}>
-                  <ThemedText style={styles.helpTitle}>
+                  <ThemedText style={[styles.helpTitle, { color: textColor }]}>
                     النمط (Regex)
                   </ThemedText>
-                  <ThemedText style={styles.helpDesc}>
+                  <ThemedText style={[styles.helpDesc, { color: iconColor }]}>
                     فعّل زر Regex للبحث المتقدم بالتعابير النمطية. (يلغي تفعيل
                     الخيارات الأخرى)
                   </ThemedText>
-                  <View style={styles.exampleBox}>
-                    <ThemedText style={styles.exampleText}>
+                  <View
+                    style={[
+                      styles.exampleBox,
+                      {
+                        backgroundColor: dangerColor + '12',
+                        borderLeftColor: dangerColor,
+                      },
+                    ]}
+                  >
+                    <ThemedText
+                      style={[styles.exampleText, { color: dangerColor }]}
+                    >
                       مثال: ^الحمد لله.*العالمين$
                     </ThemedText>
                   </View>
@@ -106,28 +154,38 @@ export function SearchAdvancedOptions({
               </View>
 
               <View style={styles.helpItem}>
-                <View style={styles.helpIconContainer}>
-                  <BookOpenIcon size={16} color="#1976d2" />
+                <View
+                  style={[
+                    styles.helpIconContainer,
+                    { backgroundColor: primaryColor + '16' },
+                  ]}
+                >
+                  <BookOpenIcon size={16} color={primaryColor} />
                 </View>
                 <View style={styles.helpTextContainer}>
-                  <ThemedText style={styles.helpTitle}>
+                  <ThemedText style={[styles.helpTitle, { color: textColor }]}>
                     الدلالة (Semantic)
                   </ThemedText>
-                  <ThemedText style={styles.helpDesc}>
+                  <ThemedText style={[styles.helpDesc, { color: iconColor }]}>
                     فعّل زر الدلالي للبحث بالمعاني المتقاربة.
                   </ThemedText>
                 </View>
               </View>
 
               <View style={styles.helpItem}>
-                <View style={styles.helpIconContainer}>
-                  <TextTIcon size={16} color="#1976d2" />
+                <View
+                  style={[
+                    styles.helpIconContainer,
+                    { backgroundColor: primaryColor + '16' },
+                  ]}
+                >
+                  <TextTIcon size={16} color={primaryColor} />
                 </View>
                 <View style={styles.helpTextContainer}>
-                  <ThemedText style={styles.helpTitle}>
+                  <ThemedText style={[styles.helpTitle, { color: textColor }]}>
                     الإنجليزية (English)
                   </ThemedText>
-                  <ThemedText style={styles.helpDesc}>
+                  <ThemedText style={[styles.helpDesc, { color: iconColor }]}>
                     اكتب بالإنجليزية بالصوتيات (Bismillah) أو بالمعنى
                     (Paradise).
                   </ThemedText>
@@ -135,7 +193,9 @@ export function SearchAdvancedOptions({
               </View>
             </ScrollView>
 
-            <View style={styles.modalFooter}>
+            <View
+              style={[styles.modalFooter, { borderTopColor: hairlineColor }]}
+            >
               <ThemedButton
                 variant="primary"
                 onPress={() => setModalVisible(false)}
@@ -148,18 +208,21 @@ export function SearchAdvancedOptions({
         </View>
       </Modal>
 
-      <View style={styles.header}>
+      <View style={[styles.header, { borderBottomColor: hairlineColor }]}>
         <View style={styles.headerLeft}>
-          <MagnifyingGlassIcon size={16} color="#1976d2" />
-          <ThemedText style={styles.headerTitle}>خيارات البحث</ThemedText>
+          <MagnifyingGlassIcon size={18} color={primaryColor} />
+          <ThemedText style={[styles.headerTitle, { color: primaryColor }]}>
+            خيارات البحث
+          </ThemedText>
         </View>
         <Pressable
           onPress={() => setModalVisible(true)}
           accessibilityRole="button"
           accessibilityLabel="إرشادات البحث"
-          hitSlop={8}
+          hitSlop={10}
+          style={styles.infoButton}
         >
-          <InfoIcon size={20} color="#1976d2" />
+          <InfoIcon size={20} color={primaryColor} />
         </Pressable>
       </View>
 
@@ -169,7 +232,10 @@ export function SearchAdvancedOptions({
             style={[
               styles.optionButton,
               themedOption,
-              advancedOptions.lemma && styles.optionActive,
+              advancedOptions.lemma && {
+                backgroundColor: primaryColor + '16',
+                borderColor: primaryColor,
+              },
               advancedOptions.isRegex && styles.optionDisabled,
             ]}
             onPress={() => !advancedOptions.isRegex && toggleOption('lemma')}
@@ -177,7 +243,11 @@ export function SearchAdvancedOptions({
           >
             <ThemedText
               style={[
-                advancedOptions.lemma && styles.optionActiveText,
+                styles.optionLabel,
+                advancedOptions.lemma && {
+                  color: primaryColor,
+                  fontFamily: 'Tajawal_700Bold',
+                },
                 advancedOptions.isRegex && styles.optionDisabledText,
               ]}
             >
@@ -189,7 +259,10 @@ export function SearchAdvancedOptions({
             style={[
               styles.optionButton,
               themedOption,
-              advancedOptions.root && styles.optionActive,
+              advancedOptions.root && {
+                backgroundColor: primaryColor + '16',
+                borderColor: primaryColor,
+              },
               advancedOptions.isRegex && styles.optionDisabled,
             ]}
             onPress={() => !advancedOptions.isRegex && toggleOption('root')}
@@ -197,7 +270,11 @@ export function SearchAdvancedOptions({
           >
             <ThemedText
               style={[
-                advancedOptions.root && styles.optionActiveText,
+                styles.optionLabel,
+                advancedOptions.root && {
+                  color: primaryColor,
+                  fontFamily: 'Tajawal_700Bold',
+                },
                 advancedOptions.isRegex && styles.optionDisabledText,
               ]}
             >
@@ -209,7 +286,10 @@ export function SearchAdvancedOptions({
             style={[
               styles.optionButton,
               themedOption,
-              advancedOptions.fuzzy && styles.optionActive,
+              advancedOptions.fuzzy && {
+                backgroundColor: primaryColor + '16',
+                borderColor: primaryColor,
+              },
               advancedOptions.isRegex && styles.optionDisabled,
             ]}
             onPress={() => !advancedOptions.isRegex && toggleOption('fuzzy')}
@@ -217,7 +297,11 @@ export function SearchAdvancedOptions({
           >
             <ThemedText
               style={[
-                advancedOptions.fuzzy && styles.optionActiveText,
+                styles.optionLabel,
+                advancedOptions.fuzzy && {
+                  color: primaryColor,
+                  fontFamily: 'Tajawal_700Bold',
+                },
                 advancedOptions.isRegex && styles.optionDisabledText,
               ]}
             >
@@ -229,7 +313,10 @@ export function SearchAdvancedOptions({
             style={[
               styles.optionButton,
               themedOption,
-              advancedOptions.semantic && styles.optionActive,
+              advancedOptions.semantic && {
+                backgroundColor: primaryColor + '16',
+                borderColor: primaryColor,
+              },
               advancedOptions.isRegex && styles.optionDisabled,
             ]}
             onPress={() => !advancedOptions.isRegex && toggleOption('semantic')}
@@ -237,7 +324,11 @@ export function SearchAdvancedOptions({
           >
             <ThemedText
               style={[
-                advancedOptions.semantic && styles.optionActiveText,
+                styles.optionLabel,
+                advancedOptions.semantic && {
+                  color: primaryColor,
+                  fontFamily: 'Tajawal_700Bold',
+                },
                 advancedOptions.isRegex && styles.optionDisabledText,
               ]}
             >
@@ -246,31 +337,37 @@ export function SearchAdvancedOptions({
           </Pressable>
         </View>
 
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: hairlineColor }]} />
 
         <View style={styles.regexContainer}>
           <Pressable
             style={[
               styles.regexButton,
-              { backgroundColor: cardColor },
-              advancedOptions.isRegex && styles.regexActive,
+              {
+                backgroundColor: advancedOptions.isRegex
+                  ? dangerColor
+                  : cardColor,
+                borderColor: dangerColor,
+              },
             ]}
             onPress={() => toggleOption('isRegex')}
           >
             <CodeIcon
               size={16}
-              color={advancedOptions.isRegex ? '#fff' : '#d32f2f'}
+              color={advancedOptions.isRegex ? '#ffffff' : dangerColor}
             />
             <ThemedText
               style={[
                 styles.regexText,
-                advancedOptions.isRegex && styles.regexActiveText,
+                {
+                  color: advancedOptions.isRegex ? '#ffffff' : dangerColor,
+                },
               ]}
             >
               Regex (تعابير نمطية)
             </ThemedText>
           </Pressable>
-          <ThemedText style={[styles.regexHint, { color: textColor }]}>
+          <ThemedText style={[styles.regexHint, { color: iconColor }]}>
             يلغي تفعيل الخيارات الأخرى
           </ThemedText>
         </View>
@@ -281,9 +378,9 @@ export function SearchAdvancedOptions({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: 12,
+    borderRadius: 14,
+    borderWidth: StyleSheet.hairlineWidth,
     marginBottom: 12,
-    backgroundColor: 'rgba(0, 0, 0, 0.02)',
     overflow: 'hidden',
   },
   header: {
@@ -292,8 +389,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0, 0, 0, 0.06)',
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   headerLeft: {
     flexDirection: 'row',
@@ -302,8 +398,13 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#1976d2',
+    fontFamily: 'Tajawal_700Bold',
+  },
+  infoButton: {
+    minWidth: 36,
+    minHeight: 36,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   section: {
     paddingHorizontal: 16,
@@ -312,33 +413,32 @@ const styles = StyleSheet.create({
   optionsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
+    gap: 10,
     justifyContent: 'center',
   },
   optionButton: {
+    minHeight: 44,
     paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
+    paddingVertical: 10,
+    borderRadius: 12,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  optionActive: {
-    backgroundColor: '#e3f2fd',
-    borderColor: '#1976d2',
+  optionLabel: {
+    fontSize: 14,
+    lineHeight: 20,
+    fontFamily: 'Tajawal_500Medium',
+    includeFontPadding: false,
   },
   optionDisabled: {
-    opacity: 0.5,
-  },
-  optionActiveText: {
-    color: '#1976d2',
-    fontWeight: '600',
-    fontSize: 13,
+    opacity: 0.45,
   },
   optionDisabledText: {
     opacity: 0.6,
   },
   divider: {
-    height: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.06)',
+    height: StyleSheet.hairlineWidth,
     marginVertical: 16,
   },
   regexContainer: {
@@ -346,29 +446,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   regexButton: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 8,
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 24,
+    borderRadius: 12,
     borderWidth: 1.5,
-    borderColor: '#d32f2f',
-  },
-  regexActive: {
-    backgroundColor: '#d32f2f',
   },
   regexText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#d32f2f',
-  },
-  regexActiveText: {
-    color: '#fff',
+    lineHeight: 20,
+    fontFamily: 'Tajawal_700Bold',
+    includeFontPadding: false,
   },
   regexHint: {
-    fontSize: 11,
-    opacity: 0.7,
+    fontSize: 12,
   },
   // Modal Styles
   modalOverlay: {
@@ -380,27 +475,20 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: '100%',
+    maxWidth: 520,
     maxHeight: '80%',
-    backgroundColor: '#fff',
     borderRadius: 16,
     overflow: 'hidden',
     elevation: 5,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.25,
-    shadowRadius: 3.84,
   },
   modalHeader: {
     padding: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
-    backgroundColor: '#f8f9fa',
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   modalTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
-    color: '#333',
-    textAlign: 'left', // requested by user
+    fontFamily: 'Tajawal_700Bold',
+    textAlign: 'left',
   },
   modalBody: {
     padding: 20,
@@ -409,54 +497,47 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: 20,
     alignItems: 'flex-start',
+    gap: 12,
   },
   helpIconContainer: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#f0f4f8',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 12,
   },
   helpTextContainer: {
     flex: 1,
+    gap: 4,
   },
   helpTitle: {
     fontSize: 15,
-    fontWeight: '600',
-    color: '#333',
-    marginBottom: 4,
+    fontFamily: 'Tajawal_700Bold',
     textAlign: 'left',
   },
   helpDesc: {
     fontSize: 14,
-    color: '#666',
     lineHeight: 20,
     textAlign: 'left',
   },
   exampleBox: {
-    marginTop: 8,
-    backgroundColor: '#fef2f2',
-    padding: 8,
-    borderRadius: 6,
+    marginTop: 6,
+    padding: 10,
+    borderRadius: 8,
     borderLeftWidth: 3,
-    borderLeftColor: '#ef4444',
   },
   exampleText: {
     fontSize: 13,
-    color: '#b91c1c',
     fontFamily: 'monospace',
     textAlign: 'left',
   },
   modalFooter: {
     padding: 16,
-    borderTopWidth: 1,
-    borderTopColor: '#eee',
+    borderTopWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
   },
   closeButton: {
-    minWidth: 120,
-    width: '50%',
+    minWidth: 140,
+    width: '60%',
   },
 });

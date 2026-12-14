@@ -33,6 +33,7 @@ export const TAFSEER_SIZE_ESTIMATE_BYTES: Record<TafseerKey, number> = {
   saady: 6_600_000,
   tabary: 35_900_000,
   tanweer: 28_800_000,
+  waseet: 19_800_000,
 };
 
 /** Format a byte count as a human-readable Arabic string. */

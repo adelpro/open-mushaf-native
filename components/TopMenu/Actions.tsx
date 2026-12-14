@@ -1,23 +1,35 @@
 /**
- * Icon-only action cluster for TopMenu: Audio, Search, and More (···).
+ * Icon-only action cluster for TopMenu: renders up to 3 user-pinned actions
+ * plus the permanently pinned More (···) button.
  */
 import React from 'react';
 import { Pressable, View } from 'react-native';
 
-import { router } from 'expo-router';
-import { useAtom, useSetAtom } from 'jotai/react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
+import { DotsThreeIcon } from 'phosphor-react-native';
+
 import {
-  DotsThreeIcon,
-  HeadphonesIcon,
-  MagnifyingGlassIcon,
-} from 'phosphor-react-native';
+  audioPlayerVisible,
+  bottomMenuState,
+  pinnedTopMenuActions,
+  topMenuState,
+} from '@/jotai/atoms';
 
-import { audioPlayerVisible, topMenuState } from '@/jotai/atoms';
-
+import { executeTopMenuAction, renderTopMenuActionIcon } from './actionHelpers';
+import {
+  sanitizePinnedActions,
+  TOP_MENU_ACTIONS,
+  type TopMenuActionId,
+} from './actionsRegistry';
 import { styles } from './styles';
 import { TopMenuTheme } from './theme';
+import { useDailyProgress } from './useDailyProgress';
 
 const ICON_SIZE = 20;
+
+const ACTION_BY_ID = Object.fromEntries(
+  TOP_MENU_ACTIONS.map((a) => [a.id, a]),
+) as Record<TopMenuActionId, (typeof TOP_MENU_ACTIONS)[number]>;
 
 interface TopMenuActionsProps {
   theme: TopMenuTheme;
@@ -26,60 +38,70 @@ interface TopMenuActionsProps {
 
 export function TopMenuActions({ theme, onOpenMore }: TopMenuActionsProps) {
   const dismiss = useSetAtom(topMenuState);
+  const rawPinned = useAtomValue(pinnedTopMenuActions);
+  const pinnedIds = sanitizePinnedActions(rawPinned);
   const [audioVisible, setAudioVisible] = useAtom(audioPlayerVisible);
+  const [showBottomMenu, setBottomMenu] = useAtom(bottomMenuState);
+  const progressValue = useDailyProgress();
 
   return (
     <View style={styles.actionsSection}>
-      <Pressable
-        onPress={() => {
-          dismiss(false);
-          setAudioVisible((prev) => !prev);
-        }}
-        accessibilityRole="button"
-        accessibilityLabel="مشغل التلاوة"
-        accessibilityHint="اضغط لإظهار أو إخفاء مشغل التلاوة"
-        accessibilityState={{ expanded: audioVisible }}
-        style={({ pressed }) => [
-          styles.iconButton,
-          {
-            backgroundColor: audioVisible
-              ? theme.actionButtonBackground
-              : 'transparent',
-            opacity: pressed ? 0.65 : 1,
-          },
-        ]}
-      >
-        <HeadphonesIcon
-          size={ICON_SIZE}
-          weight={audioVisible ? 'fill' : 'regular'}
-          color={theme.iconColor}
-        />
-      </Pressable>
+      {pinnedIds.map((id) => {
+        const meta = ACTION_BY_ID[id];
+        const isActive =
+          (id === 'audio' && audioVisible) ||
+          (id === 'fullscreen' && !showBottomMenu);
 
-      <Pressable
-        onPress={() => {
-          dismiss(false);
-          router.push('/search');
-        }}
-        accessibilityRole="button"
-        accessibilityLabel="البحث"
-        accessibilityHint="اضغط لفتح صفحة البحث في القرآن"
-        style={({ pressed }) => [
-          styles.iconButton,
-          { opacity: pressed ? 0.65 : 1 },
-        ]}
-      >
-        <MagnifyingGlassIcon size={ICON_SIZE} color={theme.iconColor} />
-      </Pressable>
+        return (
+          <Pressable
+            key={id}
+            onPress={() =>
+              executeTopMenuAction(id, {
+                dismissTopMenu: dismiss,
+                setBottomMenu,
+                setAudioVisible,
+              })
+            }
+            hitSlop={4}
+            accessibilityRole="button"
+            accessibilityLabel={meta.label}
+            accessibilityHint={meta.accessibilityHint}
+            accessibilityState={
+              id === 'audio' || id === 'fullscreen'
+                ? { expanded: isActive }
+                : undefined
+            }
+            style={({ pressed }) => [
+              styles.iconButton,
+              {
+                backgroundColor: isActive
+                  ? theme.actionButtonBackground
+                  : 'transparent',
+                opacity: pressed ? 0.65 : 1,
+              },
+            ]}
+          >
+            {renderTopMenuActionIcon(id, {
+              size: ICON_SIZE,
+              color: theme.iconColor,
+              showBottomMenu,
+              audioVisible,
+              progressValue,
+              progressTrack: theme.progressTrack,
+            })}
+          </Pressable>
+        );
+      })}
 
       <Pressable
         onPress={() => {
           dismiss(false);
           onOpenMore();
         }}
+        hitSlop={4}
         accessibilityRole="button"
         accessibilityLabel="المزيد"
-        accessibilityHint="اضغط لعرض التقدم ووضع ملء الشاشة"
+        accessibilityHint="اضغط لعرض جميع إجراءات القراءة وتثبيت الأيقونات"
         style={({ pressed }) => [
           styles.iconButton,
           { opacity: pressed ? 0.65 : 1 },

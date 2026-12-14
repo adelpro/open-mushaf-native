@@ -43,6 +43,7 @@ export const TAFSEERS = [
   { id: 'qortoby', arabic: 'القرطبي', scope: 'ayah' as TafseerScope },
   { id: 'tabary', arabic: 'الطبري', scope: 'ayah' as TafseerScope },
   { id: 'tanweer', arabic: 'تفسير التنوير', scope: 'ayah' as TafseerScope },
+  { id: 'waseet', arabic: 'التفسير الوسيط', scope: 'ayah' as TafseerScope },
   {
     id: 'nozool-wahidy',
     arabic: 'أسباب النزول',

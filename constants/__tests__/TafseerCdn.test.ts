@@ -10,6 +10,7 @@ import {
   quranTafseerUrls,
   TAFSEER_CDN_BASE,
   TAFSEER_FALLBACK_CDN_BASE,
+  TAFSEERS_LIST,
   WORD_TAFSEERS_LIST,
 } from '../TafseerCdn';
 
@@ -35,10 +36,15 @@ describe('TafseerCdn compressed .json.gz routing and fallback', () => {
     ]);
   });
 
-  it('exposes word-capable and ayah-capable tafseer lists', () => {
+  it('exposes word-capable and ayah-capable tafseer lists including restored waseet', () => {
+    expect(TAFSEERS_LIST).toHaveLength(12);
     expect(WORD_TAFSEERS_LIST).toEqual(['quran-words', 'earab', 'maany']);
     expect(AYAH_TAFSEERS_LIST).toContain('muyassar');
     expect(AYAH_TAFSEERS_LIST).toContain('quran-words');
+    expect(AYAH_TAFSEERS_LIST).toContain('waseet');
+    expect(quranTafseerUrl('waseet')).toBe(
+      `${TAFSEER_CDN_BASE}/waseet.json.gz`,
+    );
   });
 
   it('decompresses a gzipped .json.gz response via fflate and returns raw bytes + text', async () => {
