@@ -65,6 +65,7 @@ const audioSource = require('@/assets/sounds/page-flip-sound.mp3');
 interface Props {
   handleSetPage: (page: number) => void;
   topOffset: number;
+  onEndOfMushafForward?: () => void;
 }
 
 interface SpreadSlot {
@@ -105,7 +106,11 @@ function buildSpreadSlots(
   return Array.from(byKey.values());
 }
 
-export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
+export function HorizontalMushafPage({
+  handleSetPage,
+  topOffset,
+  onEndOfMushafForward,
+}: Props) {
   const player = useAudioPlayer(audioSource);
   const isFlipSoundEnabled = useAtomValue(flipSound);
   const mushafContrastValue = useAtomValue(mushafContrast);
@@ -217,6 +222,14 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
 
   const handlePageChange = useCallback(
     (delta: number) => {
+      const atEndOfMushaf = spreadMode
+        ? getSpreadPages(currentPage, totalPages).includes(totalPages)
+        : currentPage >= totalPages;
+      if (delta > 0 && atEndOfMushaf) {
+        onEndOfMushafForward?.();
+        return;
+      }
+
       const nextPage = stepSpreadPage(
         currentPage,
         delta,
@@ -241,6 +254,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
       currentPage,
       handleSetPage,
       isFlipSoundEnabled,
+      onEndOfMushafForward,
       player,
       spreadMode,
       surahData,

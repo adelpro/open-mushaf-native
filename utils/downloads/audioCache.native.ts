@@ -33,6 +33,8 @@ export async function getCachedAudioUri(
   }
 }
 
+const inFlightDownloads = new Map<string, Promise<string>>();
+
 export async function cacheSurahAudio(
   recitationId: string | number,
   surahNumber: number,
@@ -41,21 +43,37 @@ export async function cacheSurahAudio(
   const existing = await getCachedAudioUri(recitationId, surahNumber);
   if (existing) return existing;
 
-  const destination = trackFile(recitationId, surahNumber);
-  const tmp = new File(destination.parentDirectory, `${destination.name}.tmp`);
-  try {
-    if (tmp.exists) tmp.delete();
-    await File.downloadFileAsync(remoteUrl, tmp, { idempotent: true });
-    await tmp.move(destination);
-    return destination.uri;
-  } catch {
+  const downloadKey = `${normalizeRecitationId(recitationId)}:${surahNumber}`;
+  const inFlight = inFlightDownloads.get(downloadKey);
+  if (inFlight) return inFlight;
+
+  const promise = (async () => {
+    const destination = trackFile(recitationId, surahNumber);
+    const tmp = new File(
+      destination.parentDirectory,
+      `${destination.name}.tmp`,
+    );
     try {
       if (tmp.exists) tmp.delete();
+      await File.downloadFileAsync(remoteUrl, tmp, { idempotent: true });
+      await tmp.move(destination);
+      return destination.uri;
     } catch {
-      // Ignore cleanup failures.
+      try {
+        if (tmp.exists) tmp.delete();
+      } catch {
+        // Ignore cleanup failures.
+      }
+      return remoteUrl;
     }
-    return remoteUrl;
-  }
+  })().finally(() => {
+    if (inFlightDownloads.get(downloadKey) === promise) {
+      inFlightDownloads.delete(downloadKey);
+    }
+  });
+
+  inFlightDownloads.set(downloadKey, promise);
+  return promise;
 }
 
 function directorySizeRecursive(dir: Directory): number {

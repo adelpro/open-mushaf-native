@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { ArrowRightIcon } from 'phosphor-react-native';
+import { ArrowRightIcon, BookOpenIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/hooks';
@@ -50,7 +50,7 @@ export function RtlStackHeader({
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const router = useRouter();
-  const { cardColor, textColor } = useColors();
+  const { cardColor, primaryColor, textColor } = useColors();
 
   const title =
     typeof options.headerTitle === 'string'
@@ -61,6 +61,10 @@ export function RtlStackHeader({
   const showBack =
     options.headerBackVisible !== false &&
     (canGoBack || route.name === 'downloads');
+  const showMushafReturn =
+    options.headerBackVisible !== false &&
+    !canGoBack &&
+    (route.name === 'search' || route.name === 'navigation');
 
   const handleBack = () => {
     if (navigation.canGoBack()) {
@@ -100,6 +104,28 @@ export function RtlStackHeader({
             accessibilityLabel="رجوع"
           >
             <ArrowRightIcon size={22} color={textColor} />
+          </Pressable>
+        ) : showMushafReturn ? (
+          <Pressable
+            onPress={() => router.navigate('/')}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.mushafReturnButton,
+              {
+                borderColor: primaryColor + '33',
+                backgroundColor: primaryColor + '14',
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="العودة إلى المصحف"
+          >
+            <BookOpenIcon size={18} color={primaryColor} weight="fill" />
+            <ThemedText
+              style={[styles.mushafReturnLabel, { color: primaryColor }]}
+            >
+              المصحف
+            </ThemedText>
           </Pressable>
         ) : (
           <View style={styles.backSpacer} />
@@ -146,6 +172,20 @@ const styles = StyleSheet.create({
   },
   backSpacer: {
     width: 12,
+  },
+  mushafReturnButton: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  mushafReturnLabel: {
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 14,
+    includeFontPadding: false,
   },
   title: {
     flex: 1,

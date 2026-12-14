@@ -98,8 +98,9 @@ export const panGestureSensitivity = createAtomWithStorage<number>(
 );
 
 // Type declarations
-type DailyTrackerProgress = {
+export type DailyTrackerProgress = {
   value: number;
+  pagesRead?: number;
   date: string;
 };
 
@@ -107,8 +108,23 @@ type DailyTrackerProgress = {
 export const dailyTrackerCompleted =
   createAtomWithStorage<DailyTrackerProgress>('DailyTrackerCompleted', {
     value: 0,
+    pagesRead: 0,
     date: new Date().toDateString(),
   });
+
+export type HizbNotificationMilestone = {
+  multiple: number;
+  date: string;
+};
+
+export const hizbNotificationLastMultiple =
+  createAtomWithStorage<HizbNotificationMilestone>(
+    'HizbNotificationLastMultiple',
+    {
+      multiple: 0,
+      date: new Date().toDateString(),
+    },
+  );
 
 export type DailyReadingRecord = {
   hizbsCompleted: number;
@@ -328,6 +344,11 @@ export const audioActiveWord = atom<AudioActiveWord | null>(null);
 export const pinnedTopMenuActions = createAtomWithStorage<TopMenuActionId[]>(
   'PinnedTopMenuActions',
   DEFAULT_PINNED_TOP_MENU_ACTIONS,
+);
+
+export const autoRestartKhatm = createAtomWithStorage<boolean>(
+  'AutoRestartKhatm',
+  false,
 );
 
 // About screen persisted accordion state (sections default to expanded when absent)

@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 
 import * as StoreReview from 'expo-store-review';
-import { useAtom } from 'jotai/react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 import {
   BellIcon,
   BookOpenIcon,
@@ -56,8 +56,11 @@ import {
 import { useColors } from '@/hooks';
 import {
   appTheme,
+  autoRestartKhatm,
+  dailyTrackerCompleted,
   flipSound,
   hizbNotification,
+  hizbNotificationLastMultiple,
   mushafAhkamEnabled,
   mushafContrast,
   mushafNumberingSystem,
@@ -71,6 +74,7 @@ import {
   showTrackerNotification,
 } from '@/jotai/atoms';
 import { isWeb } from '@/utils';
+import { getHizbNotificationInterval } from '@/utils/hizbProgress';
 import {
   getReadingModeByIndex,
   getReadingModeIndex,
@@ -84,6 +88,8 @@ export default function SettingsScreen() {
   const notificationOptions = ['تعطيل', 'حزب', 'جزء'];
   const [HizbNotificationValue, setHizbNotificationValue] =
     useAtom(hizbNotification);
+  const dailyTrackerCompletedValue = useAtomValue(dailyTrackerCompleted);
+  const setLastHizbNotified = useSetAtom(hizbNotificationLastMultiple);
   const { textColor, primaryColor, cardColor, iconColor } = useColors();
   const [mushafContrastValue, setMushafContrastValue] = useAtom(mushafContrast);
   const [panGestureSensitivityValue, setPanGestureSensitivityValue] = useAtom(
@@ -91,6 +97,8 @@ export default function SettingsScreen() {
   );
   const [passengerMotionCuesEnabledValue, setPassengerMotionCuesEnabledValue] =
     useAtom(passengerMotionCuesEnabled);
+  const [autoRestartKhatmValue, setAutoRestartKhatmValue] =
+    useAtom(autoRestartKhatm);
   const [mushafRiwayaValue, setMushafRiwayaValue] = useAtom(mushafRiwaya);
   const [numberingSystemValue, setNumberingSystemValue] = useAtom(
     mushafNumberingSystem,
@@ -132,13 +140,24 @@ export default function SettingsScreen() {
     setPassengerMotionCuesEnabledValue((previousState) => !previousState);
   };
 
-  const handleHizbNotificationValueChange = (value: number) => {
-    if (value === 1 || value === 2) {
-      setHizbNotificationValue(value);
-      return;
-    }
+  const toggleAutoRestartKhatmSwitch = () => {
+    setAutoRestartKhatmValue((previousState) => !previousState);
+  };
 
-    setHizbNotificationValue(0);
+  const handleHizbNotificationValueChange = (value: number) => {
+    const nextSetting = value === 1 || value === 2 ? value : 0;
+    setHizbNotificationValue(nextSetting);
+
+    const today = new Date().toDateString();
+    const interval = getHizbNotificationInterval(nextSetting);
+    const todayProgress =
+      dailyTrackerCompletedValue.date === today
+        ? dailyTrackerCompletedValue.value
+        : 0;
+    setLastHizbNotified({
+      multiple: interval ? Math.floor((todayProgress + 1e-9) / interval) : 0,
+      date: today,
+    });
   };
 
   return (
@@ -599,6 +618,40 @@ export default function SettingsScreen() {
           onValueChange={togglePassengerMotionCuesSwitch}
           seedColor={primaryColor}
           accessibilityLabel="تبديل نقاط ثبات القراءة للراكب"
+        />
+      </Pressable>
+
+      <Pressable
+        style={[
+          styles.settingsSection,
+          { borderColor: textColor, backgroundColor: cardColor },
+        ]}
+        onPress={toggleAutoRestartKhatmSwitch}
+        accessibilityRole="button"
+        accessibilityLabel="البدء تلقائياً من الفاتحة بعد إتمام المصحف"
+        accessibilityState={{ checked: autoRestartKhatmValue }}
+      >
+        <ThemedView
+          style={[styles.iconTextContainer, { alignItems: 'flex-start' }]}
+        >
+          <BookOpenIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedView style={{ backgroundColor: 'transparent', flexShrink: 1 }}>
+            <ThemedText
+              type="defaultSemiBold"
+              style={[styles.itemText, { backgroundColor: cardColor }]}
+            >
+              إتمام المصحف:
+            </ThemedText>
+            <ThemedText style={{ fontSize: 13, opacity: 0.7 }}>
+              البدء تلقائياً من الفاتحة بعد إتمام المصحف
+            </ThemedText>
+          </ThemedView>
+        </ThemedView>
+        <NativeSwitch
+          value={autoRestartKhatmValue}
+          onValueChange={toggleAutoRestartKhatmSwitch}
+          seedColor={primaryColor}
+          accessibilityLabel="تبديل البدء تلقائياً من الفاتحة بعد إتمام المصحف"
         />
       </Pressable>
 

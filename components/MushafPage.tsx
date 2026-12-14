@@ -1,8 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
+  Modal,
   Platform,
   StyleSheet,
+  TouchableOpacity,
   useColorScheme,
 } from 'react-native';
 
@@ -12,7 +14,9 @@ import {
   isAvailableAsync,
 } from 'expo-keep-awake';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useAtomValue, useSetAtom } from 'jotai/react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
+import { getFirstVerseOfPage } from 'open-quran-view/view/rn';
+import { XIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { READING_THEMES } from '@/constants/readingThemes';
@@ -21,22 +25,36 @@ import {
   audioActiveAyah,
   audioAutoPageTurn,
   audioPlayerVisible,
+  autoRestartKhatm,
   dailyTrackerCompleted,
   dailyTrackerGoal,
   hizbNotification,
+  hizbNotificationLastMultiple,
   mushafContrast,
+  mushafRiwaya,
   passengerMotionCuesEnabled,
   readingMode,
   readingTheme,
   showTrackerNotification,
-  yesterdayPage,
 } from '@/jotai/atoms';
-import { calculateThumnsBetweenPages } from '@/utils/hizbProgress';
+import {
+  findPageForVerse,
+  markAutoTurnedPage,
+  PageVerseAnchor,
+} from '@/utils/audioPageSync';
+import {
+  accumulateDailyProgress,
+  checkRepeatingHizbNotification,
+  computeReadingStepDelta,
+} from '@/utils/hizbProgress';
+import { resolveMushafLayout } from '@/utils/mushafLayout';
 import { getSEOMetadataByPage } from '@/utils/quranMetadataUtils';
+import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
 import { HorizontalMushafPage } from './HorizontalMushafPage';
 import { PassengerMotionCuesOverlay } from './PassengerMotionCuesOverlay';
 import { Seo } from './Seo';
+import { ThemedButton } from './ThemedButton';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 import { VerticalMushafList } from './VerticalMushafList';
@@ -50,33 +68,37 @@ import { useNotification } from '../Context/NotificationProvider';
  * @returns A fully interactive Mushaf page view complete with SEO metadata, localized notifications, and touch-drag support.
  */
 export function MushafPage() {
+  const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const mushafContrastValue = useAtomValue(mushafContrast);
   const readingThemeValue = useAtomValue(readingTheme);
   const readingModeValue = useAtomValue(readingMode);
   const passengerMotionCuesEnabledValue = useAtomValue(
     passengerMotionCuesEnabled,
   );
+  const autoRestartKhatmValue = useAtomValue(autoRestartKhatm);
+  const [khatmModalVisible, setKhatmModalVisible] = useState(false);
   const themeConfig =
     READING_THEMES[readingThemeValue] || READING_THEMES.default;
 
   const hizbNotificationValue = useAtomValue(hizbNotification);
-  const [showHizbNotification, setShowHizbNotification] = useState(false);
+  const [lastHizbNotified, setLastHizbNotified] = useAtom(
+    hizbNotificationLastMultiple,
+  );
 
   const setDailyTrackerCompletedValue = useSetAtom(dailyTrackerCompleted);
 
   const showTrackerNotificationValue = useAtomValue(showTrackerNotification);
   const [showGoalNotification, setShowGoalNotification] = useState(false);
 
-  const yesterdayPageValue = useAtomValue(yesterdayPage);
   const [progressValue, setProgressValue] = useState(0);
   const dailyTrackerGoalValue = useAtomValue(dailyTrackerGoal);
   const dailyTrackerCompletedValue = useAtomValue(dailyTrackerCompleted);
+  const previousTrackedPageRef = useRef<number | null>(null);
 
   const {
-    ayaData,
     thumnData,
     surahData,
-    hizbData,
+    specsData,
     isLoading: metadataIsLoading,
     error: metadataError,
   } = useQuranMetadata();
@@ -84,13 +106,13 @@ export function MushafPage() {
   const isAudioVisible = useAtomValue(audioPlayerVisible);
   const autoPageTurnEnabled = useAtomValue(audioAutoPageTurn);
   const lastAutoTurnKeyRef = useRef<string | null>(null);
+  const prevPageForAutoTurnRef = useRef<number | null>(null);
 
-  const { specsData } = useQuranMetadata();
   const { defaultNumberOfPages } = specsData;
   const { notify } = useNotification();
 
   const colorScheme = useColorScheme();
-  const { appTheme, tintColor, ivoryColor } = useColors();
+  const { appTheme, tintColor, ivoryColor, cardColor, iconColor } = useColors();
   const router = useRouter();
 
   const { currentPage, setCurrentPage, isTemporaryNavigation } =
@@ -121,35 +143,6 @@ export function MushafPage() {
     return () => clearTimeout(timer);
   }, [showGoalNotification]);
 
-  useEffect(() => {
-    const hizb = hizbData.find((hizb) => hizb.startingPage === currentPage);
-    const currentHizbNumber = hizb && hizb.number !== 1 ? hizb.number : null;
-
-    const shouldShowHizbNotification = (() => {
-      if (!currentHizbNumber || hizbNotificationValue === 0) return false;
-      if (hizbNotificationValue === 1) return true;
-      if (hizbNotificationValue === 2) return currentHizbNumber % 2 !== 0;
-      return false;
-    })();
-
-    if (shouldShowHizbNotification) {
-      setShowHizbNotification(true);
-    }
-  }, [currentPage, hizbData, hizbNotificationValue]);
-
-  // Disable showHizbNotification after 3sec
-  useEffect(() => {
-    if (!showHizbNotification) {
-      return;
-    }
-
-    const timer = setTimeout(() => {
-      setShowHizbNotification(false);
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, [showHizbNotification]);
-
   // Progress calculation effect
   useEffect(() => {
     const newProgress =
@@ -174,51 +167,78 @@ export function MushafPage() {
     [currentPage, defaultNumberOfPages, router, temporary, setCurrentPage],
   );
 
-  // Auto page turn while recitation advances across pages (ayaData is 1-indexed).
+  const handleRestartFromFatiha = useCallback(() => {
+    setKhatmModalVisible(false);
+    handleSetPage(1);
+    triggerSelectionHaptic();
+  }, [handleSetPage]);
+
+  const handleEndOfMushafForward = useCallback(() => {
+    if (autoRestartKhatmValue) {
+      handleRestartFromFatiha();
+      return;
+    }
+    setKhatmModalVisible(true);
+  }, [autoRestartKhatmValue, handleRestartFromFatiha]);
+
+  // Auto page turn while recitation advances across layout pages.
   useEffect(() => {
     if (!autoPageTurnEnabled || !isAudioVisible || !activeAudioAyah) {
       lastAutoTurnKeyRef.current = null;
+      prevPageForAutoTurnRef.current = currentPage;
       return;
     }
     const key = `${activeAudioAyah.surah}:${activeAudioAyah.aya}`;
+    const pageChangedWithoutAyahChange =
+      prevPageForAutoTurnRef.current !== null &&
+      prevPageForAutoTurnRef.current !== currentPage &&
+      key === lastAutoTurnKeyRef.current;
+    prevPageForAutoTurnRef.current = currentPage;
+    if (pageChangedWithoutAyahChange) return;
     if (key === lastAutoTurnKeyRef.current) return;
     lastAutoTurnKeyRef.current = key;
 
-    const currentPageAyas = ayaData[currentPage];
-    if (
-      currentPageAyas?.some(
-        (entry) =>
-          entry[0] === activeAudioAyah.surah &&
-          entry[1] === activeAudioAyah.aya,
-      )
-    ) {
-      return;
-    }
+    if (!defaultNumberOfPages || defaultNumberOfPages < 1) return;
 
-    let targetPage: number | null = null;
-    for (let page = 1; page < ayaData.length; page++) {
-      const pageAyas = ayaData[page];
-      if (
-        pageAyas?.some(
-          (entry) =>
-            entry[0] === activeAudioAyah.surah &&
-            entry[1] === activeAudioAyah.aya,
-        )
-      ) {
-        targetPage = page;
-        break;
+    const layout = resolveMushafLayout(mushafRiwayaValue);
+    let cancelled = false;
+
+    const getPageStart = async (
+      page: number,
+    ): Promise<PageVerseAnchor | null> => {
+      const loc = await getFirstVerseOfPage(page, layout);
+      if (!loc) return null;
+      return {
+        surah: loc.surah,
+        verse: loc.verse,
+        wordPosition: loc.wordPosition > 0 ? loc.wordPosition : 1,
+      };
+    };
+
+    void findPageForVerse(
+      { surah: activeAudioAyah.surah, verse: activeAudioAyah.aya },
+      currentPage,
+      defaultNumberOfPages,
+      getPageStart,
+    ).then((targetPage) => {
+      if (cancelled) return;
+      if (targetPage && targetPage !== currentPage) {
+        markAutoTurnedPage(targetPage);
+        handleSetPage(targetPage);
       }
-    }
-    if (targetPage && targetPage !== currentPage) {
-      handleSetPage(targetPage);
-    }
+    });
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     activeAudioAyah,
     autoPageTurnEnabled,
-    ayaData,
     currentPage,
+    defaultNumberOfPages,
     handleSetPage,
     isAudioVisible,
+    mushafRiwayaValue,
   ]);
 
   useEffect(() => {
@@ -243,26 +263,29 @@ export function MushafPage() {
   }, []);
 
   useEffect(() => {
-    // Hizb notification logic
-    const hizb = hizbData.find((hizb) => hizb.startingPage === currentPage);
-    const currentHizbNumber = hizb && hizb.number !== 1 ? hizb.number : null;
+    if (dailyTrackerCompletedValue.value <= 0) return;
+    const today = new Date().toDateString();
+    const lastMultiple =
+      lastHizbNotified.date === today ? lastHizbNotified.multiple : 0;
+    const result = checkRepeatingHizbNotification(
+      dailyTrackerCompletedValue.value,
+      hizbNotificationValue,
+      lastMultiple,
+    );
+    if (!result.shouldNotify || !result.message) return;
 
-    // Show Hizb notification if needed
-    if (showHizbNotification && currentHizbNumber !== null) {
-      notify(
-        hizbNotificationValue === 2
-          ? `الجزء - ${(currentHizbNumber - 1)?.toString()}`
-          : `الحزب - ${currentHizbNumber?.toString()}`,
-        'hizb_notification',
-        'neutral',
-      );
-    }
+    setLastHizbNotified({
+      multiple: result.nextMultiple,
+      date: today,
+    });
+    notify(result.message, 'hizb_notification', 'neutral');
   }, [
-    currentPage,
-    hizbData,
+    dailyTrackerCompletedValue.value,
     hizbNotificationValue,
+    lastHizbNotified.date,
+    lastHizbNotified.multiple,
     notify,
-    showHizbNotification,
+    setLastHizbNotified,
   ]);
 
   useEffect(() => {
@@ -277,30 +300,34 @@ export function MushafPage() {
   }, [notify, showGoalNotification, showTrackerNotificationValue]);
 
   useEffect(() => {
-    // Skip page jumps (search, jump-to-page, jump-to-surah). These change
-    // `currentPage` without the user actually reading, and we must not treat
-    // the resulting page delta as "hizbs completed today" — otherwise a
-    // single search from page 50 to page 200 would inflate today's progress
-    // by ~18 hizbs.
-    if (isTemporaryNavigation) return;
-    if (typeof currentPage === 'number') {
-      // Calculate thumns read between yesterday's page and current page
-      const numberOfThumn = calculateThumnsBetweenPages(
-        yesterdayPageValue.value,
-        currentPage,
-        thumnData,
-      );
-
-      // Update the progress state with new object format
-      setDailyTrackerCompletedValue({
-        value: numberOfThumn / 8,
-        date: new Date().toDateString(),
-      });
+    // Skip page jumps (search, jump-to-page, jump-to-surah) and accumulate
+    // incremental forward reading steps so earned daily progress is never lost.
+    if (isTemporaryNavigation) {
+      previousTrackedPageRef.current = null;
+      return;
     }
+    if (typeof currentPage !== 'number' || thumnData.length === 0) return;
+
+    const prevPage = previousTrackedPageRef.current;
+    previousTrackedPageRef.current = currentPage;
+    if (prevPage === null || prevPage === currentPage) return;
+
+    const delta = computeReadingStepDelta(
+      prevPage,
+      currentPage,
+      thumnData,
+      false,
+      2,
+    );
+    if (delta.pagesDelta <= 0 && delta.hizbsDelta <= 0) return;
+
+    const today = new Date().toDateString();
+    setDailyTrackerCompletedValue((prev) =>
+      accumulateDailyProgress(prev, delta, today),
+    );
   }, [
     isTemporaryNavigation,
     currentPage,
-    yesterdayPageValue,
     thumnData,
     setDailyTrackerCompletedValue,
   ]);
@@ -365,8 +392,65 @@ export function MushafPage() {
       <HorizontalMushafPage
         handleSetPage={handleSetPage}
         topOffset={topOffset}
+        onEndOfMushafForward={handleEndOfMushafForward}
       />
       {passengerMotionCuesEnabledValue && <PassengerMotionCuesOverlay />}
+      <Modal
+        animationType="fade"
+        transparent
+        visible={khatmModalVisible}
+        onRequestClose={() => setKhatmModalVisible(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setKhatmModalVisible(false)}
+          accessibilityLabel="إغلاق نافذة إتمام المصحف"
+          accessibilityRole="button"
+        >
+          <ThemedView
+            style={[styles.modalContent, { backgroundColor: cardColor }]}
+            onStartShouldSetResponder={() => true}
+          >
+            <ThemedView
+              style={[styles.modalHeader, { borderBottomColor: ivoryColor }]}
+            >
+              <ThemedText style={styles.modalTitle}>ختم المصحف</ThemedText>
+              <TouchableOpacity
+                style={styles.closeButton}
+                onPress={() => setKhatmModalVisible(false)}
+                accessibilityRole="button"
+                accessibilityLabel="إغلاق نافذة إتمام المصحف"
+              >
+                <XIcon size={24} color={iconColor} />
+              </TouchableOpacity>
+            </ThemedView>
+
+            <ThemedText style={styles.modalMessage}>
+              لقد أتممت قراءة المصحف — هل تريد البدء من جديد من سورة الفاتحة؟
+            </ThemedText>
+
+            <ThemedView style={styles.modalActions}>
+              <ThemedButton
+                inline
+                variant="outlined-primary"
+                onPress={() => setKhatmModalVisible(false)}
+                style={styles.modalButton}
+              >
+                ابقَ هنا
+              </ThemedButton>
+              <ThemedButton
+                inline
+                variant="primary"
+                onPress={handleRestartFromFatiha}
+                style={styles.modalButton}
+              >
+                ابدأ من الفاتحة
+              </ThemedButton>
+            </ThemedView>
+          </ThemedView>
+        </TouchableOpacity>
+      </Modal>
     </>
   );
 }
@@ -384,5 +468,59 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 5,
+    paddingVertical: 20,
+  },
+  modalContent: {
+    width: '90%',
+    maxWidth: 400,
+    borderRadius: 12,
+    padding: 16,
+    elevation: 5,
+    alignSelf: 'center',
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+    paddingBottom: 8,
+    borderBottomWidth: 1,
+    minHeight: 40,
+    backgroundColor: 'transparent',
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontFamily: 'Tajawal_700Bold',
+    textAlignVertical: 'center',
+  },
+  closeButton: {
+    padding: 4,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalMessage: {
+    fontSize: 16,
+    marginBottom: 20,
+    textAlign: 'center',
+    fontFamily: 'Tajawal_400Regular',
+    lineHeight: 26,
+  },
+  modalActions: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 12,
+    width: '100%',
+    backgroundColor: 'transparent',
+  },
+  modalButton: {
+    flex: 1,
+    minHeight: 46,
   },
 });

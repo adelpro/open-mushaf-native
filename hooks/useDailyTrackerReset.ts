@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef } from 'react';
 
-import { useAtom, useAtomValue } from 'jotai/react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 
 import { CHART_PERIODS } from '@/constants';
 import {
   currentSavedPage,
   DailyReadingRecord,
   dailyTrackerCompleted,
+  hizbNotificationLastMultiple,
   readingHistory,
   yesterdayPage,
 } from '@/jotai/atoms';
@@ -15,6 +16,7 @@ export function useDailyTrackerReset() {
   const [dailyTracker, setDailyTracker] = useAtom(dailyTrackerCompleted);
   const [yesterday, setYesterday] = useAtom(yesterdayPage);
   const [history, setHistory] = useAtom(readingHistory);
+  const setLastNotifiedMultiple = useSetAtom(hizbNotificationLastMultiple);
   const currentPage = useAtomValue(currentSavedPage);
 
   const hasRunRef = useRef(false);
@@ -31,7 +33,8 @@ export function useDailyTrackerReset() {
     const today = new Date().toDateString();
 
     if (tracker.date !== today) {
-      const pagesRead = Math.max(0, savedPage - yesterdayPageValue.value);
+      const pagesRead =
+        tracker.pagesRead ?? Math.max(0, savedPage - yesterdayPageValue.value);
 
       if (tracker.value > 0 || pagesRead > 0) {
         const entry: DailyReadingRecord = {
@@ -77,6 +80,12 @@ export function useDailyTrackerReset() {
 
       setDailyTracker({
         value: 0,
+        pagesRead: 0,
+        date: today,
+      });
+
+      setLastNotifiedMultiple({
+        multiple: 0,
         date: today,
       });
     } else if (yesterdayPageValue.date !== today) {
@@ -92,6 +101,7 @@ export function useDailyTrackerReset() {
     currentPage,
     setDailyTracker,
     setHistory,
+    setLastNotifiedMultiple,
     setYesterday,
   ]);
 

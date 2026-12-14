@@ -16,6 +16,8 @@ type Props = {
   setActiveTab: (tab: ListTabs) => void;
   /** Active selected key. */
   activeTab: ListTabs;
+  /** Whether to pad the top safe-area inset (disabled when rendered below a screen header). */
+  includeTopInset?: boolean;
 };
 
 /**
@@ -25,7 +27,11 @@ type Props = {
  * @param props - Mapped state bindings.
  * @returns A `<View>` displaying 2 labeled tabs triggering state changes on press.
  */
-export function TopTabs({ activeTab, setActiveTab }: Props) {
+export function TopTabs({
+  activeTab,
+  setActiveTab,
+  includeTopInset = true,
+}: Props) {
   const { backgroundColor, textColor } = useColors();
   const { top, left, right } = useSafeAreaInsets();
   const { isLandscape } = useOrientation();
@@ -39,7 +45,7 @@ export function TopTabs({ activeTab, setActiveTab }: Props) {
       style={[
         styles.container,
         {
-          paddingTop: isLandscape ? 0 : top,
+          paddingTop: includeTopInset && !isLandscape ? top : 0,
           paddingLeft: left,
           paddingRight: right,
         },

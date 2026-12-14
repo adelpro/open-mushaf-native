@@ -1,19 +1,83 @@
 import { useState } from 'react';
-import { StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 
-import { ChapterList, Seo, SurahList, ThemedView, TopTabs } from '@/components';
+import { useRouter } from 'expo-router';
+import { BookOpenIcon } from 'phosphor-react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import {
+  ChapterList,
+  Seo,
+  SurahList,
+  ThemedText,
+  ThemedView,
+  TopTabs,
+} from '@/components';
+import { useColors } from '@/hooks';
 import { ListTabs } from '@/types';
 
 export default function ListsScreen() {
   const [activeTab, setActiveTab] = useState<ListTabs>('surahs');
+  const router = useRouter();
+  const insets = useSafeAreaInsets();
+  const colorScheme = useColorScheme();
+  const { cardColor, primaryColor, textColor } = useColors();
+
+  const headerBg = colorScheme === 'dark' ? '#121212' : cardColor;
+  const borderColor =
+    colorScheme === 'dark' ? 'rgba(255,255,255,0.12)' : 'rgba(0,0,0,0.08)';
 
   return (
-    <ThemedView style={[styles.container]}>
+    <ThemedView style={styles.container}>
       <Seo
         title="القوائم"
         description="قائمة السور والأجزاء - المصحف المفتوح"
       />
-      <TopTabs activeTab={activeTab} setActiveTab={setActiveTab} />
+      <View
+        style={[
+          styles.headerWrapper,
+          {
+            paddingTop: insets.top,
+            backgroundColor: headerBg,
+            borderBottomColor: borderColor,
+          },
+        ]}
+      >
+        <View style={styles.headerBar}>
+          <ThemedText
+            numberOfLines={1}
+            style={[styles.headerTitle, { color: textColor }]}
+          >
+            الفهرس
+          </ThemedText>
+
+          <Pressable
+            onPress={() => router.navigate('/')}
+            hitSlop={8}
+            style={({ pressed }) => [
+              styles.returnButton,
+              {
+                borderColor: primaryColor + '33',
+                backgroundColor: primaryColor + '14',
+                opacity: pressed ? 0.7 : 1,
+              },
+            ]}
+            accessibilityRole="button"
+            accessibilityLabel="العودة إلى المصحف"
+          >
+            <BookOpenIcon size={18} color={primaryColor} weight="fill" />
+            <ThemedText style={[styles.returnLabel, { color: primaryColor }]}>
+              المصحف
+            </ThemedText>
+          </Pressable>
+        </View>
+      </View>
+
+      <TopTabs
+        activeTab={activeTab}
+        setActiveTab={setActiveTab}
+        includeTopInset={false}
+      />
       <ThemedView style={styles.listContainer}>
         {activeTab === 'juzs' && <ChapterList />}
         {activeTab === 'surahs' && <SurahList />}
@@ -25,6 +89,44 @@ export default function ListsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+  },
+  headerWrapper: {
+    width: '100%',
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  headerBar: {
+    height: 52,
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    direction: 'ltr',
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    gap: 12,
+  },
+  headerTitle: {
+    flex: 1,
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 19,
+    textAlign: 'right',
+    writingDirection: 'rtl',
+    includeFontPadding: false,
+  },
+  returnButton: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  returnLabel: {
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 14,
+    includeFontPadding: false,
   },
   listContainer: {
     flex: 1,

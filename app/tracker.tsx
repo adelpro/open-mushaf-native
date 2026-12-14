@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 import { Modal, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 
 import { Stack } from 'expo-router';
-import { useAtom } from 'jotai/react';
+import { useAtom, useSetAtom } from 'jotai/react';
 import {
   ArrowsClockwiseIcon,
   BookOpenIcon,
@@ -24,6 +24,7 @@ import { useColors, useCurrentPage, useUpdateAndroidWidget } from '@/hooks';
 import {
   dailyTrackerCompleted,
   dailyTrackerGoal,
+  hizbNotificationLastMultiple,
   yesterdayPage,
 } from '@/jotai/atoms';
 
@@ -40,6 +41,7 @@ export default function TrackerScreen() {
     dailyTrackerCompleted,
   );
   const [yesterdayPageValue, setYesterdayPageValue] = useAtom(yesterdayPage);
+  const setLastNotifiedMultiple = useSetAtom(hizbNotificationLastMultiple);
   // Add state for modal visibility
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
 
@@ -61,16 +63,22 @@ export default function TrackerScreen() {
 
   // Consolidated reset logic into one function
   const performReset = async () => {
+    const today = new Date().toDateString();
     if (typeof savedPage === 'number' && savedPage > 0) {
       setYesterdayPageValue({
         value: savedPage,
-        date: new Date().toDateString(),
+        date: today,
       });
     }
 
     setDailyTrackerCompletedValue({
       value: 0,
-      date: new Date().toDateString(),
+      pagesRead: 0,
+      date: today,
+    });
+    setLastNotifiedMultiple({
+      multiple: 0,
+      date: today,
     });
     // Update Android widget
     await updateAndroidWidget();
@@ -203,9 +211,9 @@ export default function TrackerScreen() {
             </ThemedText>
 
             <ThemedText style={[styles.infoText, { color: primaryColor }]}>
-              يُحسب الورد الْيَوْمِيُّ من خلال مقارنة الصفحة الحالية (صفحة{' '}
-              {typeof savedPage === 'number' ? savedPage : 'غير محددة'}) بآخر
-              صفحة قرأتها بالأمس، وتحديد عدد الأحزاب المقروءة.
+              يُحسب الورد الْيَوْمِيُّ تراكمياً عند قراءة الصفحات (الصفحة
+              الحالية {typeof savedPage === 'number' ? savedPage : 'غير محددة'})
+              دون أن يتأثر بالتنقل أو البحث.
             </ThemedText>
 
             <ThemedView style={styles.resetButtonsContainer}>

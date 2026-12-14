@@ -56,7 +56,9 @@ export function useReadingChartData(
   const [periodIndex, setPeriodIndex] = useState(0);
   const period = CHART_PERIODS[periodIndex].days;
 
-  const todayPagesRead = Math.max(0, (savedPage as number) - yesterday.value);
+  const todayPagesRead =
+    todayTracker.pagesRead ??
+    Math.max(0, (savedPage as number) - yesterday.value);
 
   // True when the chart is fed generated demo history instead of the user's
   // own records. Returned so the UI can label the stats as demo data rather

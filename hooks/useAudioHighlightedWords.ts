@@ -22,22 +22,35 @@ export function useAudioHighlightedWords(
     id: number;
   } | null>(null);
 
+  const activeSurah = activeAudioWord?.surah;
+  const activeAya = activeAudioWord?.aya;
+  const activePosition = activeAudioWord?.position;
+
   const wordKey =
-    isAudioVisible && activeAudioWord
-      ? `${layout}:${activeAudioWord.surah}:${activeAudioWord.aya}:${activeAudioWord.position}`
+    isAudioVisible &&
+    activeSurah != null &&
+    activeAya != null &&
+    activePosition != null
+      ? `${layout}:${activeSurah}:${activeAya}:${activePosition}`
       : null;
 
   useEffect(() => {
-    if (!isAudioVisible || !activeAudioWord || !wordKey) {
+    if (
+      !isAudioVisible ||
+      activeSurah == null ||
+      activeAya == null ||
+      activePosition == null ||
+      !wordKey
+    ) {
       setResolvedWord(null);
       return;
     }
 
     let active = true;
     void getWordIdForAyahPosition(
-      activeAudioWord.surah,
-      activeAudioWord.aya,
-      activeAudioWord.position,
+      activeSurah,
+      activeAya,
+      activePosition,
       layout,
     )
       .then((id) => {
@@ -49,21 +62,35 @@ export function useAudioHighlightedWords(
     return () => {
       active = false;
     };
-  }, [activeAudioWord, isAudioVisible, layout, wordKey]);
+  }, [activeAya, activePosition, activeSurah, isAudioVisible, layout, wordKey]);
 
   return useMemo(() => {
-    if (!isAudioVisible || !activeAudioWord) return undefined;
+    if (
+      !isAudioVisible ||
+      activeSurah == null ||
+      activeAya == null ||
+      activePosition == null
+    ) {
+      return undefined;
+    }
     const matchedId =
       resolvedWord && resolvedWord.key === wordKey
         ? resolvedWord.id
         : undefined;
     return [
       {
-        surah: activeAudioWord.surah,
-        verse: activeAudioWord.aya,
-        position: activeAudioWord.position,
+        surah: activeSurah,
+        verse: activeAya,
+        position: activePosition,
         ...(matchedId != null ? { id: matchedId } : {}),
       },
     ];
-  }, [activeAudioWord, isAudioVisible, resolvedWord, wordKey]);
+  }, [
+    activeAya,
+    activePosition,
+    activeSurah,
+    isAudioVisible,
+    resolvedWord,
+    wordKey,
+  ]);
 }

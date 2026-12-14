@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
@@ -33,6 +33,12 @@ import {
   bottomMenuState,
   mushafRiwaya,
 } from '@/jotai/atoms';
+import {
+  consumeAutoTurnedPage,
+  isVerseInPageBounds,
+  PageVerseAnchor,
+  PageVerseBounds,
+} from '@/utils/audioPageSync';
 import { Mp3QuranV4Recitation } from '@/utils/mp3quranV4Audio';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 
@@ -56,7 +62,7 @@ export function AudioMiniPlayer() {
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const insets = useSafeAreaInsets();
-  const { ayaData } = useQuranMetadata();
+  const { ayaData, surahData } = useQuranMetadata();
   const {
     primaryColor,
     cardColor,
@@ -68,34 +74,34 @@ export function AudioMiniPlayer() {
   } = useColors();
   const [moreOpen, setMoreOpen] = useState(false);
   const [reciterQuery, setReciterQuery] = useState('');
-  const [resolvedStart, setResolvedStart] = useState<{
+  const [resolvedPage, setResolvedPage] = useState<{
     pageKey: string;
-    surah: number;
-    aya: number;
-    wordPosition: number;
+    start: PageVerseAnchor;
+    nextStart: PageVerseAnchor | null;
   } | null>(null);
-
-  const pageAyahKeys = useMemo(() => {
-    const keys = new Set<string>();
-    const entries = ayaData[currentPage];
-    if (entries) {
-      for (const entry of entries) {
-        keys.add(`${entry[0]}:${entry[1]}`);
-      }
-    }
-    return keys;
-  }, [ayaData, currentPage]);
 
   const pageKey = `${layout}:${currentPage}`;
   useEffect(() => {
     let active = true;
-    void getFirstVerseOfPage(currentPage, layout).then((loc) => {
+    void Promise.all([
+      getFirstVerseOfPage(currentPage, layout),
+      getFirstVerseOfPage(currentPage + 1, layout),
+    ]).then(([loc, nextLoc]) => {
       if (!active || !loc) return;
-      setResolvedStart({
+      setResolvedPage({
         pageKey,
-        surah: loc.surah,
-        aya: loc.verse,
-        wordPosition: loc.wordPosition > 0 ? loc.wordPosition : 1,
+        start: {
+          surah: loc.surah,
+          verse: loc.verse,
+          wordPosition: loc.wordPosition > 0 ? loc.wordPosition : 1,
+        },
+        nextStart: nextLoc
+          ? {
+              surah: nextLoc.surah,
+              verse: nextLoc.verse,
+              wordPosition: nextLoc.wordPosition > 0 ? nextLoc.wordPosition : 1,
+            }
+          : null,
       });
     });
     return () => {
@@ -103,12 +109,20 @@ export function AudioMiniPlayer() {
     };
   }, [currentPage, layout, pageKey]);
 
+  const pageBounds = useMemo<PageVerseBounds | null>(() => {
+    if (!resolvedPage || resolvedPage.pageKey !== pageKey) return null;
+    return {
+      start: resolvedPage.start,
+      nextStart: resolvedPage.nextStart,
+    };
+  }, [pageKey, resolvedPage]);
+
   const pageMeta = useMemo(() => {
-    if (resolvedStart && resolvedStart.pageKey === pageKey) {
+    if (resolvedPage && resolvedPage.pageKey === pageKey) {
       return {
-        surah: resolvedStart.surah,
-        aya: resolvedStart.aya,
-        wordPosition: resolvedStart.wordPosition,
+        surah: resolvedPage.start.surah,
+        aya: resolvedPage.start.verse,
+        wordPosition: resolvedPage.start.wordPosition,
       };
     }
     const first = ayaData[currentPage]?.[0];
@@ -117,7 +131,7 @@ export function AudioMiniPlayer() {
       aya: first?.[1] ?? 1,
       wordPosition: 1,
     };
-  }, [ayaData, currentPage, pageKey, resolvedStart]);
+  }, [ayaData, currentPage, pageKey, resolvedPage]);
 
   const {
     recitations,
@@ -130,8 +144,10 @@ export function AudioMiniPlayer() {
     autoPageTurn,
     continueNextSurah,
     loading,
+    isPendingPlay,
     error,
     togglePlayPause,
+    playSurahAyah,
     nextAyah,
     prevAyah,
     cyclePlaybackRate,
@@ -139,13 +155,67 @@ export function AudioMiniPlayer() {
     toggleAutoPageTurn,
     toggleContinueNextSurah,
     selectRecitation,
+    resetTrack,
     stop,
   } = useQuranAudioPlayer(
     pageMeta.surah,
     pageMeta.aya,
     pageMeta.wordPosition,
-    pageAyahKeys,
+    pageBounds,
   );
+
+  const prevVisibleRef = useRef(visible);
+  useEffect(() => {
+    if (prevVisibleRef.current && !visible) {
+      stop();
+    }
+    prevVisibleRef.current = visible;
+  }, [stop, visible]);
+
+  const lastSyncedPageKeyRef = useRef(pageKey);
+  useEffect(() => {
+    if (!visible) {
+      lastSyncedPageKeyRef.current = pageKey;
+      return;
+    }
+    if (!resolvedPage || resolvedPage.pageKey !== pageKey) return;
+    if (lastSyncedPageKeyRef.current === pageKey) return;
+    lastSyncedPageKeyRef.current = pageKey;
+
+    if (consumeAutoTurnedPage(currentPage)) return;
+
+    const activeIsOnNewPage =
+      activeAyah != null &&
+      isVerseInPageBounds(
+        { surah: activeAyah.surah, verse: activeAyah.aya },
+        pageBounds,
+      );
+    if (activeIsOnNewPage) return;
+
+    if (status.playing || loading || status.isBuffering || isPendingPlay) {
+      void playSurahAyah(
+        resolvedPage.start.surah,
+        resolvedPage.start.verse,
+        resolvedPage.start.wordPosition,
+      );
+    } else if (currentTrack) {
+      resetTrack();
+    }
+  }, [
+    activeAyah,
+    currentPage,
+    currentTrack,
+    isPendingPlay,
+    loading,
+    pageBounds,
+    pageKey,
+    playSurahAyah,
+    resetTrack,
+    resolvedPage,
+    status.isBuffering,
+    status.playing,
+    visible,
+  ]);
 
   const filteredRecitations = useMemo(() => {
     const query = reciterQuery.trim();
@@ -154,6 +224,11 @@ export function AudioMiniPlayer() {
       (r) => r.reciterName.includes(query) || r.riwayahName.includes(query),
     );
   }, [recitations, reciterQuery]);
+
+  const pageSurahName = useMemo(
+    () => surahData.find((s) => s.number === pageMeta.surah)?.name,
+    [pageMeta.surah, surahData],
+  );
 
   if (!visible) return null;
 
@@ -164,7 +239,9 @@ export function AudioMiniPlayer() {
 
   const titleText = currentTrack
     ? `سورة ${currentTrack.surahName}${activeAyah ? ` • آية ${activeAyah.aya}` : ''}`
-    : `صفحة ${currentPage} • آية ${pageMeta.aya}`;
+    : pageSurahName
+      ? `سورة ${pageSurahName} • آية ${pageMeta.aya}`
+      : `صفحة ${currentPage} • آية ${pageMeta.aya}`;
 
   const handleClosePlayer = () => {
     stop();
