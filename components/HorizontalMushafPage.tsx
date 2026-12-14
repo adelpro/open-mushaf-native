@@ -33,6 +33,7 @@ import {
 import {
   audioActiveAyah,
   audioActiveWord,
+  audioAyahHighlightEnabled,
   audioPlayerVisible,
   flipSound,
   mushafAhkamEnabled,
@@ -144,17 +145,18 @@ export function HorizontalMushafPage({
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const ayahHighlightEnabled = useAtomValue(audioAyahHighlightEnabled);
   const setShowTopMenu = useSetAtom(topMenuState);
   const highlightedVerse = useMemo(
     () =>
-      isAudioVisible && activeAudioAyah
+      ayahHighlightEnabled && isAudioVisible && activeAudioAyah
         ? { surah: activeAudioAyah.surah, verse: activeAudioAyah.aya }
         : null,
-    [activeAudioAyah, isAudioVisible],
+    [activeAudioAyah, ayahHighlightEnabled, isAudioVisible],
   );
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const highlightedWords = useAudioHighlightedWords(
-    isAudioVisible,
+    ayahHighlightEnabled && isAudioVisible,
     activeAudioWord,
     layout,
   );

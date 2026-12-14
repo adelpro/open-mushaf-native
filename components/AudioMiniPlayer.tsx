@@ -143,6 +143,7 @@ export function AudioMiniPlayer() {
     repeatMode,
     autoPageTurn,
     continueNextSurah,
+    ayahHighlightEnabled,
     loading,
     isPendingPlay,
     error,
@@ -154,6 +155,7 @@ export function AudioMiniPlayer() {
     cycleRepeatMode,
     toggleAutoPageTurn,
     toggleContinueNextSurah,
+    toggleAyahHighlight,
     selectRecitation,
     resetTrack,
     stop,
@@ -524,7 +526,7 @@ export function AudioMiniPlayer() {
 
             <Pressable
               onPress={toggleContinueNextSurah}
-              style={styles.toggleRowLast}
+              style={[styles.toggleRow, { borderBottomColor: hairlineColor }]}
               accessibilityRole="switch"
               accessibilityState={{ checked: continueNextSurah }}
               accessibilityLabel="متابعة السورة التالية"
@@ -544,6 +546,31 @@ export function AudioMiniPlayer() {
                 onValueChange={toggleContinueNextSurah}
                 trackColor={{ false: hairlineColor, true: primaryColor + '88' }}
                 thumbColor={continueNextSurah ? primaryColor : '#f4f3f4'}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={toggleAyahHighlight}
+              style={styles.toggleRowLast}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: ayahHighlightEnabled }}
+              accessibilityLabel="تمييز الآية أثناء التشغيل"
+            >
+              <View style={styles.toggleTextGroup}>
+                <ThemedText style={styles.toggleTitle}>
+                  تمييز الآية أثناء التشغيل
+                </ThemedText>
+                <ThemedText
+                  style={[styles.toggleSubtitle, { color: iconColor }]}
+                >
+                  إبراز الآية والكلمة المقروءة أثناء التلاوة
+                </ThemedText>
+              </View>
+              <Switch
+                value={ayahHighlightEnabled}
+                onValueChange={toggleAyahHighlight}
+                trackColor={{ false: hairlineColor, true: primaryColor + '88' }}
+                thumbColor={ayahHighlightEnabled ? primaryColor : '#f4f3f4'}
               />
             </Pressable>
           </View>

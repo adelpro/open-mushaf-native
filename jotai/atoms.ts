@@ -333,6 +333,10 @@ export const audioContinueNextSurah = createAtomWithStorage<boolean>(
   'AudioContinueNextSurah',
   true,
 );
+export const audioAyahHighlightEnabled = createAtomWithStorage<boolean>(
+  'AudioAyahHighlightEnabled',
+  true,
+);
 
 // Non-persisted session controls for the docked mini-player
 export const audioPlayerVisible = atom<boolean>(false);

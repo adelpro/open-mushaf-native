@@ -13,6 +13,7 @@ import {
   audioActiveAyah,
   audioActiveWord,
   audioAutoPageTurn,
+  audioAyahHighlightEnabled,
   audioContinueNextSurah,
   audioPlaybackRate,
   AudioPlaybackRate,
@@ -69,6 +70,9 @@ export function useQuranAudioPlayer(
   const [autoPageTurn, setAutoPageTurn] = useAtom(audioAutoPageTurn);
   const [continueNextSurah, setContinueNextSurah] = useAtom(
     audioContinueNextSurah,
+  );
+  const [ayahHighlightEnabled, setAyahHighlightEnabled] = useAtom(
+    audioAyahHighlightEnabled,
   );
   const [targetAyah, setTargetAyah] = useAtom(audioTargetAyah);
   const setAudioActiveAyah = useSetAtom(audioActiveAyah);
@@ -641,6 +645,10 @@ export function useQuranAudioPlayer(
     setContinueNextSurah((prev) => !prev);
   }, [setContinueNextSurah]);
 
+  const toggleAyahHighlight = useCallback(() => {
+    setAyahHighlightEnabled((prev) => !prev);
+  }, [setAyahHighlightEnabled]);
+
   const selectRecitation = useCallback(
     (nextCode: string) => {
       setRecitationCodes((prev) => ({
@@ -720,6 +728,7 @@ export function useQuranAudioPlayer(
     repeatMode,
     autoPageTurn,
     continueNextSurah,
+    ayahHighlightEnabled,
     loading,
     isPendingPlay,
     error,
@@ -731,6 +740,7 @@ export function useQuranAudioPlayer(
     cycleRepeatMode,
     toggleAutoPageTurn,
     toggleContinueNextSurah,
+    toggleAyahHighlight,
     selectRecitation,
     resetTrack,
     stop,
