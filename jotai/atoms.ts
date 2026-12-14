@@ -1,5 +1,10 @@
 import { atom } from 'jotai/vanilla';
 import { observe } from 'jotai-effect';
+import type {
+  NumberingSystem,
+  OrnamentChoice,
+  SurahNameFontId,
+} from 'open-quran-view/view/rn';
 
 import { type AppThemeId } from '@/constants/Colors';
 import { TafseerKey } from '@/constants/TafseerCdn';
@@ -8,6 +13,23 @@ import { ReadingMode } from '@/types/reading-mode';
 import { Riwaya, SelectedMushafRiwaya } from '@/types/riwaya';
 
 import { createAtomWithStorage } from './createAtomWithStorage';
+
+export const mushafAhkamEnabled = createAtomWithStorage<boolean>(
+  'MushafAhkamEnabled',
+  true,
+);
+export const mushafNumberingSystem = createAtomWithStorage<NumberingSystem>(
+  'MushafNumberingSystem',
+  'auto',
+);
+export const mushafOrnamentStyle = createAtomWithStorage<OrnamentChoice>(
+  'MushafOrnamentStyle',
+  'auto',
+);
+export const mushafSurahNameFont = createAtomWithStorage<SurahNameFontId>(
+  'MushafSurahNameFont',
+  'v4',
+);
 
 export const bottomMenuState = createAtomWithStorage<boolean>(
   'BottomMenuState',
@@ -244,18 +266,37 @@ export const downloadOptions = createAtomWithStorage<{
   onlyOnWifi: boolean;
 }>('DownloadOptions', { onlyOnWifi: false });
 
-// Minimalist Itqan audio player (Phase 4)
+// Synchronized MP3Quran v4 audio player
 export type AudioPlaybackRate = 1 | 1.25 | 1.5;
 export type AudioRepeatMode = 'off' | 'ayah' | 'page';
 export type AudioTargetAyah = {
   surah: number;
   aya: number;
+  wordPosition?: number;
+  requestId?: number;
+};
+export type AudioActiveAyah = {
+  surah: number;
+  aya: number;
+};
+export type AudioActiveWord = {
+  surah: number;
+  aya: number;
+  position: number;
+};
+export type SelectedRecitationByRiwaya = {
+  hafs: string;
+  warsh: string;
 };
 
-export const selectedRecitationId = createAtomWithStorage<number>(
-  'SelectedRecitationId',
-  11,
-);
+export const selectedRecitationCode =
+  createAtomWithStorage<SelectedRecitationByRiwaya>(
+    'SelectedRecitationCodeV4',
+    {
+      hafs: 'mishary-alafasy/r1',
+      warsh: 'yassen-jazairi/r1',
+    },
+  );
 export const audioPlaybackRate = createAtomWithStorage<AudioPlaybackRate>(
   'AudioPlaybackRate',
   1,
@@ -264,8 +305,17 @@ export const audioRepeatMode = createAtomWithStorage<AudioRepeatMode>(
   'AudioRepeatMode',
   'off',
 );
+export const audioAutoPageTurn = createAtomWithStorage<boolean>(
+  'AudioAutoPageTurn',
+  true,
+);
+export const audioContinueNextSurah = createAtomWithStorage<boolean>(
+  'AudioContinueNextSurah',
+  true,
+);
 
 // Non-persisted session controls for the docked mini-player
 export const audioPlayerVisible = atom<boolean>(false);
 export const audioTargetAyah = atom<AudioTargetAyah | null>(null);
-export const audioActiveAyah = atom<AudioTargetAyah | null>(null);
+export const audioActiveAyah = atom<AudioActiveAyah | null>(null);
+export const audioActiveWord = atom<AudioActiveWord | null>(null);

@@ -248,7 +248,15 @@ export function Tafseer({
   };
 
   const handlePlayFromAyah = () => {
-    setAudioTargetAyah({ surah, aya });
+    setAudioTargetAyah({
+      surah,
+      aya,
+      wordPosition:
+        activeMode === 'word' && wordPosition && wordPosition > 0
+          ? wordPosition
+          : undefined,
+      requestId: Date.now(),
+    });
     setAudioPlayerVisible(true);
     onRequestClose?.();
   };

@@ -31,10 +31,15 @@ import {
 } from '@/hooks';
 import {
   audioActiveAyah,
+  audioActiveWord,
   audioPlayerVisible,
   flipSound,
+  mushafAhkamEnabled,
   mushafContrast,
+  mushafNumberingSystem,
+  mushafOrnamentStyle,
   mushafRiwaya,
+  mushafSurahNameFont,
   panGestureSensitivity,
   readingTheme,
 } from '@/jotai/atoms';
@@ -102,6 +107,10 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   const isFlipSoundEnabled = useAtomValue(flipSound);
   const mushafContrastValue = useAtomValue(mushafContrast);
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
+  const numberingSystemValue = useAtomValue(mushafNumberingSystem);
+  const ornamentStyleValue = useAtomValue(mushafOrnamentStyle);
+  const surahNameFontValue = useAtomValue(mushafSurahNameFont);
+  const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const readingThemeValue = useAtomValue(readingTheme);
   const panGestureSensitivityValue = useAtomValue(panGestureSensitivity);
   const themeConfig =
@@ -125,6 +134,7 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
   const tapSeqRef = useRef(0);
 
   const activeAudioAyah = useAtomValue(audioActiveAyah);
+  const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
   const highlightedVerse = useMemo(
     () =>
@@ -133,14 +143,35 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
         : null,
     [activeAudioAyah, isAudioVisible],
   );
+  const highlightedWords = useMemo(
+    () =>
+      isAudioVisible && activeAudioWord
+        ? [
+            {
+              surah: activeAudioWord.surah,
+              verse: activeAudioWord.aya,
+              position: activeAudioWord.position,
+            },
+          ]
+        : undefined,
+    [activeAudioWord, isAudioVisible],
+  );
+  const wordHighlightColor =
+    appTheme === 'minimal'
+      ? colorScheme === 'dark'
+        ? 'rgba(96, 165, 250, 0.36)'
+        : 'rgba(59, 130, 246, 0.28)'
+      : colorScheme === 'dark'
+        ? 'rgba(234, 179, 8, 0.42)'
+        : 'rgba(217, 160, 42, 0.44)';
   const verseHighlightColor =
     appTheme === 'minimal'
       ? colorScheme === 'dark'
-        ? 'rgba(148, 163, 184, 0.28)'
-        : 'rgba(37, 49, 61, 0.14)'
+        ? 'rgba(148, 163, 184, 0.16)'
+        : 'rgba(37, 49, 61, 0.08)'
       : colorScheme === 'dark'
-        ? 'rgba(98, 164, 155, 0.28)'
-        : 'rgba(30, 82, 67, 0.16)';
+        ? 'rgba(98, 164, 155, 0.18)'
+        : 'rgba(30, 82, 67, 0.12)';
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const spreadMode = isTwoPageSpread(width, height);
@@ -311,8 +342,14 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                             theme={readerTheme}
                             backgroundColor={pageBackground}
                             fit="height"
+                            highlightedWords={highlightedWords}
+                            wordHighlightColor={wordHighlightColor}
                             highlightedVerse={highlightedVerse}
                             verseHighlightColor={verseHighlightColor}
+                            numberingSystem={numberingSystemValue}
+                            ornamentStyle={ornamentStyleValue}
+                            surahNameFont={surahNameFontValue}
+                            ahkam={ahkamEnabledValue}
                             {...getPageSizingProps(leftPage)}
                             onWordPress={handleWordPress}
                           />
@@ -330,8 +367,14 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                             theme={readerTheme}
                             backgroundColor={pageBackground}
                             fit="height"
+                            highlightedWords={highlightedWords}
+                            wordHighlightColor={wordHighlightColor}
                             highlightedVerse={highlightedVerse}
                             verseHighlightColor={verseHighlightColor}
+                            numberingSystem={numberingSystemValue}
+                            ornamentStyle={ornamentStyleValue}
+                            surahNameFont={surahNameFontValue}
+                            ahkam={ahkamEnabledValue}
                             {...getPageSizingProps(rightPage)}
                             onWordPress={handleWordPress}
                           />
@@ -345,8 +388,14 @@ export function HorizontalMushafPage({ handleSetPage, topOffset }: Props) {
                           theme={readerTheme}
                           backgroundColor={pageBackground}
                           fit="height"
+                          highlightedWords={highlightedWords}
+                          wordHighlightColor={wordHighlightColor}
                           highlightedVerse={highlightedVerse}
                           verseHighlightColor={verseHighlightColor}
+                          numberingSystem={numberingSystemValue}
+                          ornamentStyle={ornamentStyleValue}
+                          surahNameFont={surahNameFontValue}
+                          ahkam={ahkamEnabledValue}
                           {...getPageSizingProps(rightPage)}
                           onWordPress={handleWordPress}
                         />

@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { useAtom, useSetAtom } from 'jotai/react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 import { OpenQuranViewRN } from 'open-quran-view/view/rn';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -16,7 +16,11 @@ import {
   currentAppVersion,
   finishedTutorial,
   firstLaunchSeenDownloads,
+  mushafAhkamEnabled,
+  mushafNumberingSystem,
+  mushafOrnamentStyle,
   mushafRiwaya,
+  mushafSurahNameFont,
   readingMode,
   readingTheme,
 } from '@/jotai/atoms';
@@ -73,6 +77,10 @@ export function TutorialGuide() {
   } = useColors();
 
   const [mushafRiwayaValue, setMushafRiwayaValue] = useAtom(mushafRiwaya);
+  const numberingSystemValue = useAtomValue(mushafNumberingSystem);
+  const ornamentStyleValue = useAtomValue(mushafOrnamentStyle);
+  const surahNameFontValue = useAtomValue(mushafSurahNameFont);
+  const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const [appThemeValue, setAppThemeValue] = useAtom(appTheme);
   const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
   const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
@@ -139,6 +147,10 @@ export function TutorialGuide() {
           mushafLayout={layout}
           theme={readerTheme}
           backgroundColor={previewBg}
+          numberingSystem={numberingSystemValue}
+          ornamentStyle={ornamentStyleValue}
+          surahNameFont={surahNameFontValue}
+          ahkam={ahkamEnabledValue}
           ratio
           fit="height"
         />

@@ -1,7 +1,14 @@
 const AUDIO_CACHE_NAME = 'itqan-audio-cache-v1';
 
-function cacheKeyUrl(recitationId: number, surahNumber: number): string {
-  return `https://audio-cache.openmushaf.local/${recitationId}/${String(surahNumber).padStart(3, '0')}.mp3`;
+function normalizeRecitationId(recitationId: string | number): string {
+  return String(recitationId).replace(/[^a-zA-Z0-9_-]/g, '_');
+}
+
+function cacheKeyUrl(
+  recitationId: string | number,
+  surahNumber: number,
+): string {
+  return `https://audio-cache.openmushaf.local/${normalizeRecitationId(recitationId)}/${String(surahNumber).padStart(3, '0')}.mp3`;
 }
 
 async function openAudioCache(): Promise<Cache | null> {
@@ -14,7 +21,7 @@ async function openAudioCache(): Promise<Cache | null> {
 }
 
 export async function getCachedAudioUri(
-  recitationId: number,
+  recitationId: string | number,
   surahNumber: number,
 ): Promise<string | null> {
   const cache = await openAudioCache();
@@ -26,7 +33,7 @@ export async function getCachedAudioUri(
 }
 
 export async function cacheSurahAudio(
-  recitationId: number,
+  recitationId: string | number,
   surahNumber: number,
   remoteUrl: string,
 ): Promise<string> {

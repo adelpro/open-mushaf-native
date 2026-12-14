@@ -14,13 +14,18 @@ import {
   BellIcon,
   BookOpenIcon,
   CaretLeftIcon,
+  CheckIcon,
   ColumnsIcon,
   CompassIcon,
   EyeIcon,
+  HashIcon,
+  PaintBrushIcon,
   PaletteIcon,
   SlidersHorizontalIcon,
+  SparkleIcon,
   SpeakerHighIcon,
   SunIcon,
+  TextAaIcon,
   XIcon,
 } from 'phosphor-react-native';
 import { ScrollView } from 'react-native-gesture-handler';
@@ -39,16 +44,26 @@ import { NativeBottomSheet, NativeSwitch } from '@/components/ui';
 import {
   APP_THEME_OPTIONS,
   getMushafEdition,
+  getNumberingSystemLabel,
+  getOrnamentStyleLabel,
+  getSurahNameFontLabel,
+  NUMBERING_SYSTEM_OPTIONS,
+  ORNAMENT_STYLE_OPTIONS,
   READING_THEME_KEYS,
   READING_THEME_LABELS,
+  SURAH_NAME_FONT_OPTIONS,
 } from '@/constants';
 import { useColors } from '@/hooks';
 import {
   appTheme,
   flipSound,
   hizbNotification,
+  mushafAhkamEnabled,
   mushafContrast,
+  mushafNumberingSystem,
+  mushafOrnamentStyle,
   mushafRiwaya,
+  mushafSurahNameFont,
   panGestureSensitivity,
   passengerMotionCuesEnabled,
   readingMode,
@@ -77,11 +92,22 @@ export default function SettingsScreen() {
   const [passengerMotionCuesEnabledValue, setPassengerMotionCuesEnabledValue] =
     useAtom(passengerMotionCuesEnabled);
   const [mushafRiwayaValue, setMushafRiwayaValue] = useAtom(mushafRiwaya);
+  const [numberingSystemValue, setNumberingSystemValue] = useAtom(
+    mushafNumberingSystem,
+  );
+  const [ornamentStyleValue, setOrnamentStyleValue] =
+    useAtom(mushafOrnamentStyle);
+  const [surahNameFontValue, setSurahNameFontValue] =
+    useAtom(mushafSurahNameFont);
+  const [ahkamEnabledValue, setAhkamEnabledValue] = useAtom(mushafAhkamEnabled);
   const [appThemeValue, setAppThemeValue] = useAtom(appTheme);
   const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
   const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [riwayaSheetOpen, setRiwayaSheetOpen] = useState(false);
+  const [activePicker, setActivePicker] = useState<
+    'numbering' | 'ornament' | 'surahName' | null
+  >(null);
   const readingModeOptions = ['أفقي', 'عمودي'];
   const activeEdition = getMushafEdition(mushafRiwayaValue);
   const appThemeLabels = APP_THEME_OPTIONS.map((t) => t.label);
@@ -413,6 +439,134 @@ export default function SettingsScreen() {
           <CaretLeftIcon size={18} color={iconColor} />
         </View>
       </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.settingsSection,
+          { backgroundColor: cardColor, opacity: pressed ? 0.78 : 1 },
+        ]}
+        onPress={() => setActivePicker('numbering')}
+        accessibilityRole="button"
+        accessibilityLabel={`أرقام الآيات: ${getNumberingSystemLabel(numberingSystemValue)}`}
+        accessibilityHint="اضغط لاختيار شكل أرقام الآيات"
+      >
+        <ThemedView style={styles.iconTextContainer}>
+          <HashIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedText
+            type="defaultSemiBold"
+            style={[styles.itemText, { backgroundColor: cardColor }]}
+          >
+            أرقام الآيات:
+          </ThemedText>
+        </ThemedView>
+        <View style={styles.riwayaValueWrap}>
+          <ThemedText
+            numberOfLines={1}
+            style={[styles.riwayaValueText, { color: iconColor }]}
+          >
+            {getNumberingSystemLabel(numberingSystemValue)}
+          </ThemedText>
+          <CaretLeftIcon size={18} color={iconColor} />
+        </View>
+      </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.settingsSection,
+          { backgroundColor: cardColor, opacity: pressed ? 0.78 : 1 },
+        ]}
+        onPress={() => setActivePicker('ornament')}
+        accessibilityRole="button"
+        accessibilityLabel={`زخرفة السور: ${getOrnamentStyleLabel(ornamentStyleValue)}`}
+        accessibilityHint="اضغط لاختيار زخرفة عناوين السور"
+      >
+        <ThemedView style={styles.iconTextContainer}>
+          <SparkleIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedText
+            type="defaultSemiBold"
+            style={[styles.itemText, { backgroundColor: cardColor }]}
+          >
+            زخرفة السور:
+          </ThemedText>
+        </ThemedView>
+        <View style={styles.riwayaValueWrap}>
+          <ThemedText
+            numberOfLines={1}
+            style={[styles.riwayaValueText, { color: iconColor }]}
+          >
+            {getOrnamentStyleLabel(ornamentStyleValue)}
+          </ThemedText>
+          <CaretLeftIcon size={18} color={iconColor} />
+        </View>
+      </Pressable>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.settingsSection,
+          { backgroundColor: cardColor, opacity: pressed ? 0.78 : 1 },
+        ]}
+        onPress={() => setActivePicker('surahName')}
+        accessibilityRole="button"
+        accessibilityLabel={`خط أسماء السور: ${getSurahNameFontLabel(surahNameFontValue)}`}
+        accessibilityHint="اضغط لاختيار خط أسماء السور"
+      >
+        <ThemedView style={styles.iconTextContainer}>
+          <TextAaIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedText
+            type="defaultSemiBold"
+            style={[styles.itemText, { backgroundColor: cardColor }]}
+          >
+            خط أسماء السور:
+          </ThemedText>
+        </ThemedView>
+        <View style={styles.riwayaValueWrap}>
+          <ThemedText
+            numberOfLines={1}
+            style={[styles.riwayaValueText, { color: iconColor }]}
+          >
+            {getSurahNameFontLabel(surahNameFontValue)}
+          </ThemedText>
+          <CaretLeftIcon size={18} color={iconColor} />
+        </View>
+      </Pressable>
+
+      <Pressable
+        style={[
+          styles.settingsSection,
+          { borderColor: textColor, backgroundColor: cardColor },
+        ]}
+        onPress={() => setAhkamEnabledValue((prev) => !prev)}
+        accessibilityRole="button"
+        accessibilityLabel="تفعيل ألوان أحكام التجويد"
+        accessibilityState={{ checked: ahkamEnabledValue }}
+      >
+        <ThemedView
+          style={[styles.iconTextContainer, { alignItems: 'flex-start' }]}
+        >
+          <PaintBrushIcon
+            size={24}
+            color={iconColor}
+            style={styles.iconStyle}
+          />
+          <ThemedView style={{ backgroundColor: 'transparent' }}>
+            <ThemedText
+              type="defaultSemiBold"
+              style={[styles.itemText, { backgroundColor: cardColor }]}
+            >
+              ألوان أحكام التجويد:
+            </ThemedText>
+            <ThemedText style={{ fontSize: 13, opacity: 0.7 }}>
+              تلوين أحكام التجويد في نسخ الأحكام
+            </ThemedText>
+          </ThemedView>
+        </ThemedView>
+        <NativeSwitch
+          value={ahkamEnabledValue}
+          onValueChange={setAhkamEnabledValue}
+          seedColor={primaryColor}
+          accessibilityLabel="تبديل ألوان أحكام التجويد"
+        />
+      </Pressable>
       <Pressable
         style={[
           styles.settingsSection,
@@ -575,6 +729,88 @@ export default function SettingsScreen() {
           />
         </View>
       </NativeBottomSheet>
+
+      <NativeBottomSheet
+        isPresented={activePicker !== null}
+        onDismiss={() => setActivePicker(null)}
+        containerColor={cardColor}
+        snapPoints={['half']}
+      >
+        <View style={styles.riwayaSheetContent}>
+          <ThemedText type="defaultSemiBold" style={styles.riwayaSheetTitle}>
+            {activePicker === 'numbering'
+              ? 'اختر شكل أرقام الآيات'
+              : activePicker === 'ornament'
+                ? 'اختر زخرفة عناوين السور'
+                : 'اختر خط أسماء السور'}
+          </ThemedText>
+          {(activePicker === 'numbering'
+            ? NUMBERING_SYSTEM_OPTIONS
+            : activePicker === 'ornament'
+              ? ORNAMENT_STYLE_OPTIONS
+              : SURAH_NAME_FONT_OPTIONS
+          ).map((option) => {
+            const isSelected =
+              activePicker === 'numbering'
+                ? numberingSystemValue === option.id
+                : activePicker === 'ornament'
+                  ? ornamentStyleValue === option.id
+                  : surahNameFontValue === option.id;
+
+            return (
+              <Pressable
+                key={option.id}
+                onPress={() => {
+                  if (activePicker === 'numbering') {
+                    setNumberingSystemValue(
+                      option.id as typeof numberingSystemValue,
+                    );
+                  } else if (activePicker === 'ornament') {
+                    setOrnamentStyleValue(
+                      option.id as typeof ornamentStyleValue,
+                    );
+                  } else {
+                    setSurahNameFontValue(
+                      option.id as typeof surahNameFontValue,
+                    );
+                  }
+                  setActivePicker(null);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected }}
+                style={({ pressed }) => [
+                  styles.pickerOptionRow,
+                  {
+                    borderColor: isSelected ? primaryColor : textColor + '22',
+                    backgroundColor: isSelected
+                      ? primaryColor + '14'
+                      : 'transparent',
+                    opacity: pressed ? 0.72 : 1,
+                  },
+                ]}
+              >
+                <View style={styles.pickerOptionTextWrap}>
+                  <ThemedText
+                    type="defaultSemiBold"
+                    style={[
+                      styles.pickerOptionLabel,
+                      isSelected && { color: primaryColor },
+                    ]}
+                  >
+                    {option.label}
+                  </ThemedText>
+                  <ThemedText style={styles.pickerOptionDesc}>
+                    {option.description}
+                  </ThemedText>
+                </View>
+                {isSelected && (
+                  <CheckIcon size={20} weight="bold" color={primaryColor} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </NativeBottomSheet>
     </ScrollView>
   );
 }
@@ -713,5 +949,29 @@ const styles = StyleSheet.create({
     fontFamily: 'Tajawal_700Bold',
     textAlign: 'center',
     marginBottom: 4,
+  },
+  pickerOptionRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    gap: 12,
+  },
+  pickerOptionTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  pickerOptionLabel: {
+    fontSize: 15,
+    fontFamily: 'Tajawal_700Bold',
+    textAlign: 'left',
+  },
+  pickerOptionDesc: {
+    fontSize: 12,
+    opacity: 0.65,
+    textAlign: 'left',
   },
 });

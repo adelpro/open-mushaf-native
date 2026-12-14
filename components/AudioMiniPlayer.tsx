@@ -1,17 +1,21 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   FlatList,
   Pressable,
   StyleSheet,
+  Switch,
+  TextInput,
   View,
 } from 'react-native';
 
 import { useAtom, useAtomValue } from 'jotai/react';
+import { getFirstVerseOfPage } from 'open-quran-view/view/rn';
 import {
   CheckIcon,
   DotsThreeIcon,
   GaugeIcon,
+  MagnifyingGlassIcon,
   PauseIcon,
   PlayIcon,
   RepeatIcon,
@@ -22,14 +26,15 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { NativeBottomSheet } from '@/components/ui';
-import { useColors, useQuranMetadata } from '@/hooks';
-import { useItqanAudioPlayer } from '@/hooks/useItqanAudioPlayer';
+import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
+import { useQuranAudioPlayer } from '@/hooks/useQuranAudioPlayer';
 import {
   audioPlayerVisible,
   bottomMenuState,
-  currentSavedPage,
+  mushafRiwaya,
 } from '@/jotai/atoms';
-import { ItqanRecitation } from '@/utils/itqanAudio';
+import { Mp3QuranV4Recitation } from '@/utils/mp3quranV4Audio';
+import { resolveMushafLayout } from '@/utils/mushafLayout';
 
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -46,28 +51,73 @@ const REPEAT_LABEL: Record<'off' | 'ayah' | 'page', string> = {
  */
 export function AudioMiniPlayer() {
   const [visible, setVisible] = useAtom(audioPlayerVisible);
-  const currentPage = useAtomValue(currentSavedPage);
+  const { currentPage } = useCurrentPage();
   const isBottomBarVisible = useAtomValue(bottomMenuState);
+  const mushafRiwayaValue = useAtomValue(mushafRiwaya);
+  const layout = resolveMushafLayout(mushafRiwayaValue);
   const insets = useSafeAreaInsets();
   const { ayaData } = useQuranMetadata();
   const {
     primaryColor,
     cardColor,
+    backgroundColor,
     textColor,
     iconColor,
     hairlineColor,
     dangerColor,
   } = useColors();
   const [moreOpen, setMoreOpen] = useState(false);
+  const [reciterQuery, setReciterQuery] = useState('');
+  const [resolvedStart, setResolvedStart] = useState<{
+    pageKey: string;
+    surah: number;
+    aya: number;
+    wordPosition: number;
+  } | null>(null);
+
+  const pageAyahKeys = useMemo(() => {
+    const keys = new Set<string>();
+    const entries = ayaData[currentPage];
+    if (entries) {
+      for (const entry of entries) {
+        keys.add(`${entry[0]}:${entry[1]}`);
+      }
+    }
+    return keys;
+  }, [ayaData, currentPage]);
+
+  const pageKey = `${layout}:${currentPage}`;
+  useEffect(() => {
+    let active = true;
+    void getFirstVerseOfPage(currentPage, layout).then((loc) => {
+      if (!active || !loc) return;
+      setResolvedStart({
+        pageKey,
+        surah: loc.surah,
+        aya: loc.verse,
+        wordPosition: loc.wordPosition > 0 ? loc.wordPosition : 1,
+      });
+    });
+    return () => {
+      active = false;
+    };
+  }, [currentPage, layout, pageKey]);
 
   const pageMeta = useMemo(() => {
-    const pageAyas = ayaData[currentPage - 1];
-    const first = pageAyas?.[0];
+    if (resolvedStart && resolvedStart.pageKey === pageKey) {
+      return {
+        surah: resolvedStart.surah,
+        aya: resolvedStart.aya,
+        wordPosition: resolvedStart.wordPosition,
+      };
+    }
+    const first = ayaData[currentPage]?.[0];
     return {
       surah: first?.[0] ?? 1,
       aya: first?.[1] ?? 1,
+      wordPosition: 1,
     };
-  }, [ayaData, currentPage]);
+  }, [ayaData, currentPage, pageKey, resolvedStart]);
 
   const {
     recitations,
@@ -77,6 +127,8 @@ export function AudioMiniPlayer() {
     status,
     playbackRate,
     repeatMode,
+    autoPageTurn,
+    continueNextSurah,
     loading,
     error,
     togglePlayPause,
@@ -84,9 +136,24 @@ export function AudioMiniPlayer() {
     prevAyah,
     cyclePlaybackRate,
     cycleRepeatMode,
+    toggleAutoPageTurn,
+    toggleContinueNextSurah,
     selectRecitation,
     stop,
-  } = useItqanAudioPlayer(pageMeta.surah, pageMeta.aya);
+  } = useQuranAudioPlayer(
+    pageMeta.surah,
+    pageMeta.aya,
+    pageMeta.wordPosition,
+    pageAyahKeys,
+  );
+
+  const filteredRecitations = useMemo(() => {
+    const query = reciterQuery.trim();
+    if (!query) return recitations;
+    return recitations.filter(
+      (r) => r.reciterName.includes(query) || r.riwayahName.includes(query),
+    );
+  }, [recitations, reciterQuery]);
 
   if (!visible) return null;
 
@@ -97,7 +164,13 @@ export function AudioMiniPlayer() {
 
   const titleText = currentTrack
     ? `سورة ${currentTrack.surahName}${activeAyah ? ` • آية ${activeAyah.aya}` : ''}`
-    : selectedRecitation.name;
+    : `صفحة ${currentPage} • آية ${pageMeta.aya}`;
+
+  const handleClosePlayer = () => {
+    stop();
+    setMoreOpen(false);
+    setVisible(false);
+  };
 
   return (
     <>
@@ -174,17 +247,31 @@ export function AudioMiniPlayer() {
             </ThemedText>
           </Pressable>
 
-          <Pressable
-            onPress={() => setMoreOpen(true)}
-            style={({ pressed }) => [
-              styles.moreBtn,
-              { opacity: pressed ? 0.65 : 1 },
-            ]}
-            accessibilityRole="button"
-            accessibilityLabel="المزيد من خيارات التلاوة"
-          >
-            <DotsThreeIcon size={22} weight="bold" color={textColor} />
-          </Pressable>
+          <View style={styles.trailingActions}>
+            <Pressable
+              onPress={() => setMoreOpen(true)}
+              style={({ pressed }) => [
+                styles.barIconBtn,
+                { opacity: pressed ? 0.65 : 1 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="المزيد من خيارات التلاوة"
+            >
+              <DotsThreeIcon size={22} weight="bold" color={textColor} />
+            </Pressable>
+
+            <Pressable
+              onPress={handleClosePlayer}
+              style={({ pressed }) => [
+                styles.barIconBtn,
+                { opacity: pressed ? 0.65 : 1 },
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="إغلاق مشغل التلاوة"
+            >
+              <XIcon size={18} weight="bold" color={iconColor} />
+            </Pressable>
+          </View>
         </View>
       </ThemedView>
 
@@ -209,11 +296,7 @@ export function AudioMiniPlayer() {
             </View>
 
             <Pressable
-              onPress={() => {
-                stop();
-                setMoreOpen(false);
-                setVisible(false);
-              }}
+              onPress={handleClosePlayer}
               style={({ pressed }) => [
                 styles.closeBtn,
                 { opacity: pressed ? 0.65 : 1 },
@@ -238,7 +321,7 @@ export function AudioMiniPlayer() {
               accessibilityRole="button"
               accessibilityLabel="الآية السابقة"
             >
-              <SkipBackIcon size={18} weight="fill" color={textColor} />
+              <SkipForwardIcon size={18} weight="fill" color={textColor} />
               <ThemedText style={styles.transportLabel}>السابقة</ThemedText>
             </Pressable>
 
@@ -277,7 +360,7 @@ export function AudioMiniPlayer() {
               accessibilityRole="button"
               accessibilityLabel="الآية التالية"
             >
-              <SkipForwardIcon size={18} weight="fill" color={textColor} />
+              <SkipBackIcon size={18} weight="fill" color={textColor} />
               <ThemedText style={styles.transportLabel}>التالية</ThemedText>
             </Pressable>
           </View>
@@ -332,21 +415,94 @@ export function AudioMiniPlayer() {
             </Pressable>
           </View>
 
+          <View style={[styles.togglesCard, { borderColor: hairlineColor }]}>
+            <Pressable
+              onPress={toggleAutoPageTurn}
+              style={[styles.toggleRow, { borderBottomColor: hairlineColor }]}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: autoPageTurn }}
+              accessibilityLabel="تقليب الصفحة تلقائيًا"
+            >
+              <View style={styles.toggleTextGroup}>
+                <ThemedText style={styles.toggleTitle}>
+                  تقليب الصفحة تلقائيًا
+                </ThemedText>
+                <ThemedText
+                  style={[styles.toggleSubtitle, { color: iconColor }]}
+                >
+                  الانتقال للصفحة التالية عند نهاية الصفحة
+                </ThemedText>
+              </View>
+              <Switch
+                value={autoPageTurn}
+                onValueChange={toggleAutoPageTurn}
+                trackColor={{ false: hairlineColor, true: primaryColor + '88' }}
+                thumbColor={autoPageTurn ? primaryColor : '#f4f3f4'}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={toggleContinueNextSurah}
+              style={styles.toggleRowLast}
+              accessibilityRole="switch"
+              accessibilityState={{ checked: continueNextSurah }}
+              accessibilityLabel="متابعة السورة التالية"
+            >
+              <View style={styles.toggleTextGroup}>
+                <ThemedText style={styles.toggleTitle}>
+                  متابعة السورة التالية
+                </ThemedText>
+                <ThemedText
+                  style={[styles.toggleSubtitle, { color: iconColor }]}
+                >
+                  الاستمرار في السورة التالية تلقائيًا
+                </ThemedText>
+              </View>
+              <Switch
+                value={continueNextSurah}
+                onValueChange={toggleContinueNextSurah}
+                trackColor={{ false: hairlineColor, true: primaryColor + '88' }}
+                thumbColor={continueNextSurah ? primaryColor : '#f4f3f4'}
+              />
+            </Pressable>
+          </View>
+
           <ThemedText
             style={[styles.reciterSectionTitle, { color: iconColor }]}
           >
-            القارئ (إتقان)
+            القارئ (تتبّع بالكلمة · {recitations.length})
           </ThemedText>
+
+          {recitations.length > 8 && (
+            <View
+              style={[
+                styles.searchBox,
+                { backgroundColor, borderColor: hairlineColor },
+              ]}
+            >
+              <MagnifyingGlassIcon size={16} color={iconColor} />
+              <TextInput
+                value={reciterQuery}
+                onChangeText={setReciterQuery}
+                placeholder="ابحث عن قارئ..."
+                placeholderTextColor={iconColor}
+                style={[styles.searchInput, { color: textColor }]}
+                textAlign="right"
+              />
+            </View>
+          )}
+
           <FlatList
-            data={recitations}
-            keyExtractor={(item: ItqanRecitation) => String(item.id)}
+            data={filteredRecitations}
+            keyExtractor={(item: Mp3QuranV4Recitation) => item.code}
+            keyboardShouldPersistTaps="handled"
             style={styles.reciterList}
             renderItem={({ item }) => {
-              const selected = item.id === selectedRecitation.id;
+              const selected = item.code === selectedRecitation.code;
               return (
                 <Pressable
                   onPress={() => {
-                    selectRecitation(item.id);
+                    selectRecitation(item.code);
                     setMoreOpen(false);
                   }}
                   style={[
@@ -397,7 +553,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    gap: 12,
+    gap: 10,
   },
   playBtn: {
     width: 36,
@@ -421,16 +577,21 @@ const styles = StyleSheet.create({
     fontFamily: 'Tajawal_400Regular',
     includeFontPadding: false,
   },
-  moreBtn: {
-    width: 38,
-    height: 38,
+  trailingActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  barIconBtn: {
+    width: 34,
+    height: 34,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
   },
   sheetContainer: {
     paddingVertical: 4,
-    gap: 12,
+    gap: 10,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -495,7 +656,7 @@ const styles = StyleSheet.create({
   },
   optionBtn: {
     flex: 1,
-    height: 42,
+    height: 40,
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
     flexDirection: 'row',
@@ -508,14 +669,63 @@ const styles = StyleSheet.create({
     fontFamily: 'Tajawal_500Medium',
     includeFontPadding: false,
   },
+  togglesCard: {
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 12,
+  },
+  toggleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 10,
+  },
+  toggleRowLast: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    gap: 10,
+  },
+  toggleTextGroup: {
+    flex: 1,
+    gap: 1,
+  },
+  toggleTitle: {
+    fontSize: 13,
+    fontFamily: 'Tajawal_500Medium',
+    textAlign: 'left',
+  },
+  toggleSubtitle: {
+    fontSize: 11,
+    fontFamily: 'Tajawal_400Regular',
+    textAlign: 'left',
+  },
   reciterSectionTitle: {
     fontSize: 12,
     fontFamily: 'Tajawal_700Bold',
     textAlign: 'left',
     marginTop: 2,
   },
+  searchBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    height: 38,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 13,
+    fontFamily: 'Tajawal_400Regular',
+    paddingVertical: 0,
+  },
   reciterList: {
-    maxHeight: 240,
+    maxHeight: 200,
   },
   reciterRow: {
     flexDirection: 'row',

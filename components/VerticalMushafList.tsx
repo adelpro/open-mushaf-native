@@ -15,16 +15,27 @@ import {
 import { FlashList, FlashListRef, ViewToken } from '@shopify/flash-list';
 import { useAtomValue } from 'jotai/react';
 import { type MushafLayout, type WordClickedData } from 'open-quran-view/core';
-import { getAyahWordPosition, OpenQuranViewRN } from 'open-quran-view/view/rn';
+import {
+  getAyahWordPosition,
+  type NumberingSystem,
+  OpenQuranViewRN,
+  type OrnamentChoice,
+  type SurahNameFontId,
+} from 'open-quran-view/view/rn';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { READING_THEMES } from '@/constants/readingThemes';
 import { useColors } from '@/hooks';
 import {
   audioActiveAyah,
+  audioActiveWord,
   audioPlayerVisible,
+  mushafAhkamEnabled,
   mushafContrast,
+  mushafNumberingSystem,
+  mushafOrnamentStyle,
   mushafRiwaya,
+  mushafSurahNameFont,
   readingTheme,
 } from '@/jotai/atoms';
 import {
@@ -68,6 +79,10 @@ export function VerticalMushafList({
   const tapSeqRef = useRef(0);
 
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
+  const numberingSystemValue = useAtomValue(mushafNumberingSystem);
+  const ornamentStyleValue = useAtomValue(mushafOrnamentStyle);
+  const surahNameFontValue = useAtomValue(mushafSurahNameFont);
+  const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const mushafContrastValue = useAtomValue(mushafContrast);
   const readingThemeValue = useAtomValue(readingTheme);
   const themeConfig =
@@ -75,6 +90,7 @@ export function VerticalMushafList({
   const colorScheme = useColorScheme();
   const { appTheme, ivoryColor } = useColors();
   const activeAudioAyah = useAtomValue(audioActiveAyah);
+  const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
   const highlightedVerse = useMemo(
     () =>
@@ -83,14 +99,35 @@ export function VerticalMushafList({
         : null,
     [activeAudioAyah, isAudioVisible],
   );
+  const highlightedWords = useMemo(
+    () =>
+      isAudioVisible && activeAudioWord
+        ? [
+            {
+              surah: activeAudioWord.surah,
+              verse: activeAudioWord.aya,
+              position: activeAudioWord.position,
+            },
+          ]
+        : undefined,
+    [activeAudioWord, isAudioVisible],
+  );
+  const wordHighlightColor =
+    appTheme === 'minimal'
+      ? colorScheme === 'dark'
+        ? 'rgba(96, 165, 250, 0.36)'
+        : 'rgba(59, 130, 246, 0.28)'
+      : colorScheme === 'dark'
+        ? 'rgba(234, 179, 8, 0.42)'
+        : 'rgba(217, 160, 42, 0.44)';
   const verseHighlightColor =
     appTheme === 'minimal'
       ? colorScheme === 'dark'
-        ? 'rgba(148, 163, 184, 0.28)'
-        : 'rgba(37, 49, 61, 0.14)'
+        ? 'rgba(148, 163, 184, 0.16)'
+        : 'rgba(37, 49, 61, 0.08)'
       : colorScheme === 'dark'
-        ? 'rgba(98, 164, 155, 0.28)'
-        : 'rgba(30, 82, 67, 0.16)';
+        ? 'rgba(98, 164, 155, 0.18)'
+        : 'rgba(30, 82, 67, 0.12)';
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const effectiveTotalPages = totalPages || 604;
@@ -198,15 +235,21 @@ export function VerticalMushafList({
                   layout={layout}
                   readerTheme={readerTheme}
                   pageBackground={pageBackground}
+                  highlightedWords={highlightedWords}
+                  wordHighlightColor={wordHighlightColor}
                   highlightedVerse={highlightedVerse}
                   verseHighlightColor={verseHighlightColor}
+                  numberingSystem={numberingSystemValue}
+                  ornamentStyle={ornamentStyleValue}
+                  surahNameFont={surahNameFontValue}
+                  ahkam={ahkamEnabledValue}
                   onWordPress={handleWordPress}
                 />
               )}
               keyExtractor={(item) => item.toString()}
               initialScrollIndex={currentPage - 1}
               drawDistance={listHeight * 4}
-              extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${verseHighlightColor}`}
+              extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}`}
               onViewableItemsChanged={onViewableItemsChanged}
               viewabilityConfig={viewabilityConfig}
               showsVerticalScrollIndicator={false}
@@ -233,8 +276,14 @@ function VerticalPageItem({
   layout,
   readerTheme,
   pageBackground,
+  highlightedWords,
+  wordHighlightColor,
   highlightedVerse,
   verseHighlightColor,
+  numberingSystem,
+  ornamentStyle,
+  surahNameFont,
+  ahkam,
   onWordPress,
 }: {
   page: number;
@@ -242,8 +291,14 @@ function VerticalPageItem({
   layout: MushafLayout;
   readerTheme: 'light' | 'dark';
   pageBackground: string;
+  highlightedWords?: { surah: number; verse: number; position: number }[];
+  wordHighlightColor: string;
   highlightedVerse: { surah: number; verse: number } | null;
   verseHighlightColor: string;
+  numberingSystem: NumberingSystem;
+  ornamentStyle: OrnamentChoice;
+  surahNameFont: SurahNameFontId;
+  ahkam: boolean;
   onWordPress: (data: WordClickedData) => void;
 }) {
   return (
@@ -254,8 +309,14 @@ function VerticalPageItem({
         theme={readerTheme}
         backgroundColor={pageBackground}
         fit="height"
+        highlightedWords={highlightedWords}
+        wordHighlightColor={wordHighlightColor}
         highlightedVerse={highlightedVerse}
         verseHighlightColor={verseHighlightColor}
+        numberingSystem={numberingSystem}
+        ornamentStyle={ornamentStyle}
+        surahNameFont={surahNameFont}
+        ahkam={ahkam}
         {...getPageSizingProps(page)}
         onWordPress={onWordPress}
       />

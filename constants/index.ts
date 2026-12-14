@@ -18,6 +18,8 @@ export * from './errorMessages';
 
 export * from './riwayas';
 
+export * from './mushafViewOptions';
+
 export * from './svgCdn';
 
 export * from './TafseerCdn';

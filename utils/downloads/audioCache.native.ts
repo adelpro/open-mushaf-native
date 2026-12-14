@@ -4,11 +4,15 @@ function audioRootDir(): Directory {
   return new Directory(Paths.document, 'audio');
 }
 
-function recitationDir(recitationId: number): Directory {
-  return new Directory(audioRootDir(), String(recitationId));
+function normalizeRecitationId(recitationId: string | number): string {
+  return String(recitationId).replace(/[^a-zA-Z0-9_-]/g, '_');
 }
 
-function trackFile(recitationId: number, surahNumber: number): File {
+function recitationDir(recitationId: string | number): Directory {
+  return new Directory(audioRootDir(), normalizeRecitationId(recitationId));
+}
+
+function trackFile(recitationId: string | number, surahNumber: number): File {
   const dir = recitationDir(recitationId);
   if (!dir.exists) dir.create({ intermediates: true });
   const name = `${String(surahNumber).padStart(3, '0')}.mp3`;
@@ -16,7 +20,7 @@ function trackFile(recitationId: number, surahNumber: number): File {
 }
 
 export async function getCachedAudioUri(
-  recitationId: number,
+  recitationId: string | number,
   surahNumber: number,
 ): Promise<string | null> {
   try {
@@ -30,7 +34,7 @@ export async function getCachedAudioUri(
 }
 
 export async function cacheSurahAudio(
-  recitationId: number,
+  recitationId: string | number,
   surahNumber: number,
   remoteUrl: string,
 ): Promise<string> {

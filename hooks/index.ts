@@ -3,7 +3,7 @@ export * from './useCurrentPage';
 export * from './useDailyTrackerReset';
 export * from './useDebounce';
 export * from './useDownloadStatus';
-export * from './useItqanAudioPlayer';
+export * from './useQuranAudioPlayer';
 export * from './useMushafDownload';
 export * from './useNotificationStyles';
 export * from './useOrientation';

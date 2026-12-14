@@ -1,0 +1,762 @@
+export const MP3QURAN_V4_BASE_URL = 'https://api.mp3quran.net/v4';
+
+export type RiwayaFamily = 'hafs' | 'warsh';
+
+export interface Mp3QuranV4Recitation {
+  id: number;
+  code: string;
+  reciterName: string;
+  riwayahCode: string;
+  riwayahName: string;
+  riwayaFamily: RiwayaFamily;
+  audioBase: string;
+  audioFilePattern: string;
+  hasWordTimings: boolean;
+}
+
+export interface AyahTiming {
+  ayah: number;
+  startMs: number;
+  endMs: number;
+}
+
+export interface WordTiming {
+  ayah: number;
+  word: number;
+  startMs: number;
+  endMs: number;
+}
+
+export interface Mp3QuranV4SurahTrack {
+  recitationCode: string;
+  surahNumber: number;
+  surahName: string;
+  audioUrl: string;
+  ayahTimings: AyahTiming[];
+  wordTimings: WordTiming[];
+  wordsByAyah: Map<number, WordTiming[]>;
+}
+
+export interface ActiveAyahMatch {
+  surah: number;
+  aya: number;
+  index: number;
+  timing: AyahTiming;
+}
+
+export interface ActiveWordMatch {
+  surah: number;
+  aya: number;
+  position: number;
+  timing: WordTiming;
+}
+
+/**
+ * Audited Hafs recitations with verified MP3Quran v4 word-level timings
+ * (ported from adelpro/open-tarteel's follow-along probe).
+ */
+export const FOLLOW_ALONG_HAFS_V4_IDS: ReadonlySet<string> = new Set([
+  'abdulaziz-ahmad/r1',
+  'abdulaziz-turki/r1',
+  'abdulaziz-zahrani/r1',
+  'abdulbadi-ghailan/r1',
+  'abdulbari-muhammad/r1',
+  'abdulbari-thubaiti/r1',
+  'abdulbasit-abdulsamad/r1',
+  'abdulbasit-abdulsamad/r3',
+  'abdulelah-aoun/r1',
+  'abdulhadi-kanakeri/r1',
+  'abdulkareem-hazmi/r1',
+  'abdullah-abdal/r1',
+  'abdullah-basfar/r1',
+  'abdullah-buaijan/r1',
+  'abdullah-ghailan/r1',
+  'abdullah-juhani/r1',
+  'abdullah-kamel/r1',
+  'abdullah-kandari/r1',
+  'abdullah-khalaf/r1',
+  'abdullah-khayyat/r1',
+  'abdullah-matrood/r1',
+  'abdullah-mousa/r1',
+  'abdullah-qarafi/r1',
+  'abdulmohsen-harthi/r1',
+  'abdulmohsen-obaikan/r1',
+  'abdulmohsen-qasim/r1',
+  'abdulrahman-badr/r1',
+  'abdulrahman-majed/r1',
+  'abdulrahman-oosi/r1',
+  'abdulrahman-shahat/r1',
+  'abdulrahman-sudais/r1',
+  'abdulrahman-suwayid/r1',
+  'abdulrasheed-sufi/r3',
+  'abdulwadood-haneef/r1',
+  'abdulwali-arkani/r1',
+  'abubakr-shatri/r1',
+  'adel-kalbani/r1',
+  'adel-rayyan/r1',
+  'ahmad-ajmi/r1',
+  'ahmad-amer/r1',
+  'ahmad-deeban/r1',
+  'ahmad-hawashi/r1',
+  'ahmad-hudhaifi/r1',
+  'ahmad-masarawi/r1',
+  'ahmad-naina/r1',
+  'ahmad-nufais/r1',
+  'ahmad-saber/r1',
+  'ahmad-shaheen/r1',
+  'ahmad-suwailem/r1',
+  'ahmad-tarabulsi/r2',
+  'akram-alaqmi/r1',
+  'ali-hudhaifi/r1',
+  'ali-jaber/r1',
+  'ali-souissi/r1',
+  'alijon-hamdan/r1',
+  'anas-emadi/r1',
+  'ashri-omran/r1',
+  'asim-luhaidan/r1',
+  'badr-turki/r1',
+  'bandar-baleela/r1',
+  'dawood-hamza/r1',
+  'faisal-hajri/r1',
+  'fares-abbad/r1',
+  'fouad-khamiri/r1',
+  'haitham-dukhain/r1',
+  'hani-rifai/r1',
+  'hashim-abudalal/r1',
+  'hassan-daghriri/r1',
+  'hassan-saleh/r1',
+  'hatem-waer/r1',
+  'ibrahim-akhdar/r1',
+  'ibrahim-asiri/r1',
+  'ibrahim-dosari/r2',
+  'ibrahim-jormy/r1',
+  'ibrahim-shahri/r1',
+  'idrees-abkar/r1',
+  'imad-hafez/r1',
+  'islam-sobhi/r1',
+  'issa-sanankoua/r1',
+  'jamaan-osaimi/r1',
+  'jamal-abdullah/r1',
+  'junaid-abdullah/r1',
+  'khalid-abdulkafi/r1',
+  'khalid-jalil/r1',
+  'khalid-mohammadi/r1',
+  'khalid-mohanna/r1',
+  'khalid-qahtani/r1',
+  'khalid-ziyadi/r1',
+  'khalifa-tunaiji/r1',
+  'maher-muaiqly/r1',
+  'maher-muaiqly/r3',
+  'maher-shakhashiro/r1',
+  'mahmoud-abdulhakam/r1',
+  'mahmoud-banna/r1',
+  'mahmoud-banna/r2',
+  'mahmoud-harfoush/r1',
+  'mahmoud-husary/r1',
+  'mahmoud-husary/r2',
+  'mahmoud-rifai/r1',
+  'majed-zamil/r1',
+  'malallah-jaber/r1',
+  'mansour-salimi/r1',
+  'mishary-alafasy/r1',
+  'moeedh-harthi/r1',
+  'muftah-saltani/r3',
+  'muhammad-abdulkareem/r1',
+  'muhammad-ayyub/r1',
+  'muhammad-ayyub/r2',
+  'muhammad-bukhait/r1',
+  'muhammad-burhaji/r1',
+  'muhammad-faqih/r1',
+  'muhammad-jibreel/r1',
+  'muhammad-khalil/r1',
+  'muhammad-khan/r1',
+  'muhammad-luhaidan/r1',
+  'muhammad-minshawi/r1',
+  'muhammad-minshawi/r2',
+  'muhammad-minshawi/r4',
+  'muhammad-monshed/r1',
+  'muhammad-muhaisni/r1',
+  'muhammad-shah/r1',
+  'muhammad-shareef/r1',
+  'muhammad-tablawi/r1',
+  'muhammad-tablawi/r2',
+  'muhammad-zubaidi/r1',
+  'mukhtar-haj/r1',
+  'musa-bilal/r1',
+  'mustafa-azzawi/r1',
+  'mustafa-ismail/r1',
+  'mustafa-ismail/r2',
+  'mustafa-lahouni/r1',
+  'nabil-rifai/r1',
+  'nadhir-maliki/r1',
+  'nasser-asfour/r1',
+  'nasser-majed/r1',
+  'nasser-qatami/r1',
+  'neama-hassan/r1',
+  'omar-duraiwiz/r1',
+  'peshawa-kurdi/r1',
+  'raad-kurdi/r1',
+  'rami-duais/r1',
+  'saad-ghamdi/r1',
+  'saad-muqrin/r1',
+  'saber-abdulhakam/r1',
+  'sahl-yassin/r1',
+  'salah-budair/r1',
+  'salah-bukhatir/r1',
+  'salah-hashim/r1',
+  'saleh-habdan/r1',
+  'saleh-quraishi/r1',
+  'saleh-sahood/r1',
+  'saleh-shamrani/r1',
+  'salman-siddiq/r1',
+  'saud-shuraim/r1',
+  'sayed-hashemi/r1',
+  'sayed-ramadan/r1',
+  'shirzad-taher/r1',
+  'tawfeeq-sayegh/r1',
+  'wadee-yamani/r1',
+  'yahya-hawwa/r1',
+  'yasser-dosari/r1',
+  'yasser-qurashi/r1',
+  'yasser-salama/r1',
+  'yousef-ahmad/r1',
+  'yousef-aidarous/r1',
+  'yousef-shoaey/r1',
+  'zain-ahmad/r1',
+  'zaki-daghistani/r1',
+]);
+
+/**
+ * Audited Warsh ('an Nafi' via al-Azraq) recitations with verified MP3Quran v4
+ * word-level timings (ported from adelpro/open-tarteel).
+ */
+export const FOLLOW_ALONG_WARSH_V4_IDS: ReadonlySet<string> = new Set([
+  'abdelmoujib-benkirane/r1',
+  'abdulbasit-abdulsamad/r2',
+  'ahmad-deeban/r7',
+  'hicham-lharraz/r1',
+  'ibrahim-dosari/r1',
+  'laayoun-kouchi/r1',
+  'mahmoud-husary/r3',
+  'muhammad-iraoui/r1',
+  'muhammad-saayed/r1',
+  'omar-kazabri/r1',
+  'rachid-belalia/r1',
+  'yassen-jazairi/r1',
+]);
+
+export const FALLBACK_HAFS_RECITATIONS: Mp3QuranV4Recitation[] = [
+  {
+    id: 118,
+    code: 'mishary-alafasy/r1',
+    reciterName: 'مشاري العفاسي',
+    riwayahCode: 'hafs_an_asim',
+    riwayahName: 'حَفْص عَن عَاصِم',
+    riwayaFamily: 'hafs',
+    audioBase: 'https://server8.mp3quran.net/afs/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 113,
+    code: 'mahmoud-husary/r1',
+    reciterName: 'محمود خليل الحصري',
+    riwayahCode: 'hafs_an_asim',
+    riwayahName: 'حَفْص عَن عَاصِم',
+    riwayaFamily: 'hafs',
+    audioBase: 'https://server13.mp3quran.net/husr/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 107,
+    code: 'muhammad-minshawi/r1',
+    reciterName: 'محمد صديق المنشاوي',
+    riwayahCode: 'hafs_an_asim',
+    riwayahName: 'حَفْص عَن عَاصِم',
+    riwayaFamily: 'hafs',
+    audioBase: 'https://server10.mp3quran.net/minsh/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 49,
+    code: 'abdulbasit-abdulsamad/r1',
+    reciterName: 'عبدالباسط عبدالصمد',
+    riwayahCode: 'hafs_an_asim',
+    riwayahName: 'حَفْص عَن عَاصِم',
+    riwayaFamily: 'hafs',
+    audioBase: 'https://server7.mp3quran.net/basit/Almusshaf-Al-Mojawwad/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+];
+
+export const FALLBACK_WARSH_RECITATIONS: Mp3QuranV4Recitation[] = [
+  {
+    id: 14,
+    code: 'yassen-jazairi/r1',
+    reciterName: 'القارئ ياسين',
+    riwayahCode: 'warsh_an_nafi',
+    riwayahName: 'وَرْش عَن نَافِع',
+    riwayaFamily: 'warsh',
+    audioBase: 'https://server11.mp3quran.net/qari/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 77,
+    code: 'omar-kazabri/r1',
+    reciterName: 'عمر القزابري',
+    riwayahCode: 'warsh_an_nafi',
+    riwayahName: 'وَرْش عَن نَافِع',
+    riwayaFamily: 'warsh',
+    audioBase: 'https://server9.mp3quran.net/omar_warsh/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 16,
+    code: 'laayoun-kouchi/r1',
+    reciterName: 'العيون الكوشي',
+    riwayahCode: 'warsh_an_nafi',
+    riwayahName: 'وَرْش عَن نَافِع',
+    riwayaFamily: 'warsh',
+    audioBase: 'https://server11.mp3quran.net/koshi/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 115,
+    code: 'mahmoud-husary/r3',
+    reciterName: 'محمود خليل الحصري',
+    riwayahCode: 'warsh_an_nafi',
+    riwayahName: 'وَرْش عَن نَافِع',
+    riwayaFamily: 'warsh',
+    audioBase: 'https://server13.mp3quran.net/husr/Rewayat-Warsh-A-n-Nafi/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+];
+
+const FEATURED_HAFS_ORDER = [
+  'mishary-alafasy/r1',
+  'mahmoud-husary/r1',
+  'muhammad-minshawi/r1',
+  'abdulbasit-abdulsamad/r1',
+  'saad-ghamdi/r1',
+  'yasser-dosari/r1',
+  'badr-turki/r1',
+  'maher-muaiqly/r1',
+  'abdulrahman-sudais/r1',
+  'saud-shuraim/r1',
+  'fares-abbad/r1',
+  'nasser-qatami/r1',
+  'idrees-abkar/r1',
+  'islam-sobhi/r1',
+];
+
+const FEATURED_WARSH_ORDER = [
+  'yassen-jazairi/r1',
+  'omar-kazabri/r1',
+  'laayoun-kouchi/r1',
+  'rachid-belalia/r1',
+  'mahmoud-husary/r3',
+  'ibrahim-dosari/r1',
+];
+
+/**
+ * MP3Quran v4 splits `بَعْدَمَا` into two timed words in these three Hafs ayat.
+ * Map both halves to the stored word index and shift subsequent words down by 1
+ * (exact mapping from `adelpro/open-tarteel/src/services/quran-text/words.ts`).
+ */
+export const MP3QURAN_V4_SPLITS: Readonly<Record<string, number>> = {
+  '2:181': 3,
+  '8:6': 4,
+  '13:37': 8,
+};
+
+export function storedFromMp3quranV4(
+  ayahKey: string,
+  providerWord: number,
+): number {
+  const split = MP3QURAN_V4_SPLITS[ayahKey];
+  if (!split) return providerWord;
+  if (providerWord < split) return providerWord;
+  if (providerWord <= split + 1) return split;
+  return providerWord - 1;
+}
+
+const toFiniteNumber = (value: unknown): number | null =>
+  typeof value === 'number' && Number.isFinite(value) ? value : null;
+
+/**
+ * Parse MP3Quran v4 word rows (`[ayah, word, startMs, endMs, occurrence]`).
+ * Skips `ayah === 0` (non-numbered basmala) and malformed/reversed intervals.
+ */
+export function parseMp3quranV4Words(rows: unknown): WordTiming[] {
+  if (!Array.isArray(rows)) return [];
+  const words: WordTiming[] = [];
+
+  for (const row of rows) {
+    if (!Array.isArray(row) || row.length < 4) continue;
+    const ayah = toFiniteNumber(row[0]);
+    const word = toFiniteNumber(row[1]);
+    const startMs = toFiniteNumber(row[2]);
+    const endMs = toFiniteNumber(row[3]);
+    if (ayah == null || word == null || startMs == null || endMs == null) {
+      continue;
+    }
+    if (!Number.isInteger(ayah) || ayah < 1) continue;
+    if (!Number.isInteger(word) || word < 1) continue;
+    if (endMs <= startMs) continue;
+    words.push({ ayah, word, startMs, endMs });
+  }
+
+  return words;
+}
+
+export function groupWordsByAyah(
+  words: readonly WordTiming[],
+): Map<number, WordTiming[]> {
+  const grouped = new Map<number, WordTiming[]>();
+  for (const item of words) {
+    const list = grouped.get(item.ayah) ?? [];
+    list.push(item);
+    grouped.set(item.ayah, list);
+  }
+  return grouped;
+}
+
+/**
+ * Binary-search the active ayah at `positionMs`. Gaps and trailing silence keep
+ * the most recently started ayah lit (matching `open-tarteel`'s `ayahAt`).
+ */
+export function findActiveAyahAtPosition(
+  ayahTimings: readonly AyahTiming[],
+  positionMs: number,
+  surahNumber = 1,
+): ActiveAyahMatch | null {
+  if (!ayahTimings.length) return null;
+  if (positionMs < ayahTimings[0].startMs) {
+    return {
+      surah: surahNumber,
+      aya: ayahTimings[0].ayah,
+      index: 0,
+      timing: ayahTimings[0],
+    };
+  }
+
+  let low = 0;
+  let high = ayahTimings.length - 1;
+  let foundIdx = 0;
+
+  while (low <= high) {
+    const mid = (low + high) >> 1;
+    if (ayahTimings[mid].startMs <= positionMs) {
+      foundIdx = mid;
+      low = mid + 1;
+    } else {
+      high = mid - 1;
+    }
+  }
+
+  const timing = ayahTimings[foundIdx];
+  return {
+    surah: surahNumber,
+    aya: timing.ayah,
+    index: foundIdx,
+    timing,
+  };
+}
+
+/**
+ * Resolve the active word within `ayah` at `positionMs`, holding the most
+ * recently spoken word during brief inter-word silences inside the ayah.
+ */
+export function findActiveWordAtPosition(
+  wordsByAyah: ReadonlyMap<number, readonly WordTiming[]>,
+  surahNumber: number,
+  ayahNumber: number,
+  positionMs: number,
+  applyHafsSplits = true,
+): ActiveWordMatch | null {
+  const words = wordsByAyah.get(ayahNumber);
+  if (!words || words.length === 0) return null;
+
+  const ayahKey = `${surahNumber}:${ayahNumber}`;
+  let latestStarted: WordTiming | null = null;
+
+  for (const row of words) {
+    if (positionMs >= row.startMs && positionMs < row.endMs) {
+      const position = applyHafsSplits
+        ? storedFromMp3quranV4(ayahKey, row.word)
+        : row.word;
+      return {
+        surah: surahNumber,
+        aya: ayahNumber,
+        position,
+        timing: row,
+      };
+    }
+    if (
+      row.startMs <= positionMs &&
+      (!latestStarted || row.startMs >= latestStarted.startMs)
+    ) {
+      latestStarted = row;
+    }
+  }
+
+  if (!latestStarted) return null;
+  const position = applyHafsSplits
+    ? storedFromMp3quranV4(ayahKey, latestStarted.word)
+    : latestStarted.word;
+  return {
+    surah: surahNumber,
+    aya: ayahNumber,
+    position,
+    timing: latestStarted,
+  };
+}
+
+export function findStartMsForTarget(
+  track: Pick<
+    Mp3QuranV4SurahTrack,
+    'surahNumber' | 'ayahTimings' | 'wordsByAyah'
+  >,
+  riwayaFamily: RiwayaFamily,
+  targetAyah: number,
+  targetWordPosition = 1,
+): number {
+  const applyHafsSplits = riwayaFamily === 'hafs';
+  if (targetWordPosition > 1) {
+    const words = track.wordsByAyah.get(targetAyah);
+    const ayahKey = `${track.surahNumber}:${targetAyah}`;
+    const wordMatch = words?.find((w) => {
+      const mapped = applyHafsSplits
+        ? storedFromMp3quranV4(ayahKey, w.word)
+        : w.word;
+      return mapped === targetWordPosition;
+    });
+    if (wordMatch) return wordMatch.startMs;
+  }
+
+  const ayahMatch = track.ayahTimings.find((t) => t.ayah === targetAyah);
+  if (ayahMatch) return ayahMatch.startMs;
+
+  const firstWord = track.wordsByAyah.get(targetAyah)?.[0];
+  return firstWord?.startMs ?? 0;
+}
+
+export function buildSurahAudioUrl(
+  recitation: Pick<Mp3QuranV4Recitation, 'audioBase' | 'audioFilePattern'>,
+  surahNumber: number,
+): string {
+  const pattern = recitation.audioFilePattern || '{surah:03d}.mp3';
+  const file = pattern.replace(
+    '{surah:03d}',
+    String(surahNumber).padStart(3, '0'),
+  );
+  const base = recitation.audioBase.endsWith('/')
+    ? recitation.audioBase
+    : `${recitation.audioBase}/`;
+  return `${base}${file}`;
+}
+
+type RawRecitationItem = {
+  id: number;
+  code?: string;
+  reciter?: { name?: string };
+  riwayahs?: { code?: string; name?: string }[];
+  tariq?: { code?: string; name?: string } | null;
+  coverage?: { complete?: boolean; surahs?: number[] };
+  audio?: { base?: string; files?: { original?: string } };
+};
+
+let cachedRawCatalog: RawRecitationItem[] | null = null;
+const surahTrackCache = new Map<string, Mp3QuranV4SurahTrack>();
+
+function isAsbahani(item: RawRecitationItem): boolean {
+  return (
+    item.tariq?.code === 'asbahani' ||
+    /asbahani|اصبهاني|أصبهاني/i.test(
+      `${item.tariq?.name ?? ''} ${item.riwayahs?.[0]?.name ?? ''}`,
+    )
+  );
+}
+
+function sortRecitations(
+  items: Mp3QuranV4Recitation[],
+  family: RiwayaFamily,
+): Mp3QuranV4Recitation[] {
+  const featured =
+    family === 'warsh' ? FEATURED_WARSH_ORDER : FEATURED_HAFS_ORDER;
+  const featuredRank = new Map(featured.map((code, index) => [code, index]));
+
+  return [...items].sort((a, b) => {
+    const rankA = featuredRank.get(a.code) ?? Number.MAX_SAFE_INTEGER;
+    const rankB = featuredRank.get(b.code) ?? Number.MAX_SAFE_INTEGER;
+    if (rankA !== rankB) return rankA - rankB;
+    return a.reciterName.localeCompare(b.reciterName, 'ar');
+  });
+}
+
+async function fetchRawCatalog(): Promise<RawRecitationItem[]> {
+  if (cachedRawCatalog) return cachedRawCatalog;
+
+  const items: RawRecitationItem[] = [];
+  let url: string | undefined =
+    `${MP3QURAN_V4_BASE_URL}/recitations?locale=ar&all=true`;
+  let guard = 0;
+
+  while (url && guard < 10) {
+    guard += 1;
+    const res = await fetch(url);
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`);
+    }
+    const body = (await res.json()) as {
+      data?: RawRecitationItem[];
+      links?: { next?: string };
+    };
+    if (!Array.isArray(body.data)) {
+      throw new Error('Unexpected MP3Quran v4 response');
+    }
+    items.push(...body.data);
+    url = body.links?.next
+      ? new URL(body.links.next, MP3QURAN_V4_BASE_URL).toString()
+      : undefined;
+  }
+
+  cachedRawCatalog = items;
+  return items;
+}
+
+export async function fetchMp3QuranV4Recitations(
+  family: RiwayaFamily,
+): Promise<Mp3QuranV4Recitation[]> {
+  const allowlist =
+    family === 'warsh' ? FOLLOW_ALONG_WARSH_V4_IDS : FOLLOW_ALONG_HAFS_V4_IDS;
+  const fallback =
+    family === 'warsh' ? FALLBACK_WARSH_RECITATIONS : FALLBACK_HAFS_RECITATIONS;
+
+  try {
+    const rawItems = await fetchRawCatalog();
+    const mapped: Mp3QuranV4Recitation[] = [];
+
+    for (const item of rawItems) {
+      if (!item.code || !allowlist.has(item.code) || !item.audio?.base) {
+        continue;
+      }
+      if (family === 'warsh' && isAsbahani(item)) {
+        continue;
+      }
+      const riwayah = item.riwayahs?.[0];
+      mapped.push({
+        id: item.id,
+        code: item.code,
+        reciterName: item.reciter?.name ?? item.code,
+        riwayahCode:
+          riwayah?.code ??
+          (family === 'warsh' ? 'warsh_an_nafi' : 'hafs_an_asim'),
+        riwayahName:
+          riwayah?.name ??
+          (family === 'warsh' ? 'وَرْش عَن نَافِع' : 'حَفْص عَن عَاصِم'),
+        riwayaFamily: family,
+        audioBase: item.audio.base,
+        audioFilePattern: item.audio.files?.original ?? '{surah:03d}.mp3',
+        hasWordTimings: true,
+      });
+    }
+
+    if (mapped.length > 0) {
+      return sortRecitations(mapped, family);
+    }
+  } catch {
+    // Fall back to verified built-in recitations when offline or rate-limited.
+  }
+
+  return fallback;
+}
+
+function synthesizeAyahTimingsFromWords(
+  wordTimings: readonly WordTiming[],
+): AyahTiming[] {
+  const bounds = new Map<number, { startMs: number; endMs: number }>();
+  for (const w of wordTimings) {
+    const existing = bounds.get(w.ayah);
+    if (!existing) {
+      bounds.set(w.ayah, { startMs: w.startMs, endMs: w.endMs });
+    } else {
+      existing.startMs = Math.min(existing.startMs, w.startMs);
+      existing.endMs = Math.max(existing.endMs, w.endMs);
+    }
+  }
+  return Array.from(bounds.entries())
+    .sort((a, b) => a[0] - b[0])
+    .map(([ayah, span]) => ({
+      ayah,
+      startMs: span.startMs,
+      endMs: span.endMs,
+    }));
+}
+
+export async function fetchMp3QuranV4SurahTrack(
+  recitation: Mp3QuranV4Recitation,
+  surahNumber: number,
+  surahName?: string,
+): Promise<Mp3QuranV4SurahTrack> {
+  const cacheKey = `${recitation.code}:${surahNumber}`;
+  const cached = surahTrackCache.get(cacheKey);
+  if (cached) return cached;
+
+  const baseTrackPath = `${MP3QURAN_V4_BASE_URL}/recitations/${recitation.code}/surahs/${surahNumber}`;
+  const [ayahRes, wordRes] = await Promise.allSettled([
+    fetch(`${baseTrackPath}/ayah-timings`),
+    fetch(`${baseTrackPath}/word-timings`),
+  ]);
+
+  let ayahTimings: AyahTiming[] = [];
+  let wordTimings: WordTiming[] = [];
+  let networkSucceeded = false;
+
+  if (ayahRes.status === 'fulfilled' && ayahRes.value.ok) {
+    networkSucceeded = true;
+    const body = (await ayahRes.value.json()) as {
+      data?: { ayahs?: [number, number, number][] };
+    };
+    ayahTimings = (body.data?.ayahs ?? [])
+      .filter((row) => Array.isArray(row) && row.length >= 3 && row[0] > 0)
+      .map(([ayah, startMs, endMs]) => ({ ayah, startMs, endMs }))
+      .sort((a, b) => a.startMs - b.startMs);
+  }
+
+  if (wordRes.status === 'fulfilled' && wordRes.value.ok) {
+    networkSucceeded = true;
+    const body = (await wordRes.value.json()) as {
+      data?: { words?: unknown };
+    };
+    wordTimings = parseMp3quranV4Words(body.data?.words);
+  }
+
+  if (!networkSucceeded) {
+    throw new Error(`تعذر تحميل توقيتات التلاوة للسورة ${surahNumber}`);
+  }
+
+  if (ayahTimings.length === 0 && wordTimings.length > 0) {
+    ayahTimings = synthesizeAyahTimingsFromWords(wordTimings);
+  }
+
+  const track: Mp3QuranV4SurahTrack = {
+    recitationCode: recitation.code,
+    surahNumber,
+    surahName: surahName ?? `سورة ${surahNumber}`,
+    audioUrl: buildSurahAudioUrl(recitation, surahNumber),
+    ayahTimings,
+    wordTimings,
+    wordsByAyah: groupWordsByAyah(wordTimings),
+  };
+
+  surahTrackCache.set(cacheKey, track);
+  return track;
+}

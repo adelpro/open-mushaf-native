@@ -19,6 +19,7 @@ import { READING_THEMES } from '@/constants/readingThemes';
 import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
 import {
   audioActiveAyah,
+  audioAutoPageTurn,
   audioPlayerVisible,
   dailyTrackerCompleted,
   dailyTrackerGoal,
@@ -81,6 +82,7 @@ export function MushafPage() {
   } = useQuranMetadata();
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const autoPageTurnEnabled = useAtomValue(audioAutoPageTurn);
   const lastAutoTurnKeyRef = useRef<string | null>(null);
 
   const { specsData } = useQuranMetadata();
@@ -172,9 +174,9 @@ export function MushafPage() {
     [currentPage, defaultNumberOfPages, router, temporary, setCurrentPage],
   );
 
-  // Auto page turn while Itqan recitation advances across pages.
+  // Auto page turn while recitation advances across pages (ayaData is 1-indexed).
   useEffect(() => {
-    if (!isAudioVisible || !activeAudioAyah) {
+    if (!autoPageTurnEnabled || !isAudioVisible || !activeAudioAyah) {
       lastAutoTurnKeyRef.current = null;
       return;
     }
@@ -182,18 +184,42 @@ export function MushafPage() {
     if (key === lastAutoTurnKeyRef.current) return;
     lastAutoTurnKeyRef.current = key;
 
-    const targetIdx = ayaData.findIndex((pageAyas) =>
-      pageAyas?.some(
+    const currentPageAyas = ayaData[currentPage];
+    if (
+      currentPageAyas?.some(
         (entry) =>
           entry[0] === activeAudioAyah.surah &&
           entry[1] === activeAudioAyah.aya,
-      ),
-    );
-    const targetPage = targetIdx >= 0 ? targetIdx + 1 : null;
+      )
+    ) {
+      return;
+    }
+
+    let targetPage: number | null = null;
+    for (let page = 1; page < ayaData.length; page++) {
+      const pageAyas = ayaData[page];
+      if (
+        pageAyas?.some(
+          (entry) =>
+            entry[0] === activeAudioAyah.surah &&
+            entry[1] === activeAudioAyah.aya,
+        )
+      ) {
+        targetPage = page;
+        break;
+      }
+    }
     if (targetPage && targetPage !== currentPage) {
       handleSetPage(targetPage);
     }
-  }, [activeAudioAyah, ayaData, currentPage, handleSetPage, isAudioVisible]);
+  }, [
+    activeAudioAyah,
+    autoPageTurnEnabled,
+    ayaData,
+    currentPage,
+    handleSetPage,
+    isAudioVisible,
+  ]);
 
   useEffect(() => {
     const tag = 'MushafPage';
