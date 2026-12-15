@@ -94,7 +94,7 @@ export const showTrackerNotification = createAtomWithStorage<boolean>(
 );
 export const panGestureSensitivity = createAtomWithStorage<number>(
   'PanGestureSensitivity',
-  1.0,
+  1.5,
 );
 
 // Type declarations

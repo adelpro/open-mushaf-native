@@ -108,10 +108,10 @@ export function RiwayaSelector({ value, onChange, variant = 'list' }: Props) {
                   { color: selected ? primaryColor : textColor },
                 ]}
               >
-                {edition.title} · {edition.subtitle}
+                {edition.title}
               </ThemedText>
               <ThemedText style={[styles.listSubtitle, { color: iconColor }]}>
-                {edition.fullLabel}
+                {edition.subtitle}
               </ThemedText>
             </View>
             {selected ? (
