@@ -59,6 +59,7 @@ import { markWordLongPress } from '@/utils/readerGestures';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 import { resolvePrimaryVisiblePage } from '@/utils/verticalReading';
 
+import { MushafTextScaler } from './MushafTextScaler';
 import { TafseerPopup } from './TafseerPopup';
 
 const noop = () => undefined;
@@ -331,24 +332,26 @@ function VerticalPageItem({
 }) {
   return (
     <View style={[styles.itemContainer, { height: itemHeight }]}>
-      <OpenQuranViewRN
-        page={page}
-        mushafLayout={layout}
-        theme={readerTheme}
-        backgroundColor={pageBackground}
-        fit="height"
-        highlightedWords={highlightedWords}
-        wordHighlightColor={wordHighlightColor}
-        highlightedVerse={highlightedVerse}
-        verseHighlightColor={verseHighlightColor}
-        numberingSystem={numberingSystem}
-        ornamentStyle={ornamentStyle}
-        surahNameFont={surahNameFont}
-        ahkam={ahkam}
-        fontVariant={fontVariant}
-        {...getPageSizingProps(page)}
-        onWordLongPress={onWordLongPress}
-      />
+      <MushafTextScaler>
+        <OpenQuranViewRN
+          page={page}
+          mushafLayout={layout}
+          theme={readerTheme}
+          backgroundColor={pageBackground}
+          fit="height"
+          highlightedWords={highlightedWords}
+          wordHighlightColor={wordHighlightColor}
+          highlightedVerse={highlightedVerse}
+          verseHighlightColor={verseHighlightColor}
+          numberingSystem={numberingSystem}
+          ornamentStyle={ornamentStyle}
+          surahNameFont={surahNameFont}
+          ahkam={ahkam}
+          fontVariant={fontVariant}
+          {...getPageSizingProps(page)}
+          onWordLongPress={onWordLongPress}
+        />
+      </MushafTextScaler>
     </View>
   );
 }

@@ -61,6 +61,7 @@ import {
 } from '@/utils/spreadLayout';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
+import { MushafTextScaler } from './MushafTextScaler';
 import { TafseerPopup } from './TafseerPopup';
 
 const audioSource = require('@/assets/sounds/page-flip-sound.mp3');
@@ -370,24 +371,26 @@ export function HorizontalMushafPage({
                     {spreadMode && leftPage !== undefined ? (
                       <View style={styles.spreadRow}>
                         <View style={styles.spreadPane}>
-                          <OpenQuranViewRN
-                            page={leftPage}
-                            mushafLayout={layout}
-                            theme={readerTheme}
-                            backgroundColor={pageBackground}
-                            fit="height"
-                            highlightedWords={highlightedWords}
-                            wordHighlightColor={wordHighlightColor}
-                            highlightedVerse={highlightedVerse}
-                            verseHighlightColor={verseHighlightColor}
-                            numberingSystem={numberingSystemValue}
-                            ornamentStyle={ornamentStyleValue}
-                            surahNameFont={surahNameFontValue}
-                            ahkam={ahkamEnabledValue}
-                            fontVariant={fontVariant}
-                            {...getPageSizingProps(leftPage)}
-                            onWordLongPress={handleWordLongPress}
-                          />
+                          <MushafTextScaler>
+                            <OpenQuranViewRN
+                              page={leftPage}
+                              mushafLayout={layout}
+                              theme={readerTheme}
+                              backgroundColor={pageBackground}
+                              fit="height"
+                              highlightedWords={highlightedWords}
+                              wordHighlightColor={wordHighlightColor}
+                              highlightedVerse={highlightedVerse}
+                              verseHighlightColor={verseHighlightColor}
+                              numberingSystem={numberingSystemValue}
+                              ornamentStyle={ornamentStyleValue}
+                              surahNameFont={surahNameFontValue}
+                              ahkam={ahkamEnabledValue}
+                              fontVariant={fontVariant}
+                              {...getPageSizingProps(leftPage)}
+                              onWordLongPress={handleWordLongPress}
+                            />
+                          </MushafTextScaler>
                         </View>
                         <View
                           style={[
@@ -396,6 +399,31 @@ export function HorizontalMushafPage({
                           ]}
                         />
                         <View style={styles.spreadPane}>
+                          <MushafTextScaler>
+                            <OpenQuranViewRN
+                              page={rightPage}
+                              mushafLayout={layout}
+                              theme={readerTheme}
+                              backgroundColor={pageBackground}
+                              fit="height"
+                              highlightedWords={highlightedWords}
+                              wordHighlightColor={wordHighlightColor}
+                              highlightedVerse={highlightedVerse}
+                              verseHighlightColor={verseHighlightColor}
+                              numberingSystem={numberingSystemValue}
+                              ornamentStyle={ornamentStyleValue}
+                              surahNameFont={surahNameFontValue}
+                              ahkam={ahkamEnabledValue}
+                              fontVariant={fontVariant}
+                              {...getPageSizingProps(rightPage)}
+                              onWordLongPress={handleWordLongPress}
+                            />
+                          </MushafTextScaler>
+                        </View>
+                      </View>
+                    ) : (
+                      <View style={styles.singlePane}>
+                        <MushafTextScaler>
                           <OpenQuranViewRN
                             page={rightPage}
                             mushafLayout={layout}
@@ -414,28 +442,7 @@ export function HorizontalMushafPage({
                             {...getPageSizingProps(rightPage)}
                             onWordLongPress={handleWordLongPress}
                           />
-                        </View>
-                      </View>
-                    ) : (
-                      <View style={styles.singlePane}>
-                        <OpenQuranViewRN
-                          page={rightPage}
-                          mushafLayout={layout}
-                          theme={readerTheme}
-                          backgroundColor={pageBackground}
-                          fit="height"
-                          highlightedWords={highlightedWords}
-                          wordHighlightColor={wordHighlightColor}
-                          highlightedVerse={highlightedVerse}
-                          verseHighlightColor={verseHighlightColor}
-                          numberingSystem={numberingSystemValue}
-                          ornamentStyle={ornamentStyleValue}
-                          surahNameFont={surahNameFontValue}
-                          ahkam={ahkamEnabledValue}
-                          fontVariant={fontVariant}
-                          {...getPageSizingProps(rightPage)}
-                          onWordLongPress={handleWordLongPress}
-                        />
+                        </MushafTextScaler>
                       </View>
                     )}
                   </View>

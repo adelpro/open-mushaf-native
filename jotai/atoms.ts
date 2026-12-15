@@ -202,6 +202,12 @@ export const readingTheme = createAtomWithStorage<string>(
   'default',
 );
 
+/** Clipped scale factor for the rendered mushaf page (T26), 0.85-1.10. */
+export const mushafTextScale = createAtomWithStorage<number>(
+  'MushafTextScale',
+  1,
+);
+
 // ReadingPositionBanner
 export const readingBannerCollapsedState = createAtomWithStorage<boolean>(
   'ReadingBannerCollapsedState',

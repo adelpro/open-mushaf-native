@@ -8,6 +8,7 @@ export * from './ErrorBoundary';
 export * from './ExternalLink';
 export * from './HighlightArabic';
 export * from './MushafPage';
+export * from './MushafTextScaler';
 export * from './Notification';
 export * from './PageNavigator';
 export * from './PrivacyContentArabic';

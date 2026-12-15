@@ -72,6 +72,7 @@ import {
   mushafOrnamentStyle,
   mushafRiwaya,
   mushafSurahNameFont,
+  mushafTextScale,
   panGestureSensitivity,
   passengerMotionCuesEnabled,
   readingMode,
@@ -115,6 +116,8 @@ export default function SettingsScreen() {
   const [mushafFontVariantValue, setMushafFontVariantValue] = useAtom(
     mushafFontVariantByLayout,
   );
+  const [mushafTextScaleValue, setMushafTextScaleValue] =
+    useAtom(mushafTextScale);
   const [ahkamEnabledValue, setAhkamEnabledValue] = useAtom(mushafAhkamEnabled);
   const [appThemeValue, setAppThemeValue] = useAtom(appTheme);
   const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
@@ -522,6 +525,42 @@ export default function SettingsScreen() {
           </View>
         </Pressable>
       )}
+
+      <ThemedView
+        style={[
+          styles.settingsSection,
+          styles.columnSection,
+          { backgroundColor: cardColor },
+        ]}
+      >
+        <ThemedView
+          style={[
+            styles.rowContainer,
+            styles.iconTextContainer,
+            { backgroundColor: cardColor },
+          ]}
+        >
+          <TextAaIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedText type="defaultSemiBold" style={styles.itemText}>
+            {` حجم نص المصحف: (${Number(mushafTextScaleValue).toFixed(2)}x)`}
+          </ThemedText>
+        </ThemedView>
+        <ThemedView
+          style={[styles.sliderContainer, { backgroundColor: cardColor }]}
+        >
+          <AwesomeSlider
+            value={mushafTextScaleValue}
+            minimumValue={0.85}
+            maximumValue={1.1}
+            step={0.05}
+            formatBubble={(v) => `${v.toFixed(2)}x`}
+            onValueChange={(v) =>
+              setMushafTextScaleValue(Math.round(v * 100) / 100)
+            }
+            primaryColor={primaryColor}
+          />
+        </ThemedView>
+      </ThemedView>
 
       <Pressable
         style={({ pressed }) => [
