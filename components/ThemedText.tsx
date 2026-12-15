@@ -1,6 +1,9 @@
 import { StyleSheet, Text, type TextProps } from 'react-native';
 
+import { useAtomValue } from 'jotai/react';
+
 import { useThemeColor } from '@/hooks/useThemeColor';
+import { appearanceHighContrast } from '@/jotai/atoms';
 
 /**
  * Props for the ThemedText component.
@@ -30,6 +33,19 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const color = useThemeColor({ light: lightColor, dark: darkColor }, 'text');
+  const highContrast = useAtomValue(appearanceHighContrast);
+  // WCAG-aligned low-vision typography: +2 sp and a heavier face in contrast mode.
+  const contrastStyle = highContrast
+    ? type === 'title'
+      ? styles.contrastTitle
+      : type === 'subtitle'
+        ? styles.contrastSubtitle
+        : type === 'link'
+          ? styles.contrastLink
+          : type === 'defaultSemiBold'
+            ? styles.contrastDefaultSemiBold
+            : styles.contrastDefault
+    : undefined;
 
   return (
     <Text
@@ -41,6 +57,7 @@ export function ThemedText({
         type === 'subtitle' ? styles.subtitle : undefined,
         type === 'link' ? styles.link : undefined,
         style,
+        contrastStyle,
       ]}
       {...rest}
     />
@@ -75,5 +92,30 @@ const styles = StyleSheet.create({
     lineHeight: 30,
     fontSize: 16,
     color: '#0a7ea4',
+  },
+  contrastDefault: {
+    fontFamily: 'Tajawal_500Medium',
+    fontSize: 18,
+    lineHeight: 27,
+  },
+  contrastDefaultSemiBold: {
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 18,
+    lineHeight: 27,
+  },
+  contrastTitle: {
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 34,
+    lineHeight: 38,
+  },
+  contrastSubtitle: {
+    fontFamily: 'Tajawal_700Bold',
+    fontSize: 22,
+    lineHeight: 28,
+  },
+  contrastLink: {
+    fontFamily: 'Tajawal_500Medium',
+    fontSize: 18,
+    lineHeight: 32,
   },
 });

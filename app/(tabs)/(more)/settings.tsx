@@ -5,6 +5,7 @@ import {
   Pressable,
   StyleSheet,
   TouchableOpacity,
+  useColorScheme,
   View,
 } from 'react-native';
 
@@ -42,7 +43,7 @@ import {
 } from '@/components';
 import { NativeBottomSheet, NativeSwitch } from '@/components/ui';
 import {
-  APP_THEME_OPTIONS,
+  type AppearanceColorScheme,
   DEFAULT_FONT_VARIANT_ID,
   getMushafEdition,
   getMushafFontLabel,
@@ -53,13 +54,17 @@ import {
   hasMushafFontChoice,
   NUMBERING_SYSTEM_OPTIONS,
   ORNAMENT_STYLE_OPTIONS,
-  READING_THEME_KEYS,
-  READING_THEME_LABELS,
+  PAPER_LABELS,
+  PAPER_TOKENS,
+  type PaperId,
+  PAPERS,
   SURAH_NAME_FONT_OPTIONS,
 } from '@/constants';
 import { useColors } from '@/hooks';
 import {
-  appTheme,
+  appColorScheme,
+  appearanceHighContrast,
+  appearancePaper,
   autoRestartKhatm,
   dailyTrackerCompleted,
   flipSound,
@@ -76,7 +81,6 @@ import {
   panGestureSensitivity,
   passengerMotionCuesEnabled,
   readingMode,
-  readingTheme,
   showTrackerNotification,
 } from '@/jotai/atoms';
 import { isWeb } from '@/utils';
@@ -119,8 +123,17 @@ export default function SettingsScreen() {
   const [mushafTextScaleValue, setMushafTextScaleValue] =
     useAtom(mushafTextScale);
   const [ahkamEnabledValue, setAhkamEnabledValue] = useAtom(mushafAhkamEnabled);
-  const [appThemeValue, setAppThemeValue] = useAtom(appTheme);
-  const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
+  const [paperValue, setPaperValue] = useAtom(appearancePaper);
+  const [highContrastValue, setHighContrastValue] = useAtom(
+    appearanceHighContrast,
+  );
+  const [colorSchemeValue, setColorSchemeValue] = useAtom(appColorScheme);
+  const colorScheme = useColorScheme();
+  const resolvedScheme = colorScheme === 'dark' ? 'dark' : 'light';
+  const paperLabel = PAPER_LABELS[paperValue] ?? 'عاجي فاتح';
+  const [paperSheetOpen, setPaperSheetOpen] = useState(false);
+  const colorSchemeLabels = ['النظام', 'فاتح', 'غامق'];
+  const colorSchemeKeys: AppearanceColorScheme[] = ['system', 'light', 'dark'];
   const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [riwayaSheetOpen, setRiwayaSheetOpen] = useState(false);
@@ -153,12 +166,6 @@ export default function SettingsScreen() {
         : activePicker === 'fontVariant'
           ? fontOptions
           : SURAH_NAME_FONT_OPTIONS;
-  const appThemeLabels = APP_THEME_OPTIONS.map((t) => t.label);
-  const activeAppThemeIndex = Math.max(
-    0,
-    APP_THEME_OPTIONS.findIndex((t) => t.id === appThemeValue),
-  );
-
   const handleReadingModeSelection = (index: number) => {
     setReadingModeValue(getReadingModeByIndex(index));
   };
@@ -383,21 +390,97 @@ export default function SettingsScreen() {
         >
           <EyeIcon size={24} color={iconColor} style={styles.iconStyle} />
           <ThemedText type="defaultSemiBold" style={styles.itemText}>
-            سمة القراءة:
+            الوضع:
           </ThemedText>
         </ThemedView>
         <Pressable style={styles.fullWidth} accessibilityRole="radiogroup">
           <SegmentedControl
-            options={READING_THEME_LABELS}
-            initialSelectedIndex={READING_THEME_KEYS.indexOf(readingThemeValue)}
+            options={colorSchemeLabels}
+            initialSelectedIndex={Math.max(
+              0,
+              colorSchemeKeys.indexOf(colorSchemeValue),
+            )}
             activeColor={primaryColor}
             textColor={primaryColor}
             onSelectionChange={(index: number) => {
-              setReadingThemeValue(READING_THEME_KEYS[index]);
+              const next = colorSchemeKeys[index];
+              if (next) setColorSchemeValue(next);
             }}
           />
         </Pressable>
       </ThemedView>
+
+      <Pressable
+        style={({ pressed }) => [
+          styles.settingsSection,
+          {
+            backgroundColor: cardColor,
+            opacity: highContrastValue ? 0.45 : pressed ? 0.78 : 1,
+          },
+        ]}
+        disabled={highContrastValue}
+        onPress={() => setPaperSheetOpen(true)}
+        accessibilityRole="button"
+        accessibilityLabel={`الورق: ${paperLabel}`}
+        accessibilityHint="اضغط لاختيار لون ورق التطبيق"
+      >
+        <ThemedView style={styles.iconTextContainer}>
+          <PaletteIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedText
+            type="defaultSemiBold"
+            style={[styles.itemText, { backgroundColor: cardColor }]}
+          >
+            الورق:
+          </ThemedText>
+        </ThemedView>
+        <View style={styles.riwayaValueWrap}>
+          <ThemedText
+            numberOfLines={1}
+            style={[styles.riwayaValueText, { color: iconColor }]}
+          >
+            {highContrastValue
+              ? resolvedScheme === 'dark'
+                ? 'أسود / أبيض'
+                : 'أبيض / أسود'
+              : paperLabel}
+          </ThemedText>
+          <CaretLeftIcon size={18} color={iconColor} />
+        </View>
+      </Pressable>
+
+      <Pressable
+        style={[
+          styles.settingsSection,
+          { borderColor: textColor, backgroundColor: cardColor },
+        ]}
+        onPress={() => setHighContrastValue((prev) => !prev)}
+        accessibilityRole="button"
+        accessibilityLabel="تفعيل التباين العالي"
+        accessibilityState={{ checked: highContrastValue }}
+      >
+        <ThemedView
+          style={[styles.iconTextContainer, { alignItems: 'flex-start' }]}
+        >
+          <EyeIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedView style={{ backgroundColor: 'transparent' }}>
+            <ThemedText
+              type="defaultSemiBold"
+              style={[styles.itemText, { backgroundColor: cardColor }]}
+            >
+              تباين عالي:
+            </ThemedText>
+            <ThemedText style={{ fontSize: 13 }}>
+              خلفية بيضاء/سوداء ونص أكبر — لضعف البصر (WCAG)
+            </ThemedText>
+          </ThemedView>
+        </ThemedView>
+        <NativeSwitch
+          value={highContrastValue}
+          onValueChange={setHighContrastValue}
+          seedColor={primaryColor}
+          accessibilityLabel="تبديل التباين العالي"
+        />
+      </Pressable>
 
       <ThemedView
         style={[
@@ -425,41 +508,6 @@ export default function SettingsScreen() {
             activeColor={primaryColor}
             textColor={primaryColor}
             onSelectionChange={handleReadingModeSelection}
-          />
-        </Pressable>
-      </ThemedView>
-
-      <ThemedView
-        style={[
-          styles.settingsSection,
-          styles.columnSection,
-          { backgroundColor: cardColor },
-        ]}
-      >
-        <ThemedView
-          style={[
-            styles.fullWidthContainer,
-            styles.iconTextContainer,
-            { backgroundColor: cardColor },
-          ]}
-        >
-          <PaletteIcon size={24} color={iconColor} style={styles.iconStyle} />
-          <ThemedText type="defaultSemiBold" style={styles.itemText}>
-            مظهر التطبيق:
-          </ThemedText>
-        </ThemedView>
-        <Pressable style={styles.fullWidth} accessibilityRole="radiogroup">
-          <SegmentedControl
-            options={appThemeLabels}
-            initialSelectedIndex={activeAppThemeIndex}
-            activeColor={primaryColor}
-            textColor={primaryColor}
-            onSelectionChange={(index: number) => {
-              const selected = APP_THEME_OPTIONS[index];
-              if (selected) {
-                setAppThemeValue(selected.id);
-              }
-            }}
           />
         </Pressable>
       </ThemedView>
@@ -887,6 +935,75 @@ export default function SettingsScreen() {
       </NativeBottomSheet>
 
       <NativeBottomSheet
+        isPresented={paperSheetOpen}
+        onDismiss={() => setPaperSheetOpen(false)}
+        containerColor={cardColor}
+        snapPoints={['half']}
+      >
+        <View style={styles.riwayaSheetContent}>
+          <ThemedText type="defaultSemiBold" style={styles.riwayaSheetTitle}>
+            اختر الورق
+          </ThemedText>
+          {PAPERS.map((paper) => {
+            const selected = paperValue === paper.id;
+            const tokens = PAPER_TOKENS[paper.id][resolvedScheme];
+            return (
+              <Pressable
+                key={paper.id}
+                onPress={() => {
+                  setPaperValue(paper.id as PaperId);
+                  setPaperSheetOpen(false);
+                }}
+                accessibilityRole="radio"
+                accessibilityState={{ selected }}
+                style={({ pressed }) => [
+                  styles.pickerOptionRow,
+                  {
+                    borderColor: selected ? primaryColor : textColor + '22',
+                    backgroundColor: selected
+                      ? primaryColor + '14'
+                      : 'transparent',
+                    opacity: pressed ? 0.72 : 1,
+                  },
+                ]}
+              >
+                <View
+                  style={[
+                    styles.swatch,
+                    {
+                      backgroundColor: tokens.background,
+                      borderColor: tokens.line,
+                    },
+                  ]}
+                >
+                  <View
+                    style={[styles.swatchDot, { backgroundColor: tokens.ink }]}
+                  />
+                </View>
+                <View style={styles.pickerOptionTextWrap}>
+                  <ThemedText
+                    type="defaultSemiBold"
+                    style={[
+                      styles.pickerOptionLabel,
+                      selected && { color: primaryColor },
+                    ]}
+                  >
+                    {paper.label}
+                  </ThemedText>
+                  <ThemedText style={styles.pickerOptionDesc}>
+                    {paper.description}
+                  </ThemedText>
+                </View>
+                {selected && (
+                  <CheckIcon size={20} weight="bold" color={primaryColor} />
+                )}
+              </Pressable>
+            );
+          })}
+        </View>
+      </NativeBottomSheet>
+
+      <NativeBottomSheet
         isPresented={activePicker !== null}
         onDismiss={() => setActivePicker(null)}
         containerColor={cardColor}
@@ -1132,5 +1249,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     opacity: 0.65,
     textAlign: 'left',
+  },
+  swatch: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  swatchDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
   },
 });

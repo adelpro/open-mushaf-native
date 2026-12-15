@@ -5,11 +5,10 @@ import {
   type StyleProp,
   StyleSheet,
   type TextStyle,
-  useColorScheme,
   View,
 } from 'react-native';
 
-import { Colors } from '@/constants/Colors';
+import { useAppPalette } from '@/hooks';
 import type { ExternalLinkType } from '@/types';
 
 import { ExternalLink } from './ExternalLink';
@@ -254,8 +253,7 @@ function ContactRow({
  * @returns The terms body, including the privacy link and contact block.
  */
 export function TermsContentArabic() {
-  const colorScheme = useColorScheme();
-  const palette = Colors[colorScheme ?? 'light'];
+  const palette = useAppPalette();
   const linkColor = palette.tint;
 
   return (

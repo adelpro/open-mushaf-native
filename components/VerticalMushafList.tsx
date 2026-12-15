@@ -29,10 +29,10 @@ import {
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { READING_THEMES } from '@/constants/readingThemes';
+import { type PaletteMode, resolveMushafSurface } from '@/constants';
 import {
+  useAppPalette,
   useAudioHighlightedWords,
-  useColors,
   usePageTapHandler,
 } from '@/hooks';
 import {
@@ -47,9 +47,9 @@ import {
   mushafOrnamentStyle,
   mushafRiwaya,
   mushafSurahNameFont,
-  readingTheme,
   topMenuState,
 } from '@/jotai/atoms';
+import { getMushafHighlightColors } from '@/utils/mushafHighlight';
 import {
   getPageSizingProps,
   prefetchAdjacentPages,
@@ -76,7 +76,6 @@ export function VerticalMushafList({
   currentPage,
   totalPages,
   isTemporaryNavigation,
-  backgroundColor,
   onVisiblePageChange,
 }: Props) {
   const listRef = useRef<FlashListRef<number>>(null);
@@ -100,11 +99,9 @@ export function VerticalMushafList({
   const fontVariantByLayout = useAtomValue(mushafFontVariantByLayout);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const mushafContrastValue = useAtomValue(mushafContrast);
-  const readingThemeValue = useAtomValue(readingTheme);
-  const themeConfig =
-    READING_THEMES[readingThemeValue] || READING_THEMES.default;
   const colorScheme = useColorScheme();
-  const { appTheme, ivoryColor } = useColors();
+  const palette = useAppPalette();
+  const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
@@ -134,31 +131,17 @@ export function VerticalMushafList({
     activeAudioWord,
     layout,
   );
-  const wordHighlightColor =
-    appTheme === 'minimal'
-      ? colorScheme === 'dark'
-        ? 'rgba(96, 165, 250, 0.36)'
-        : 'rgba(59, 130, 246, 0.28)'
-      : colorScheme === 'dark'
-        ? 'rgba(234, 179, 8, 0.42)'
-        : 'rgba(217, 160, 42, 0.44)';
-  const verseHighlightColor =
-    appTheme === 'minimal'
-      ? colorScheme === 'dark'
-        ? 'rgba(148, 163, 184, 0.16)'
-        : 'rgba(37, 49, 61, 0.08)'
-      : colorScheme === 'dark'
-        ? 'rgba(98, 164, 155, 0.18)'
-        : 'rgba(30, 82, 67, 0.12)';
+  const { word: wordHighlightColor, verse: verseHighlightColor } =
+    getMushafHighlightColors(paletteMode);
 
   const effectiveTotalPages = totalPages || 604;
 
-  const readerTheme = colorScheme === 'dark' ? 'dark' : 'light';
-  const darkRgb = appTheme === 'minimal' ? '26, 26, 46' : '26, 26, 26';
-  const pageBackground =
-    colorScheme === 'dark'
-      ? `rgba(${darkRgb}, ${1 - mushafContrastValue})`
-      : themeConfig.backgroundColor || backgroundColor || ivoryColor;
+  const readerTheme = paletteMode;
+  const pageBackground = resolveMushafSurface(
+    palette,
+    paletteMode,
+    mushafContrastValue,
+  );
 
   useEffect(() => {
     onVisiblePageChangeRef.current = onVisiblePageChange;

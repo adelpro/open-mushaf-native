@@ -82,23 +82,43 @@ describe('runStateMigrations', () => {
       [STATE_SCHEMA_VERSION_KEY]: '1',
       TafseerTab: '"wahidy"',
     });
-    expect(runStateMigrations(wahidyStorage)).toBe(2);
+    expect(runStateMigrations(wahidyStorage)).toBe(3);
     expect(wahidyStorage.getItem('TafseerTab')).toBe('"nozool-wahidy"');
-    expect(wahidyStorage.getItem(STATE_SCHEMA_VERSION_KEY)).toBe('2');
+    expect(wahidyStorage.getItem(STATE_SCHEMA_VERSION_KEY)).toBe('3');
 
     const waseetStorage = createMemoryStorage({
       [STATE_SCHEMA_VERSION_KEY]: '1',
       TafseerTab: '"waseet"',
     });
-    expect(runStateMigrations(waseetStorage)).toBe(2);
+    expect(runStateMigrations(waseetStorage)).toBe(3);
     expect(waseetStorage.getItem('TafseerTab')).toBe('"muyassar"');
 
     const validStorage = createMemoryStorage({
       [STATE_SCHEMA_VERSION_KEY]: '1',
       TafseerTab: '"saady"',
     });
-    expect(runStateMigrations(validStorage)).toBe(2);
+    expect(runStateMigrations(validStorage)).toBe(3);
     expect(validStorage.getItem('TafseerTab')).toBe('"saady"');
+  });
+
+  it('maps legacy AppTheme/ReadingTheme to paper stocks during 2 -> 3 migration', () => {
+    const emeraldStorage = createMemoryStorage({
+      [STATE_SCHEMA_VERSION_KEY]: '2',
+      AppTheme: '"emerald"',
+      ReadingTheme: '"sepia"',
+    });
+    expect(runStateMigrations(emeraldStorage)).toBe(3);
+    expect(emeraldStorage.getItem('AppearancePaper')).toBe('"paper"');
+    expect(emeraldStorage.getItem('AppearanceHighContrast')).toBeNull();
+
+    const contrastStorage = createMemoryStorage({
+      [STATE_SCHEMA_VERSION_KEY]: '2',
+      AppTheme: '"minimal"',
+      ReadingTheme: '"highContrast"',
+    });
+    expect(runStateMigrations(contrastStorage)).toBe(3);
+    expect(contrastStorage.getItem('AppearancePaper')).toBe('"white"');
+    expect(contrastStorage.getItem('AppearanceHighContrast')).toBe('true');
   });
 
   it('is idempotent when already at CURRENT_STATE_SCHEMA_VERSION', () => {

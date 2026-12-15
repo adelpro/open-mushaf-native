@@ -44,41 +44,20 @@ export function useTopMenuTheme(): TopMenuTheme {
   const colors = useColors();
   const isDark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
-  const isMinimal = colors.appTheme === 'minimal';
 
-  const barBg = isMinimal
-    ? isDark
-      ? '#1a1a2e'
-      : '#f5f5f4'
-    : colors.ivoryColor;
-  const primaryText = isMinimal
-    ? colors.textColor
-    : isDark
-      ? colors.textColor
-      : colors.primaryColor;
-  const iconColor = isMinimal
-    ? colors.textColor
-    : isDark
-      ? colors.primaryLightColor
-      : colors.primaryColor;
+  const barBg = colors.ivoryColor;
+  const primaryText = colors.textColor;
+  const iconColor = colors.textColor;
   const mutedText = colors.iconColor;
-  const actionButtonBackground = isMinimal
-    ? isDark
-      ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(28, 25, 23, 0.05)'
-    : isDark
-      ? 'rgba(255, 255, 255, 0.08)'
-      : 'rgba(30, 82, 67, 0.07)';
-  const progressTrack = isMinimal
-    ? isDark
-      ? 'rgba(255, 255, 255, 0.16)'
-      : 'rgba(28, 25, 23, 0.14)'
-    : isDark
-      ? 'rgba(98, 164, 155, 0.35)'
-      : 'rgba(30, 82, 67, 0.2)';
+  const actionButtonBackground = isDark
+    ? 'rgba(255, 255, 255, 0.08)'
+    : 'rgba(0, 0, 0, 0.05)';
+  const progressTrack = isDark
+    ? 'rgba(255, 255, 255, 0.18)'
+    : 'rgba(0, 0, 0, 0.16)';
 
   return {
-    isMinimal,
+    isMinimal: false,
     accentColor: colors.primaryColor,
     iconColor,
     primaryText,

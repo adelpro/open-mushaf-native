@@ -19,8 +19,13 @@ import { getFirstVerseOfPage } from 'open-quran-view/view/rn';
 import { XIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { READING_THEMES } from '@/constants/readingThemes';
-import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
+import { type PaletteMode, resolveMushafSurface } from '@/constants';
+import {
+  useAppPalette,
+  useColors,
+  useCurrentPage,
+  useQuranMetadata,
+} from '@/hooks';
 import {
   audioActiveAyah,
   audioAutoPageTurn,
@@ -34,7 +39,6 @@ import {
   mushafRiwaya,
   passengerMotionCuesEnabled,
   readingMode,
-  readingTheme,
   showTrackerNotification,
 } from '@/jotai/atoms';
 import {
@@ -70,15 +74,12 @@ import { useNotification } from '../Context/NotificationProvider';
 export function MushafPage() {
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const mushafContrastValue = useAtomValue(mushafContrast);
-  const readingThemeValue = useAtomValue(readingTheme);
   const readingModeValue = useAtomValue(readingMode);
   const passengerMotionCuesEnabledValue = useAtomValue(
     passengerMotionCuesEnabled,
   );
   const autoRestartKhatmValue = useAtomValue(autoRestartKhatm);
   const [khatmModalVisible, setKhatmModalVisible] = useState(false);
-  const themeConfig =
-    READING_THEMES[readingThemeValue] || READING_THEMES.default;
 
   const hizbNotificationValue = useAtomValue(hizbNotification);
   const [lastHizbNotified, setLastHizbNotified] = useAtom(
@@ -112,7 +113,9 @@ export function MushafPage() {
   const { notify } = useNotification();
 
   const colorScheme = useColorScheme();
-  const { appTheme, tintColor, ivoryColor, cardColor, iconColor } = useColors();
+  const palette = useAppPalette();
+  const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
+  const { tintColor, ivoryColor, cardColor, iconColor } = useColors();
   const router = useRouter();
 
   const { currentPage, setCurrentPage, isTemporaryNavigation } =
@@ -332,11 +335,11 @@ export function MushafPage() {
     setDailyTrackerCompletedValue,
   ]);
 
-  const darkRgb = appTheme === 'minimal' ? '26, 26, 46' : '26, 26, 26';
-  const containerBackgroundColor =
-    colorScheme === 'dark'
-      ? `rgba(${darkRgb}, ${1 - mushafContrastValue})`
-      : themeConfig.backgroundColor || ivoryColor;
+  const containerBackgroundColor = resolveMushafSurface(
+    palette,
+    paletteMode,
+    mushafContrastValue,
+  );
 
   // Handle errors from metadata loading
   if (metadataError) {

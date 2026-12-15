@@ -1,11 +1,5 @@
 import { useState } from 'react';
-import {
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { ScrollView, StyleSheet, TouchableOpacity, View } from 'react-native';
 
 import {
   Seo,
@@ -14,7 +8,7 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
-import { Colors } from '@/constants/Colors';
+import { useColors } from '@/hooks';
 import { isRTL } from '@/utils';
 
 /**
@@ -28,9 +22,7 @@ export default function TermsScreen() {
   const [selectedTab, setSelectedTab] = useState<'arabic' | 'english'>(
     'arabic',
   );
-  const colorScheme = useColorScheme();
-  const currentColor = Colors[colorScheme ?? 'light'].tint;
-  const backgroundColor = Colors[colorScheme ?? 'light'].background;
+  const { tintColor: currentColor, backgroundColor } = useColors();
 
   return (
     <ThemedView style={styles.container}>

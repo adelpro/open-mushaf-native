@@ -10,14 +10,12 @@ import {
   Pressable,
   ScrollView,
   TouchableOpacity,
-  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
 
 import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
 
-import { Colors } from '@/constants';
 import {
   BAR_GAP,
   BAR_RADIUS,
@@ -43,13 +41,10 @@ import { styles } from './styles';
  * @returns An interactive `<Svg>` map and scroll context wrapped safely.
  */
 export function ReadingChart() {
-  const { primaryColor, textColor, cardColor } = useColors();
-  const colorScheme = useColorScheme();
-  // The selected-metric label sits on the brand-color fill, so we need the
-  // opposite-theme text color for contrast (avoids the white-on-white trap in
-  // light themes and dark-on-dark in dark themes).
-  const onPrimaryTextColor =
-    Colors[colorScheme === 'dark' ? 'light' : 'dark'].text;
+  const { primaryColor, textColor, cardColor, backgroundColor } = useColors();
+  // The selected-metric label sits on the ink fill, so it uses the paper
+  // colour (same contrast pair as ink on paper).
+  const onPrimaryTextColor = backgroundColor;
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [metric, setMetric] = useState<ChartMetric>('hizbs');
   const [groupBy, setGroupBy] = useState<GroupBy>('day');

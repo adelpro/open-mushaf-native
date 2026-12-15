@@ -10,7 +10,7 @@ import {
   DEFAULT_PINNED_TOP_MENU_ACTIONS,
   type TopMenuActionId,
 } from '@/components/TopMenu/actionsRegistry';
-import { type AppThemeId } from '@/constants/Colors';
+import { type AppearanceColorScheme, type PaperId } from '@/constants/Colors';
 import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { ReadingMode } from '@/types/reading-mode';
@@ -191,15 +191,19 @@ observe((get, set) => {
 });
 
 // App theme: 'emerald' | 'minimal'
-export const appTheme = createAtomWithStorage<AppThemeId>(
-  'AppTheme',
-  'emerald',
+export const appearancePaper = createAtomWithStorage<PaperId>(
+  'AppearancePaper',
+  'ivory-white',
 );
 
-// Reading theme: 'default' | 'sepia' | 'highContrast'
-export const readingTheme = createAtomWithStorage<string>(
-  'ReadingTheme',
-  'default',
+export const appearanceHighContrast = createAtomWithStorage<boolean>(
+  'AppearanceHighContrast',
+  false,
+);
+
+export const appColorScheme = createAtomWithStorage<AppearanceColorScheme>(
+  'AppColorScheme',
+  'system',
 );
 
 /** Clipped scale factor for the rendered mushaf page (T26), 0.85-1.10. */

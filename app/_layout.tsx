@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { Platform, useColorScheme } from 'react-native';
+import { useEffect, useMemo } from 'react';
+import { Appearance, Platform, useColorScheme } from 'react-native';
 
 import {
   Amiri_400Regular,
@@ -26,8 +26,8 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary, Notification, RtlStackHeader, Seo } from '@/components';
 import { NotificationProvider } from '@/Context/NotificationProvider';
-import { useDailyTrackerReset, useWirdReminderSync } from '@/hooks';
-import { finishedTutorial } from '@/jotai/atoms';
+import { useColors, useDailyTrackerReset, useWirdReminderSync } from '@/hooks';
+import { appColorScheme, finishedTutorial } from '@/jotai/atoms';
 import { configureOpenQuranDataSource } from '@/utils/mushafLayout';
 import { setupNotificationChannel } from '@/utils/notifications';
 
@@ -42,6 +42,47 @@ SplashScreen.setOptions({ fade: true, duration: 1000 });
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const finishedTutorialValue = useAtomValue(finishedTutorial);
+  const colorSchemeSetting = useAtomValue(appColorScheme);
+  const colors = useColors();
+
+  // In-app light/dark/system override: feeds RN's Appearance so every
+  // `useColorScheme()` consumer (and the palette resolver) follows the setting.
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    Appearance.setColorScheme(
+      colorSchemeSetting === 'system' ? 'auto' : colorSchemeSetting,
+    );
+  }, [colorSchemeSetting]);
+
+  const baseNavTheme = colorScheme === 'dark' ? DarkTheme : DefaultTheme;
+  const {
+    backgroundColor: paletteBackground,
+    cardColor: paletteCard,
+    textColor: paletteText,
+    primaryColor: palettePrimary,
+    hairlineColor: paletteHairline,
+  } = colors;
+  const navigationTheme = useMemo(
+    () => ({
+      ...baseNavTheme,
+      colors: {
+        ...baseNavTheme.colors,
+        background: paletteBackground,
+        card: paletteCard,
+        text: paletteText,
+        primary: palettePrimary,
+        border: paletteHairline,
+      },
+    }),
+    [
+      baseNavTheme,
+      paletteBackground,
+      paletteCard,
+      paletteText,
+      palettePrimary,
+      paletteHairline,
+    ],
+  );
 
   // Handle daily tracker reset on date change
   useDailyTrackerReset();
@@ -96,17 +137,12 @@ export default function RootLayout() {
             style={{
               flex: 1,
               ...(Platform.OS === 'web' ? {} : { direction: 'rtl' as const }),
-              backgroundColor:
-                colorScheme === 'dark'
-                  ? DarkTheme.colors.background
-                  : DefaultTheme.colors.background,
+              backgroundColor: paletteBackground,
             }}
           >
             <SafeAreaProvider>
-              <StatusBar style="auto" />
-              <ThemeProvider
-                value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}
-              >
+              <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
+              <ThemeProvider value={navigationTheme}>
                 {!finishedTutorialValue && <Redirect href="/tutorial" />}
                 <Stack
                   screenOptions={{

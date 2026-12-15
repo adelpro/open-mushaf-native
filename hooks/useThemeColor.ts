@@ -5,14 +5,12 @@
 
 import { useColorScheme } from 'react-native';
 
-import { useAtomValue } from 'jotai/react';
-
-import { APP_THEMES, type ThemePalette } from '@/constants/Colors';
-import { appTheme } from '@/jotai/atoms';
+import { type ThemePalette } from '@/constants/Colors';
+import { useAppPalette } from '@/hooks/useColors';
 
 /**
  * Hook to resolve a theme-aware color safely.
- * Will prefer explicitly provided localized colors, otherwise falls back to calculating the active color scheme constant.
+ * Will prefer explicitly provided localized colors, otherwise falls back to the active palette.
  *
  * @param props - Specific color overrides designated for light and dark modes.
  * @param colorName - The key name mapped in the active `ThemePalette`.
@@ -23,12 +21,11 @@ export function useThemeColor(
   colorName: keyof ThemePalette,
 ) {
   const scheme = useColorScheme() ?? 'light';
-  const appThemeValue = useAtomValue(appTheme);
+  const palette = useAppPalette();
   const colorFromProps = props[scheme];
 
   if (colorFromProps) {
     return colorFromProps;
   }
-  const palette = APP_THEMES[appThemeValue] ?? APP_THEMES.emerald;
-  return palette[scheme][colorName];
+  return palette[colorName];
 }

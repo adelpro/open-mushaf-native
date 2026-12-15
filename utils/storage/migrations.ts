@@ -1,5 +1,5 @@
 export const STATE_SCHEMA_VERSION_KEY = 'StateSchemaVersion';
-export const CURRENT_STATE_SCHEMA_VERSION = 2;
+export const CURRENT_STATE_SCHEMA_VERSION = 3;
 
 export interface KeyValueStorageAdapter {
   getItem(key: string): string | null;
@@ -42,6 +42,37 @@ export const DEFAULT_MIGRATIONS: Record<number, StateMigration> = {
       }
     } catch {
       // Leave unparseable value untouched.
+    }
+  },
+  // v2 -> v3: map legacy AppTheme/ReadingTheme to the paper-stock appearance
+  // system (T27). Legacy keys are kept so a downgrade loses nothing.
+  3: (storage) => {
+    const readString = (key: string): string | null => {
+      const raw = storage.getItem(key);
+      if (raw === null) return null;
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        return typeof parsed === 'string' ? parsed : null;
+      } catch {
+        return null;
+      }
+    };
+
+    let paper: string | null = null;
+    const legacyAppTheme = readString('AppTheme');
+    if (legacyAppTheme === 'emerald') paper = 'paper';
+    else if (legacyAppTheme === 'minimal') paper = 'white';
+
+    let highContrast = false;
+    const legacyReadingTheme = readString('ReadingTheme');
+    if (legacyReadingTheme === 'sepia') paper = 'paper';
+    else if (legacyReadingTheme === 'highContrast') highContrast = true;
+
+    if (paper !== null && storage.getItem('AppearancePaper') === null) {
+      storage.setItem('AppearancePaper', JSON.stringify(paper));
+    }
+    if (highContrast && storage.getItem('AppearanceHighContrast') === null) {
+      storage.setItem('AppearanceHighContrast', JSON.stringify(true));
     }
   },
 };

@@ -29,11 +29,17 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
-import { getMushafEdition, MUSHAF_EDITIONS } from '@/constants';
-import { READING_THEMES } from '@/constants/readingThemes';
+import {
+  getMushafEdition,
+  MUSHAF_EDITIONS,
+  PAPER_LABELS,
+  PAPER_TOKENS,
+  type PaperId,
+  PAPERS,
+} from '@/constants';
 import { useColors } from '@/hooks';
 import {
-  appTheme,
+  appearancePaper,
   currentAppVersion,
   finishedTutorial,
   firstLaunchSeenDownloads,
@@ -43,13 +49,12 @@ import {
   mushafRiwaya,
   mushafSurahNameFont,
   readingMode,
-  readingTheme,
 } from '@/jotai/atoms';
 import { getAppVersion } from '@/utils';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 
 type OnboardingStep = 0 | 1 | 2 | 3;
-type AppearanceChoice = 'emerald' | 'minimal' | 'sepia';
+type AppearanceChoice = PaperId;
 
 const TOTAL_STEPS = 4;
 
@@ -60,32 +65,14 @@ const APPEARANCE_OPTIONS: readonly {
   swatchDark: string;
   accentLight: string;
   accentDark: string;
-}[] = [
-  {
-    id: 'emerald',
-    label: 'زمردي',
-    swatchLight: '#F9F6EF',
-    swatchDark: '#1A1A1A',
-    accentLight: '#047857',
-    accentDark: '#10b981',
-  },
-  {
-    id: 'minimal',
-    label: 'أبيض بسيط',
-    swatchLight: '#fafaf9',
-    swatchDark: '#1a1a2e',
-    accentLight: '#1c1917',
-    accentDark: '#a8a29e',
-  },
-  {
-    id: 'sepia',
-    label: 'ورقي',
-    swatchLight: '#F4E8D1',
-    swatchDark: '#2E261C',
-    accentLight: '#8B5A2B',
-    accentDark: '#D9A76A',
-  },
-];
+}[] = PAPERS.map((paper) => ({
+  id: paper.id,
+  label: paper.label,
+  swatchLight: PAPER_TOKENS[paper.id].light.background,
+  swatchDark: PAPER_TOKENS[paper.id].dark.background,
+  accentLight: PAPER_TOKENS[paper.id].light.ink,
+  accentDark: PAPER_TOKENS[paper.id].dark.ink,
+}));
 
 const WELCOME_HIGHLIGHTS = [
   {
@@ -135,12 +122,10 @@ export function TutorialGuide() {
   const {
     backgroundColor,
     cardColor,
-    ivoryColor,
     primaryColor,
     textColor,
     iconColor,
     hairlineColor,
-    appTheme: activeAppTheme,
   } = useColors();
 
   const [step, setStep] = useState<OnboardingStep>(0);
@@ -150,8 +135,7 @@ export function TutorialGuide() {
   const ornamentStyleValue = useAtomValue(mushafOrnamentStyle);
   const surahNameFontValue = useAtomValue(mushafSurahNameFont);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
-  const [appThemeValue, setAppThemeValue] = useAtom(appTheme);
-  const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
+  const [paperValue, setPaperValue] = useAtom(appearancePaper);
   const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
 
   const setFinishedTutorial = useSetAtom(finishedTutorial);
@@ -160,23 +144,12 @@ export function TutorialGuide() {
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const readerTheme = isDark ? 'dark' : 'light';
-  const previewBg = isDark
-    ? activeAppTheme === 'minimal'
-      ? '#1a1a2e'
-      : '#1a1a1a'
-    : READING_THEMES[readingThemeValue]?.backgroundColor || ivoryColor;
+  const paperTokens = PAPER_TOKENS[paperValue] ?? PAPER_TOKENS['ivory-white'];
+  const previewBg = paperTokens[isDark ? 'dark' : 'light'].background;
 
-  const activeAppearance: AppearanceChoice =
-    readingThemeValue === 'sepia'
-      ? 'sepia'
-      : appThemeValue === 'minimal'
-        ? 'minimal'
-        : 'emerald';
-
+  const activeAppearance: AppearanceChoice = paperValue;
+  const activeAppearanceLabel = PAPER_LABELS[paperValue] ?? 'عاجي فاتح';
   const activeEdition = getMushafEdition(mushafRiwayaValue);
-  const activeAppearanceLabel =
-    APPEARANCE_OPTIONS.find((item) => item.id === activeAppearance)?.label ??
-    'زمردي';
   const activeModeLabel =
     READING_MODE_OPTIONS.find((item) => item.id === readingModeValue)?.label ??
     'أفقي';
@@ -186,12 +159,7 @@ export function TutorialGuide() {
     : 'rgba(0, 0, 0, 0.025)';
 
   const handleAppearanceSelect = (choice: AppearanceChoice) => {
-    if (choice === 'sepia') {
-      setReadingThemeValue('sepia');
-      return;
-    }
-    setReadingThemeValue('default');
-    setAppThemeValue(choice);
+    setPaperValue(choice);
   };
 
   const completeOnboarding = (goToDownloads: boolean) => {

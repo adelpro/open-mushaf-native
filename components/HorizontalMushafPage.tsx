@@ -21,11 +21,14 @@ import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, { runOnJS, useAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { PAN_GESTURE_CONFIG } from '@/constants';
-import { READING_THEMES } from '@/constants/readingThemes';
 import {
+  type PaletteMode,
+  PAN_GESTURE_CONFIG,
+  resolveMushafSurface,
+} from '@/constants';
+import {
+  useAppPalette,
   useAudioHighlightedWords,
-  useColors,
   useCurrentPage,
   usePageTapHandler,
   usePanGestureHandler,
@@ -45,9 +48,9 @@ import {
   mushafRiwaya,
   mushafSurahNameFont,
   panGestureSensitivity,
-  readingTheme,
   topMenuState,
 } from '@/jotai/atoms';
+import { getMushafHighlightColors } from '@/utils/mushafHighlight';
 import {
   getPageSizingProps,
   prefetchAdjacentPages,
@@ -124,13 +127,11 @@ export function HorizontalMushafPage({
   const surahNameFontValue = useAtomValue(mushafSurahNameFont);
   const fontVariantByLayout = useAtomValue(mushafFontVariantByLayout);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
-  const readingThemeValue = useAtomValue(readingTheme);
   const panGestureSensitivityValue = useAtomValue(panGestureSensitivity);
-  const themeConfig =
-    READING_THEMES[readingThemeValue] || READING_THEMES.default;
 
   const colorScheme = useColorScheme();
-  const { appTheme, ivoryColor } = useColors();
+  const palette = useAppPalette();
+  const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
   const { width, height } = useWindowDimensions();
   const { currentPage } = useCurrentPage();
   const { surahData, specsData } = useQuranMetadata();
@@ -165,22 +166,8 @@ export function HorizontalMushafPage({
     activeAudioWord,
     layout,
   );
-  const wordHighlightColor =
-    appTheme === 'minimal'
-      ? colorScheme === 'dark'
-        ? 'rgba(96, 165, 250, 0.36)'
-        : 'rgba(59, 130, 246, 0.28)'
-      : colorScheme === 'dark'
-        ? 'rgba(234, 179, 8, 0.42)'
-        : 'rgba(217, 160, 42, 0.44)';
-  const verseHighlightColor =
-    appTheme === 'minimal'
-      ? colorScheme === 'dark'
-        ? 'rgba(148, 163, 184, 0.16)'
-        : 'rgba(37, 49, 61, 0.08)'
-      : colorScheme === 'dark'
-        ? 'rgba(98, 164, 155, 0.18)'
-        : 'rgba(30, 82, 67, 0.12)';
+  const { word: wordHighlightColor, verse: verseHighlightColor } =
+    getMushafHighlightColors(paletteMode);
 
   const spreadMode = isTwoPageSpread(width, height);
 
@@ -326,12 +313,12 @@ export function HorizontalMushafPage({
     };
   });
 
-  const readerTheme = colorScheme === 'dark' ? 'dark' : 'light';
-  const darkRgb = appTheme === 'minimal' ? '26, 26, 46' : '26, 26, 26';
-  const pageBackground =
-    colorScheme === 'dark'
-      ? `rgba(${darkRgb}, ${1 - mushafContrastValue})`
-      : themeConfig.backgroundColor || ivoryColor;
+  const readerTheme = paletteMode;
+  const pageBackground = resolveMushafSurface(
+    palette,
+    paletteMode,
+    mushafContrastValue,
+  );
   const spineColor =
     colorScheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
 
