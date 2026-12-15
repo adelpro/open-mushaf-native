@@ -26,10 +26,15 @@ import {
   type OrnamentChoice,
   type SurahNameFontId,
 } from 'open-quran-view/view/rn';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { READING_THEMES } from '@/constants/readingThemes';
-import { useAudioHighlightedWords, useColors } from '@/hooks';
+import {
+  useAudioHighlightedWords,
+  useColors,
+  usePageTapHandler,
+} from '@/hooks';
 import {
   audioActiveAyah,
   audioActiveWord,
@@ -102,6 +107,16 @@ export function VerticalMushafList({
   const isAudioVisible = useAtomValue(audioPlayerVisible);
   const ayahHighlightEnabled = useAtomValue(audioAyahHighlightEnabled);
   const setShowTopMenu = useSetAtom(topMenuState);
+  const handlePageTap = usePageTapHandler();
+  const pageTapGesture = useMemo(
+    () =>
+      Gesture.Tap()
+        .runOnJS(true)
+        .onEnd((_event, success) => {
+          if (success) handlePageTap();
+        }),
+    [handlePageTap],
+  );
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const highlightedVerse = useMemo(
     () =>
@@ -228,39 +243,41 @@ export function VerticalMushafList({
         style={[styles.safeArea, { backgroundColor: pageBackground }]}
         edges={isTemporaryNavigation ? [] : ['top']}
       >
-        <View style={styles.listContainer} onLayout={handleListLayout}>
-          {listHeight > 0 && (
-            <FlashList
-              ref={listRef}
-              data={pages}
-              renderItem={({ item }) => (
-                <VerticalPageItem
-                  page={item}
-                  itemHeight={listHeight}
-                  layout={layout}
-                  readerTheme={readerTheme}
-                  pageBackground={pageBackground}
-                  highlightedWords={highlightedWords}
-                  wordHighlightColor={wordHighlightColor}
-                  highlightedVerse={highlightedVerse}
-                  verseHighlightColor={verseHighlightColor}
-                  numberingSystem={numberingSystemValue}
-                  ornamentStyle={ornamentStyleValue}
-                  surahNameFont={surahNameFontValue}
-                  ahkam={ahkamEnabledValue}
-                  onWordLongPress={handleWordLongPress}
-                />
-              )}
-              keyExtractor={(item) => item.toString()}
-              initialScrollIndex={currentPage - 1}
-              drawDistance={listHeight * 4}
-              extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}`}
-              onViewableItemsChanged={onViewableItemsChanged}
-              viewabilityConfig={viewabilityConfig}
-              showsVerticalScrollIndicator={false}
-            />
-          )}
-        </View>
+        <GestureDetector gesture={pageTapGesture}>
+          <View style={styles.listContainer} onLayout={handleListLayout}>
+            {listHeight > 0 && (
+              <FlashList
+                ref={listRef}
+                data={pages}
+                renderItem={({ item }) => (
+                  <VerticalPageItem
+                    page={item}
+                    itemHeight={listHeight}
+                    layout={layout}
+                    readerTheme={readerTheme}
+                    pageBackground={pageBackground}
+                    highlightedWords={highlightedWords}
+                    wordHighlightColor={wordHighlightColor}
+                    highlightedVerse={highlightedVerse}
+                    verseHighlightColor={verseHighlightColor}
+                    numberingSystem={numberingSystemValue}
+                    ornamentStyle={ornamentStyleValue}
+                    surahNameFont={surahNameFontValue}
+                    ahkam={ahkamEnabledValue}
+                    onWordLongPress={handleWordLongPress}
+                  />
+                )}
+                keyExtractor={(item) => item.toString()}
+                initialScrollIndex={currentPage - 1}
+                drawDistance={listHeight * 4}
+                extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}`}
+                onViewableItemsChanged={onViewableItemsChanged}
+                viewabilityConfig={viewabilityConfig}
+                showsVerticalScrollIndicator={false}
+              />
+            )}
+          </View>
+        </GestureDetector>
       </SafeAreaView>
       <TafseerPopup
         show={showTafseer}

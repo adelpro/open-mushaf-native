@@ -8,6 +8,7 @@ export * from './useQuranAudioPlayer';
 export * from './useMushafDownload';
 export * from './useNotificationStyles';
 export * from './useOrientation';
+export * from './usePageTapHandler';
 export * from './usePanGestureHandler';
 export * from './useQuranMetadata';
 export * from './useQuranSearch';

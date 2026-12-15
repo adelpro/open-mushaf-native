@@ -17,8 +17,8 @@ import { useAudioPlayer } from 'expo-audio';
 import { useAtomValue, useSetAtom } from 'jotai/react';
 import { type WordClickedData } from 'open-quran-view/core';
 import { getAyahWordPosition, OpenQuranViewRN } from 'open-quran-view/view/rn';
-import { GestureDetector } from 'react-native-gesture-handler';
-import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, { runOnJS, useAnimatedStyle } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { PAN_GESTURE_CONFIG } from '@/constants';
@@ -27,6 +27,7 @@ import {
   useAudioHighlightedWords,
   useColors,
   useCurrentPage,
+  usePageTapHandler,
   usePanGestureHandler,
   useQuranMetadata,
 } from '@/hooks';
@@ -269,6 +270,21 @@ export function HorizontalMushafPage({
     panGestureSensitivityValue,
   );
 
+  // Tap and pan live in one RNGH composition (T24): a JS Pressable above the
+  // detector never receives the touch, so the tap gesture toggles the menu.
+  const handlePageTap = usePageTapHandler();
+  const pageTapGesture = useMemo(
+    () =>
+      Gesture.Tap().onEnd((_event, success) => {
+        if (success) runOnJS(handlePageTap)();
+      }),
+    [handlePageTap],
+  );
+  const readerGesture = useMemo(
+    () => Gesture.Exclusive(panGestureHandler, pageTapGesture),
+    [panGestureHandler, pageTapGesture],
+  );
+
   useEffect(() => {
     if (Platform.OS !== 'web') return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -317,7 +333,7 @@ export function HorizontalMushafPage({
 
   return (
     <>
-      <GestureDetector gesture={panGestureHandler}>
+      <GestureDetector gesture={readerGesture}>
         <Animated.View
           style={[
             styles.readerContainer,

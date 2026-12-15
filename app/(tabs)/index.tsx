@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useAtomValue, useSetAtom } from 'jotai/react';
 
@@ -13,12 +13,10 @@ import {
   ThemedView,
   TopMenu,
 } from '@/components';
-import { currentAppVersion, mushafRiwaya, topMenuState } from '@/jotai/atoms';
+import { currentAppVersion, mushafRiwaya } from '@/jotai/atoms';
 import { getAppVersion, isWeb } from '@/utils';
-import { wasRecentWordLongPress } from '@/utils/readerGestures';
 
 export default function HomeScreen() {
-  const setShowTopMenu = useSetAtom(topMenuState);
   const [showChangeLogs, setShowChangeLogs] = useState<boolean>(false);
   const setCurrentVersionValue = useSetAtom(currentAppVersion);
   const currentAppVersionValue = useAtomValue(currentAppVersion);
@@ -46,15 +44,9 @@ export default function HomeScreen() {
       />
       <ReadingPositionBanner />
       <ChangeLogs visible={showChangeLogs} onClose={handleCloseChangeLogs} />
-      <Pressable
-        style={styles.content}
-        onPress={() => {
-          if (wasRecentWordLongPress()) return;
-          setShowTopMenu((prev) => !prev);
-        }}
-      >
+      <View style={styles.content}>
         {mushafRiwayaValue === undefined ? <SelectRiwaya /> : <MushafPage />}
-      </Pressable>
+      </View>
       {mushafRiwayaValue !== undefined && <TopMenu />}
       {mushafRiwayaValue !== undefined && <AudioMiniPlayer />}
     </ThemedView>

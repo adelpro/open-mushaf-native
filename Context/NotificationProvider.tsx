@@ -5,6 +5,8 @@ type Notification = { id: string; text: string; type: NotificationType };
 type NotificationContextType = {
   notify: (text: string, label?: string, type?: NotificationType) => void;
   notifications: Notification[];
+  dismiss: (id: string) => void;
+  dismissAll: () => void;
 };
 
 const NotificationContext = createContext<NotificationContextType | undefined>(
@@ -30,8 +32,18 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     }, 3000);
   };
 
+  const dismiss = (id: string) => {
+    setNotifications((prev) => prev.filter((n) => n.id !== id));
+  };
+
+  const dismissAll = () => {
+    setNotifications([]);
+  };
+
   return (
-    <NotificationContext.Provider value={{ notify, notifications }}>
+    <NotificationContext.Provider
+      value={{ notify, notifications, dismiss, dismissAll }}
+    >
       {children}
     </NotificationContext.Provider>
   );

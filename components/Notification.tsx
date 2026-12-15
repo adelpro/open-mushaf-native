@@ -1,4 +1,4 @@
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -15,7 +15,7 @@ import { useNotification } from '../Context/NotificationProvider';
  * @returns Respective animated `SlideInUp` overlay views.
  */
 export function Notification() {
-  const { notifications } = useNotification();
+  const { notifications, dismiss } = useNotification();
   const insets = useSafeAreaInsets();
   const notificationStyles = useNotificationStyles();
 
@@ -46,11 +46,18 @@ export function Notification() {
               },
             ]}
           >
-            <ThemedText
-              style={[styles.notificationText, { color: typeStyle.color }]}
+            <Pressable
+              onPress={() => dismiss(notification.id)}
+              accessibilityRole="button"
+              accessibilityLabel={notification.text}
+              accessibilityHint="اضغط لإغلاق التنبيه"
             >
-              {notification.text}
-            </ThemedText>
+              <ThemedText
+                style={[styles.notificationText, { color: typeStyle.color }]}
+              >
+                {notification.text}
+              </ThemedText>
+            </Pressable>
           </Animated.View>
         );
       })}
