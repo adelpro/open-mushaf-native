@@ -39,6 +39,7 @@ import {
   flipSound,
   mushafAhkamEnabled,
   mushafContrast,
+  mushafFontVariantByLayout,
   mushafNumberingSystem,
   mushafOrnamentStyle,
   mushafRiwaya,
@@ -120,6 +121,7 @@ export function HorizontalMushafPage({
   const numberingSystemValue = useAtomValue(mushafNumberingSystem);
   const ornamentStyleValue = useAtomValue(mushafOrnamentStyle);
   const surahNameFontValue = useAtomValue(mushafSurahNameFont);
+  const fontVariantByLayout = useAtomValue(mushafFontVariantByLayout);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const readingThemeValue = useAtomValue(readingTheme);
   const panGestureSensitivityValue = useAtomValue(panGestureSensitivity);
@@ -156,6 +158,7 @@ export function HorizontalMushafPage({
     [activeAudioAyah, ayahHighlightEnabled, isAudioVisible],
   );
   const layout = resolveMushafLayout(mushafRiwayaValue);
+  const fontVariant = fontVariantByLayout[layout];
   const highlightedWords = useAudioHighlightedWords(
     ayahHighlightEnabled && isAudioVisible,
     activeAudioWord,
@@ -381,6 +384,7 @@ export function HorizontalMushafPage({
                             ornamentStyle={ornamentStyleValue}
                             surahNameFont={surahNameFontValue}
                             ahkam={ahkamEnabledValue}
+                            fontVariant={fontVariant}
                             {...getPageSizingProps(leftPage)}
                             onWordLongPress={handleWordLongPress}
                           />
@@ -406,6 +410,7 @@ export function HorizontalMushafPage({
                             ornamentStyle={ornamentStyleValue}
                             surahNameFont={surahNameFontValue}
                             ahkam={ahkamEnabledValue}
+                            fontVariant={fontVariant}
                             {...getPageSizingProps(rightPage)}
                             onWordLongPress={handleWordLongPress}
                           />
@@ -427,6 +432,7 @@ export function HorizontalMushafPage({
                           ornamentStyle={ornamentStyleValue}
                           surahNameFont={surahNameFontValue}
                           ahkam={ahkamEnabledValue}
+                          fontVariant={fontVariant}
                           {...getPageSizingProps(rightPage)}
                           onWordLongPress={handleWordLongPress}
                         />

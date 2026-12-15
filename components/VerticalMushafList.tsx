@@ -42,6 +42,7 @@ import {
   audioPlayerVisible,
   mushafAhkamEnabled,
   mushafContrast,
+  mushafFontVariantByLayout,
   mushafNumberingSystem,
   mushafOrnamentStyle,
   mushafRiwaya,
@@ -95,6 +96,7 @@ export function VerticalMushafList({
   const numberingSystemValue = useAtomValue(mushafNumberingSystem);
   const ornamentStyleValue = useAtomValue(mushafOrnamentStyle);
   const surahNameFontValue = useAtomValue(mushafSurahNameFont);
+  const fontVariantByLayout = useAtomValue(mushafFontVariantByLayout);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const mushafContrastValue = useAtomValue(mushafContrast);
   const readingThemeValue = useAtomValue(readingTheme);
@@ -118,6 +120,7 @@ export function VerticalMushafList({
     [handlePageTap],
   );
   const layout = resolveMushafLayout(mushafRiwayaValue);
+  const fontVariant = fontVariantByLayout[layout];
   const highlightedVerse = useMemo(
     () =>
       ayahHighlightEnabled && isAudioVisible && activeAudioAyah
@@ -264,13 +267,14 @@ export function VerticalMushafList({
                     ornamentStyle={ornamentStyleValue}
                     surahNameFont={surahNameFontValue}
                     ahkam={ahkamEnabledValue}
+                    fontVariant={fontVariant}
                     onWordLongPress={handleWordLongPress}
                   />
                 )}
                 keyExtractor={(item) => item.toString()}
                 initialScrollIndex={currentPage - 1}
                 drawDistance={listHeight * 4}
-                extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}`}
+                extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}-${fontVariant ?? ''}`}
                 onViewableItemsChanged={onViewableItemsChanged}
                 viewabilityConfig={viewabilityConfig}
                 showsVerticalScrollIndicator={false}
@@ -306,6 +310,7 @@ function VerticalPageItem({
   ornamentStyle,
   surahNameFont,
   ahkam,
+  fontVariant,
   onWordLongPress,
 }: {
   page: number;
@@ -321,6 +326,7 @@ function VerticalPageItem({
   ornamentStyle: OrnamentChoice;
   surahNameFont: SurahNameFontId;
   ahkam: boolean;
+  fontVariant?: string;
   onWordLongPress: (data: WordClickedData) => void;
 }) {
   return (
@@ -339,6 +345,7 @@ function VerticalPageItem({
         ornamentStyle={ornamentStyle}
         surahNameFont={surahNameFont}
         ahkam={ahkam}
+        fontVariant={fontVariant}
         {...getPageSizingProps(page)}
         onWordLongPress={onWordLongPress}
       />

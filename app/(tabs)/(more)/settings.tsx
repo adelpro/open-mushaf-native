@@ -43,10 +43,14 @@ import {
 import { NativeBottomSheet, NativeSwitch } from '@/components/ui';
 import {
   APP_THEME_OPTIONS,
+  DEFAULT_FONT_VARIANT_ID,
   getMushafEdition,
+  getMushafFontLabel,
+  getMushafFontOptions,
   getNumberingSystemLabel,
   getOrnamentStyleLabel,
   getSurahNameFontLabel,
+  hasMushafFontChoice,
   NUMBERING_SYSTEM_OPTIONS,
   ORNAMENT_STYLE_OPTIONS,
   READING_THEME_KEYS,
@@ -63,6 +67,7 @@ import {
   hizbNotificationLastMultiple,
   mushafAhkamEnabled,
   mushafContrast,
+  mushafFontVariantByLayout,
   mushafNumberingSystem,
   mushafOrnamentStyle,
   mushafRiwaya,
@@ -107,6 +112,9 @@ export default function SettingsScreen() {
     useAtom(mushafOrnamentStyle);
   const [surahNameFontValue, setSurahNameFontValue] =
     useAtom(mushafSurahNameFont);
+  const [mushafFontVariantValue, setMushafFontVariantValue] = useAtom(
+    mushafFontVariantByLayout,
+  );
   const [ahkamEnabledValue, setAhkamEnabledValue] = useAtom(mushafAhkamEnabled);
   const [appThemeValue, setAppThemeValue] = useAtom(appTheme);
   const [readingThemeValue, setReadingThemeValue] = useAtom(readingTheme);
@@ -114,10 +122,34 @@ export default function SettingsScreen() {
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [riwayaSheetOpen, setRiwayaSheetOpen] = useState(false);
   const [activePicker, setActivePicker] = useState<
-    'numbering' | 'ornament' | 'surahName' | null
+    'numbering' | 'ornament' | 'surahName' | 'fontVariant' | null
   >(null);
   const readingModeOptions = ['أفقي', 'عمودي'];
   const activeEdition = getMushafEdition(mushafRiwayaValue);
+  const activeFontVariantId =
+    mushafFontVariantValue[activeEdition.layout] ?? DEFAULT_FONT_VARIANT_ID;
+  const activeFontLabel = getMushafFontLabel(
+    activeEdition.layout,
+    activeFontVariantId,
+  );
+  const fontChoiceAvailable = hasMushafFontChoice(activeEdition.layout);
+  const fontOptions = getMushafFontOptions(activeEdition.layout);
+  const pickerTitle =
+    activePicker === 'numbering'
+      ? 'اختر شكل أرقام الآيات'
+      : activePicker === 'ornament'
+        ? 'اختر زخرفة عناوين السور'
+        : activePicker === 'fontVariant'
+          ? 'اختر خط المصحف'
+          : 'اختر خط أسماء السور';
+  const pickerOptions =
+    activePicker === 'numbering'
+      ? NUMBERING_SYSTEM_OPTIONS
+      : activePicker === 'ornament'
+        ? ORNAMENT_STYLE_OPTIONS
+        : activePicker === 'fontVariant'
+          ? fontOptions
+          : SURAH_NAME_FONT_OPTIONS;
   const appThemeLabels = APP_THEME_OPTIONS.map((t) => t.label);
   const activeAppThemeIndex = Math.max(
     0,
@@ -459,6 +491,38 @@ export default function SettingsScreen() {
         </View>
       </Pressable>
 
+      {fontChoiceAvailable && (
+        <Pressable
+          style={({ pressed }) => [
+            styles.settingsSection,
+            { backgroundColor: cardColor, opacity: pressed ? 0.78 : 1 },
+          ]}
+          onPress={() => setActivePicker('fontVariant')}
+          accessibilityRole="button"
+          accessibilityLabel={`الخط: ${activeFontLabel}`}
+          accessibilityHint="اضغط لاختيار خط المصحف"
+        >
+          <ThemedView style={styles.iconTextContainer}>
+            <TextAaIcon size={24} color={iconColor} style={styles.iconStyle} />
+            <ThemedText
+              type="defaultSemiBold"
+              style={[styles.itemText, { backgroundColor: cardColor }]}
+            >
+              الخط:
+            </ThemedText>
+          </ThemedView>
+          <View style={styles.riwayaValueWrap}>
+            <ThemedText
+              numberOfLines={1}
+              style={[styles.riwayaValueText, { color: iconColor }]}
+            >
+              {activeFontLabel}
+            </ThemedText>
+            <CaretLeftIcon size={18} color={iconColor} />
+          </View>
+        </Pressable>
+      )}
+
       <Pressable
         style={({ pressed }) => [
           styles.settingsSection,
@@ -791,24 +855,17 @@ export default function SettingsScreen() {
       >
         <View style={styles.riwayaSheetContent}>
           <ThemedText type="defaultSemiBold" style={styles.riwayaSheetTitle}>
-            {activePicker === 'numbering'
-              ? 'اختر شكل أرقام الآيات'
-              : activePicker === 'ornament'
-                ? 'اختر زخرفة عناوين السور'
-                : 'اختر خط أسماء السور'}
+            {pickerTitle}
           </ThemedText>
-          {(activePicker === 'numbering'
-            ? NUMBERING_SYSTEM_OPTIONS
-            : activePicker === 'ornament'
-              ? ORNAMENT_STYLE_OPTIONS
-              : SURAH_NAME_FONT_OPTIONS
-          ).map((option) => {
+          {pickerOptions.map((option) => {
             const isSelected =
               activePicker === 'numbering'
                 ? numberingSystemValue === option.id
                 : activePicker === 'ornament'
                   ? ornamentStyleValue === option.id
-                  : surahNameFontValue === option.id;
+                  : activePicker === 'fontVariant'
+                    ? activeFontVariantId === option.id
+                    : surahNameFontValue === option.id;
 
             return (
               <Pressable
@@ -822,6 +879,16 @@ export default function SettingsScreen() {
                     setOrnamentStyleValue(
                       option.id as typeof ornamentStyleValue,
                     );
+                  } else if (activePicker === 'fontVariant') {
+                    setMushafFontVariantValue((prev) => {
+                      const next = { ...prev };
+                      if (option.id === DEFAULT_FONT_VARIANT_ID) {
+                        delete next[activeEdition.layout];
+                      } else {
+                        next[activeEdition.layout] = option.id;
+                      }
+                      return next;
+                    });
                   } else {
                     setSurahNameFontValue(
                       option.id as typeof surahNameFontValue,

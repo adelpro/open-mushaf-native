@@ -1,3 +1,4 @@
+import { listFontVariants } from 'open-quran-view/core';
 import {
   type NumberingSystem,
   type OrnamentChoice,
@@ -96,5 +97,75 @@ export function getOrnamentStyleLabel(id: OrnamentChoice): string {
 export function getSurahNameFontLabel(id: SurahNameFontId): string {
   return (
     SURAH_NAME_FONT_OPTIONS.find((item) => item.id === id)?.label ?? 'مصحف V4'
+  );
+}
+
+/**
+ * Arabic display names for the `open-quran-view` text faces. Unknown ids fall
+ * back to the library's own label.
+ */
+const MUSHAF_FONT_LABELS: Record<
+  string,
+  { label: string; description: string }
+> = {
+  'kfgqpc-hafs-v30': {
+    label: 'مجمع الملك فهد — حفص',
+    description: 'خط مصحف المدينة المطبوع (حفص V3)',
+  },
+  'kfgqpc-warsh-v30': {
+    label: 'مجمع الملك فهد — ورش',
+    description: 'خط مصحف المدينة المطبوع (ورش V3)',
+  },
+  amiri: {
+    label: 'أميري',
+    description: 'خط أميري الكلاسيكي',
+  },
+  'scheherazade-new': {
+    label: 'شهرزاد الجديد',
+    description: 'خط شهرزاد',
+  },
+  'noto-naskh-arabic': {
+    label: 'نوتو نسخ',
+    description: 'خط نوتو النسخي',
+  },
+};
+
+export const DEFAULT_FONT_VARIANT_ID = 'default';
+
+/** Options for the active layout's word-text face (T23). */
+export function getMushafFontOptions(
+  layout: string,
+): MushafViewOption<string>[] {
+  return [
+    {
+      id: DEFAULT_FONT_VARIANT_ID,
+      label: 'الخط الافتراضي',
+      description: 'خط الطبعة المعتمد',
+    },
+    ...listFontVariants(layout).map((variant) => ({
+      id: variant.id,
+      label: MUSHAF_FONT_LABELS[variant.id]?.label ?? variant.label,
+      description:
+        MUSHAF_FONT_LABELS[variant.id]?.description ?? variant.family,
+    })),
+  ];
+}
+
+/** True when the layout has a real choice (more than one shipped face). */
+export function hasMushafFontChoice(layout: string): boolean {
+  return listFontVariants(layout).length > 1;
+}
+
+export function getMushafFontLabel(
+  layout: string,
+  variantId: string | undefined,
+): string {
+  const chosen =
+    variantId && variantId !== DEFAULT_FONT_VARIANT_ID
+      ? variantId
+      : DEFAULT_FONT_VARIANT_ID;
+  const options = getMushafFontOptions(layout);
+  return (
+    options.find((option) => option.id === chosen)?.label ?? options[0].label
   );
 }

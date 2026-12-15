@@ -35,6 +35,11 @@ export const mushafSurahNameFont = createAtomWithStorage<SurahNameFontId>(
   'v4',
 );
 
+/** Chosen word-text face per layout (`layoutId` → variant id). Empty = layout default. */
+export const mushafFontVariantByLayout = createAtomWithStorage<
+  Record<string, string>
+>('MushafFontVariantByLayout', {});
+
 export const bottomMenuState = createAtomWithStorage<boolean>(
   'BottomMenuState',
   true,
