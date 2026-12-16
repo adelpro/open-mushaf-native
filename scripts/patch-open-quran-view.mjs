@@ -102,6 +102,26 @@ const FIT_SCALE_PATCHES = [
     ].join('\n'),
     sentinel: 'onFitScale?.(scale);',
   },
+  {
+    name: 'line-overflow-visible',
+    target: [
+      '        left: line.x,',
+      '        top: line.y - line.height / 2,',
+      '        width: line.width,',
+      '        height: line.height,',
+      '        justifyContent: "center",',
+      '        overflow: "hidden"',
+    ].join('\n'),
+    replacement: [
+      '        left: line.x,',
+      '        top: line.y - line.height / 2,',
+      '        width: line.width,',
+      '        height: line.height,',
+      '        justifyContent: "center",',
+      '        overflow: "visible"',
+    ].join('\n'),
+    sentinel: '        justifyContent: "center",\n        overflow: "visible"',
+  },
 ];
 
 const TYPES_MARKER = 'fitScaleOverride?: number;';

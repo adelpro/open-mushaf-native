@@ -46,6 +46,17 @@ const FIXTURE = [
   '          }',
   '  );',
   '}',
+  'const lineStyle = {',
+  '      style: {',
+  '        position: "absolute",',
+  '        left: line.x,',
+  '        top: line.y - line.height / 2,',
+  '        width: line.width,',
+  '        height: line.height,',
+  '        justifyContent: "center",',
+  '        overflow: "hidden"',
+  '      },',
+  '};',
   '',
 ].join('\n');
 
@@ -103,6 +114,8 @@ describe('patch-open-quran-view', () => {
     );
     expect(patched).toContain('onFitScale?.(scale);');
     expect(patched).toContain('[measureKey, onFitScale]');
+    expect(patched).toContain('overflow: "visible"');
+    expect(patched).not.toContain('overflow: "hidden"');
 
     const patchedTypes = fs.readFileSync(typesFile, 'utf8');
     expect(patchedTypes).toContain('fitScaleOverride?: number;');
