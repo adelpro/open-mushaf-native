@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, type PressableProps, StyleSheet, Text } from 'react-native';
 
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { getButtonVariantStyles } from '@/utils';
 
 export type ThemedButtonProps = PressableProps & {
@@ -37,6 +37,7 @@ export function ThemedButton({
   ...rest
 }: ThemedButtonProps) {
   const colors = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
   const variantStyles = getButtonVariantStyles(variant, colors);
   const isOutlined = variant.startsWith('outlined-');
 
@@ -60,7 +61,9 @@ export function ThemedButton({
       disabled={disabled}
       style={(state) => [
         styles.base,
-        inline ? styles.inline : styles.fullWidth,
+        inline
+          ? styles.inline
+          : [styles.fullWidth, { maxWidth: contentMaxWidth }],
         !isOutlined && styles.filledElevation,
         {
           backgroundColor:
@@ -95,7 +98,6 @@ const styles = StyleSheet.create({
   },
   fullWidth: {
     width: '90%',
-    maxWidth: 640,
   },
   inline: {
     flexShrink: 1,

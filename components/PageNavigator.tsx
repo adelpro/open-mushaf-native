@@ -9,7 +9,7 @@ import {
 
 import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
 
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { getPaginationRange, isCompactView } from '@/utils/dimensionsUtils';
 
 import { ThemedText } from './ThemedText';
@@ -50,6 +50,7 @@ export function PageNavigator({
   const isCompact = isCompactView(width);
 
   const { cardColor, onPrimaryColor } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   const [inputValue, setInputValue] = useState(currentPage.toString());
   const [showInput, setShowInput] = useState(false);
@@ -99,7 +100,7 @@ export function PageNavigator({
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
       {/* Navigation row with page selection/input */}
       <ThemedView style={styles.navRow}>
         {showInput ? (
@@ -222,7 +223,6 @@ const styles = StyleSheet.create({
     // Increased vertical padding for more spacing
     paddingVertical: 15,
     width: '95%',
-    maxWidth: 640,
   },
   navRow: {
     flexDirection: 'row',

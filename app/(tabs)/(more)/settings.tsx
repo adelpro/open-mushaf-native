@@ -64,7 +64,7 @@ import {
   SURAH_NAME_FONT_OPTIONS,
 } from '@/constants';
 import { useNotification } from '@/Context/NotificationProvider';
-import { useColors, useUpdateWidgets } from '@/hooks';
+import { useColors, useResponsiveLayout, useUpdateWidgets } from '@/hooks';
 import {
   appColorScheme,
   appearanceHighContrast,
@@ -110,6 +110,7 @@ export default function SettingsScreen() {
   const setLastHizbNotified = useSetAtom(hizbNotificationLastMultiple);
   const { textColor, primaryColor, onPrimaryColor, cardColor, iconColor } =
     useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { notify } = useNotification();
   const { updateWidgets } = useUpdateWidgets();
   const [mushafContrastValue, setMushafContrastValue] = useAtom(mushafContrast);
@@ -248,7 +249,9 @@ export default function SettingsScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
+    <ScrollView
+      contentContainerStyle={[styles.container, { maxWidth: contentMaxWidth }]}
+    >
       <Seo
         title="المصحف المفتوح - الإعدادات"
         description="إعدادات التطبيق - تخصيص المظهر والإشعارات والرواية"
@@ -1203,7 +1206,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 640,
   },
   settingsSection: {
     width: '100%',

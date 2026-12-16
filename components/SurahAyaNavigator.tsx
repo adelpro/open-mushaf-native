@@ -3,7 +3,7 @@ import { FlatList, Modal, StyleSheet, TouchableOpacity } from 'react-native';
 
 import { CaretDownIcon, XIcon } from 'phosphor-react-native';
 
-import { useQuranMetadata } from '@/hooks';
+import { useQuranMetadata, useResponsiveLayout } from '@/hooks';
 import { Surah } from '@/types';
 import { isWeb } from '@/utils';
 
@@ -47,6 +47,7 @@ export function SurahAyaNavigator({
   cardColor,
 }: SurahAyaNavigatorProps) {
   const { surahData, isLoading, error } = useQuranMetadata();
+  const { contentMaxWidth } = useResponsiveLayout();
   const [surahModalVisible, setSurahModalVisible] = useState(false);
   const [ayaModalVisible, setAyaModalVisible] = useState(false);
 
@@ -67,7 +68,11 @@ export function SurahAyaNavigator({
   if (isLoading) {
     return (
       <ThemedView
-        style={[styles.container, { backgroundColor: 'transparent' }]}
+        style={[
+          styles.container,
+          { backgroundColor: 'transparent' },
+          { maxWidth: contentMaxWidth },
+        ]}
       >
         <ThemedText>جاري التحميل...</ThemedText>
       </ThemedView>
@@ -77,7 +82,11 @@ export function SurahAyaNavigator({
   if (error) {
     return (
       <ThemedView
-        style={[styles.container, { backgroundColor: 'transparent' }]}
+        style={[
+          styles.container,
+          { backgroundColor: 'transparent' },
+          { maxWidth: contentMaxWidth },
+        ]}
       >
         <ThemedText>{error}</ThemedText>
       </ThemedView>
@@ -127,7 +136,13 @@ export function SurahAyaNavigator({
   );
 
   return (
-    <ThemedView style={[styles.container, { backgroundColor: 'transparent' }]}>
+    <ThemedView
+      style={[
+        styles.container,
+        { backgroundColor: 'transparent' },
+        { maxWidth: contentMaxWidth },
+      ]}
+    >
       {/* Surah Selector */}
       <ThemedView
         style={[styles.selectorContainer, { backgroundColor: 'transparent' }]}
@@ -188,7 +203,11 @@ export function SurahAyaNavigator({
           accessibilityRole="button"
         >
           <ThemedView
-            style={[styles.modalContent, { backgroundColor: cardColor }]}
+            style={[
+              styles.modalContent,
+              { backgroundColor: cardColor },
+              { maxWidth: contentMaxWidth },
+            ]}
             onStartShouldSetResponder={() => true}
           >
             <ThemedView style={styles.modalHeader}>
@@ -234,7 +253,11 @@ export function SurahAyaNavigator({
           accessibilityRole="button"
         >
           <ThemedView
-            style={[styles.modalContent, { backgroundColor: cardColor }]}
+            style={[
+              styles.modalContent,
+              { backgroundColor: cardColor },
+              { maxWidth: contentMaxWidth },
+            ]}
             onStartShouldSetResponder={() => true}
           >
             <ThemedView style={styles.modalHeader}>
@@ -276,7 +299,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     width: '100%',
-    maxWidth: 640,
     paddingVertical: 10,
     alignSelf: 'center',
   },
@@ -310,7 +332,6 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     width: '90%',
-    maxWidth: 640,
     maxHeight: '80%',
     borderRadius: 12,
     padding: 16,

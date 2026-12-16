@@ -33,7 +33,7 @@ import SettingsSVG from '@/assets/svgs/settings.svg';
 import ShareSVG from '@/assets/svgs/share.svg';
 import WelcomeSVG from '@/assets/svgs/welcome.svg';
 import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
-import { useColors, useOrientation } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { isWeb } from '@/utils/isWeb';
 
 type SectionIconName = 'sliders' | 'book-open' | 'help-circle' | 'share-2';
@@ -75,7 +75,7 @@ export default function MoreScreen() {
     primaryLightColor,
     textColor,
   } = useColors();
-  const { isLandscape } = useOrientation();
+  const { isLandscape, contentMaxWidth } = useResponsiveLayout();
   const insets = useSafeAreaInsets();
 
   const handleShare = async () => {
@@ -297,6 +297,7 @@ export default function MoreScreen() {
         contentContainerStyle={[
           styles.contentContainer,
           {
+            maxWidth: contentMaxWidth,
             paddingTop: isLandscape ? 24 : Math.max(insets.top, 16),
             paddingBottom: 24,
           },
@@ -458,7 +459,6 @@ const styles = StyleSheet.create({
   contentContainer: {
     flexGrow: 1,
     paddingHorizontal: 16,
-    maxWidth: 640,
     width: '100%',
     alignSelf: 'center',
   },

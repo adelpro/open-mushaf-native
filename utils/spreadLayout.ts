@@ -30,3 +30,41 @@ export function stepSpreadPage(
   const step = delta * (isSpread ? 2 : 1);
   return Math.max(1, Math.min(safeTotal, currentPage + step));
 }
+
+export interface SpreadSlot {
+  key: string;
+  pages: [number] | [number, number];
+  isActive: boolean;
+}
+
+export function buildSpreadSlots(
+  currentPage: number,
+  spreadMode: boolean,
+  totalPages: number,
+): SpreadSlot[] {
+  const candidates = [
+    {
+      page: stepSpreadPage(currentPage, -1, spreadMode, totalPages),
+      isActive: false,
+    },
+    { page: currentPage, isActive: true },
+    {
+      page: stepSpreadPage(currentPage, 1, spreadMode, totalPages),
+      isActive: false,
+    },
+  ];
+
+  const byKey = new Map<string, SpreadSlot>();
+  for (const item of candidates) {
+    const pages: [number] | [number, number] = spreadMode
+      ? getSpreadPages(item.page, totalPages)
+      : [item.page];
+    const key = pages.join('-');
+    const existing = byKey.get(key);
+    if (!existing || item.isActive) {
+      byKey.set(key, { key, pages, isActive: item.isActive });
+    }
+  }
+
+  return Array.from(byKey.values());
+}

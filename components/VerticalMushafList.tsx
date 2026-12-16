@@ -82,6 +82,9 @@ export function VerticalMushafList({
   const visiblePageRef = useRef(currentPage);
   const onVisiblePageChangeRef = useRef<(page: number) => void>(noop);
   const [listHeight, setListHeight] = useState(0);
+  const [listWidth, setListWidth] = useState(0);
+  const currentPageRef = useRef(currentPage);
+  const previousListSizeRef = useRef({ width: 0, height: 0 });
   const [showTafseer, setShowTafseer] = useState(false);
   const [selectedAya, setSelectedAya] = useState<{
     surah: number;
@@ -173,6 +176,10 @@ export function VerticalMushafList({
   ).current;
 
   useEffect(() => {
+    currentPageRef.current = currentPage;
+  }, [currentPage]);
+
+  useEffect(() => {
     if (currentPage === visiblePageRef.current) return;
     visiblePageRef.current = currentPage;
     listRef.current
@@ -183,9 +190,32 @@ export function VerticalMushafList({
       .catch(noop);
   }, [currentPage]);
 
+  // initialScrollIndex only applies on mount. After a fold/unfold or any
+  // resize changes item height, re-anchor the list to the reading page once
+  // FlashList has applied the new size so the reader never jumps away.
+  useEffect(() => {
+    if (listHeight <= 0 || listWidth <= 0) return;
+    const previous = previousListSizeRef.current;
+    previousListSizeRef.current = { width: listWidth, height: listHeight };
+    if (previous.width === 0 && previous.height === 0) return;
+    if (previous.width === listWidth && previous.height === listHeight) return;
+    const frame = requestAnimationFrame(() => {
+      listRef.current
+        ?.scrollToIndex({
+          index: currentPageRef.current - 1,
+          animated: false,
+        })
+        .catch(noop);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [listHeight, listWidth]);
+
   const handleListLayout = (event: LayoutChangeEvent) => {
-    const { height } = event.nativeEvent.layout;
-    if (height > 0 && height !== listHeight) {
+    const { width, height } = event.nativeEvent.layout;
+    if (width > 0 && Math.abs(width - listWidth) >= 0.5) {
+      setListWidth(width);
+    }
+    if (height > 0 && Math.abs(height - listHeight) >= 0.5) {
       setListHeight(height);
     }
   };

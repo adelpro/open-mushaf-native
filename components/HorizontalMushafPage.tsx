@@ -5,13 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  Platform,
-  StyleSheet,
-  useColorScheme,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { Platform, StyleSheet, Text, useColorScheme, View } from 'react-native';
 
 import { useAudioPlayer } from 'expo-audio';
 import { useAtomValue, useSetAtom } from 'jotai/react';
@@ -30,9 +24,11 @@ import {
   useAppPalette,
   useAudioHighlightedWords,
   useCurrentPage,
+  useFoldablePosture,
   usePageTapHandler,
   usePanGestureHandler,
   useQuranMetadata,
+  useResponsiveLayout,
 } from '@/hooks';
 import {
   audioActiveAyah,
@@ -58,8 +54,8 @@ import {
 } from '@/utils/mushafLayout';
 import { markWordLongPress } from '@/utils/readerGestures';
 import {
+  buildSpreadSlots,
   getSpreadPages,
-  isTwoPageSpread,
   stepSpreadPage,
 } from '@/utils/spreadLayout';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
@@ -73,44 +69,6 @@ interface Props {
   handleSetPage: (page: number) => void;
   topOffset: number;
   onEndOfMushafForward?: () => void;
-}
-
-interface SpreadSlot {
-  key: string;
-  pages: [number] | [number, number];
-  isActive: boolean;
-}
-
-function buildSpreadSlots(
-  currentPage: number,
-  spreadMode: boolean,
-  totalPages: number,
-): SpreadSlot[] {
-  const candidates = [
-    {
-      page: stepSpreadPage(currentPage, -1, spreadMode, totalPages),
-      isActive: false,
-    },
-    { page: currentPage, isActive: true },
-    {
-      page: stepSpreadPage(currentPage, 1, spreadMode, totalPages),
-      isActive: false,
-    },
-  ];
-
-  const byKey = new Map<string, SpreadSlot>();
-  for (const item of candidates) {
-    const pages: [number] | [number, number] = spreadMode
-      ? getSpreadPages(item.page, totalPages)
-      : [item.page];
-    const key = pages.join('-');
-    const existing = byKey.get(key);
-    if (!existing || item.isActive) {
-      byKey.set(key, { key, pages, isActive: item.isActive });
-    }
-  }
-
-  return Array.from(byKey.values());
 }
 
 export function HorizontalMushafPage({
@@ -132,7 +90,9 @@ export function HorizontalMushafPage({
   const colorScheme = useColorScheme();
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
-  const { width, height } = useWindowDimensions();
+  const { isSpread: spreadMode } = useResponsiveLayout();
+  const { isPartiallyOpen: isTabletopPosture } = useFoldablePosture();
+  const [postureCueVisible, setPostureCueVisible] = useState(false);
   const { currentPage } = useCurrentPage();
   const { surahData, specsData } = useQuranMetadata();
   const totalPages = specsData?.defaultNumberOfPages || 604;
@@ -168,8 +128,6 @@ export function HorizontalMushafPage({
   );
   const { word: wordHighlightColor, verse: verseHighlightColor } =
     getMushafHighlightColors(paletteMode);
-
-  const spreadMode = isTwoPageSpread(width, height);
 
   const spreadSlots = useMemo(
     () => buildSpreadSlots(currentPage, spreadMode, totalPages),
@@ -256,9 +214,14 @@ export function HorizontalMushafPage({
     ],
   );
 
+  // Tabletop interaction cue only: slightly more deliberate swipes while the
+  // hinge is partially open, reverting on fullyOpen/closed. Layout never reads
+  // the hinge angle or posture.
+  const effectivePanSensitivity =
+    panGestureSensitivityValue * (isTabletopPosture ? 0.8 : 1);
   const { translateX, panGestureHandler } = usePanGestureHandler(
     handlePageChange,
-    panGestureSensitivityValue,
+    effectivePanSensitivity,
   );
 
   // Tap and pan live in one RNGH composition (T24): a JS Pressable above the
@@ -313,14 +276,29 @@ export function HorizontalMushafPage({
     };
   });
 
+  useEffect(() => {
+    if (!isTabletopPosture) {
+      setPostureCueVisible(false);
+      return;
+    }
+    setPostureCueVisible(true);
+    const timer = setTimeout(() => setPostureCueVisible(false), 2600);
+    return () => clearTimeout(timer);
+  }, [isTabletopPosture]);
+
   const readerTheme = paletteMode;
   const pageBackground = resolveMushafSurface(
     palette,
     paletteMode,
     mushafContrastValue,
   );
-  const spineColor =
-    colorScheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
+  const spineColor = isTabletopPosture
+    ? colorScheme === 'dark'
+      ? 'rgba(255,255,255,0.55)'
+      : 'rgba(0,0,0,0.5)'
+    : colorScheme === 'dark'
+      ? 'rgba(255,255,255,0.14)'
+      : 'rgba(0,0,0,0.12)';
 
   return (
     <>
@@ -436,6 +414,28 @@ export function HorizontalMushafPage({
                 );
               })}
             </View>
+            {postureCueVisible ? (
+              <View
+                pointerEvents="none"
+                style={styles.postureCue}
+                accessibilityLiveRegion="polite"
+              >
+                <Text
+                  style={[
+                    styles.postureCueText,
+                    {
+                      color: readerTheme === 'dark' ? '#f5f5f5' : '#1f1f1f',
+                      backgroundColor:
+                        readerTheme === 'dark'
+                          ? 'rgba(18,18,18,0.82)'
+                          : 'rgba(255,255,255,0.9)',
+                    },
+                  ]}
+                >
+                  وضع الطاولة
+                </Text>
+              </View>
+            ) : null}
           </SafeAreaView>
         </Animated.View>
       </GestureDetector>
@@ -500,5 +500,21 @@ const styles = StyleSheet.create({
   spineDivider: {
     width: 1,
     height: '100%',
+  },
+  postureCue: {
+    position: 'absolute',
+    top: 10,
+    left: 0,
+    right: 0,
+    alignItems: 'center',
+    zIndex: 5,
+  },
+  postureCueText: {
+    fontFamily: 'Tajawal_500Medium',
+    fontSize: 13,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    borderRadius: 14,
+    overflow: 'hidden',
   },
 });

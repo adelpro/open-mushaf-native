@@ -6,7 +6,7 @@ import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 
 import datasetsMetadata from '@/assets/datasets-metadata.json';
 import { ExternalLink, Seo, ThemedText, ThemedView } from '@/components';
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { aboutExpandedSections } from '@/jotai/atoms';
 import { ExternalLinkType } from '@/types';
 import { getAppVersion, getBuildVersion } from '@/utils';
@@ -91,6 +91,7 @@ export default function AboutScreen() {
     primaryColor,
     hairlineColor,
   } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   const [expandedSections, setExpandedSections] = useAtom(
     aboutExpandedSections,
@@ -109,7 +110,10 @@ export default function AboutScreen() {
   return (
     <ScrollView
       style={[styles.root, { backgroundColor }]}
-      contentContainerStyle={styles.scrollContainer}
+      contentContainerStyle={[
+        styles.scrollContainer,
+        { maxWidth: contentMaxWidth },
+      ]}
       showsVerticalScrollIndicator={false}
     >
       <Seo
@@ -283,7 +287,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 16,
     gap: 16,
-    maxWidth: 640,
     width: '100%',
     alignSelf: 'center',
   },

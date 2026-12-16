@@ -5,7 +5,7 @@ import { PaperPlaneTiltIcon } from 'phosphor-react-native';
 
 import { ERROR_MESSAGES } from '@/constants/errorMessages';
 import { CONTACT_FORM_RATE_LIMIT_CONFIG } from '@/constants/ratelimitConfig';
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { checkRateLimit, RateLimitError } from '@/utils/rateLimiter';
 
 import { ThemedButton } from './ThemedButton';
@@ -23,6 +23,7 @@ import { useNotification } from '../Context/NotificationProvider';
  */
 export function ContactForm() {
   const { textColor, secondaryColor } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { notify } = useNotification();
   const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -157,7 +158,7 @@ export function ContactForm() {
   };
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={styles.scrollContent}
@@ -236,7 +237,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     width: '100%',
-    maxWidth: 640,
     alignSelf: 'center',
     margin: 5,
   },

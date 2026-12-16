@@ -1,9 +1,20 @@
-import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useState } from 'react';
+import { type LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
 import { useAtomValue } from 'jotai/react';
 
 import { mushafTextScale } from '@/jotai/atoms';
+import {
+  clampMushafTextScale,
+  MUSHAF_PAGE_RATIO,
+  MUSHAF_VERTICAL_PADDING,
+} from '@/utils/mushafScale';
+
+interface MushafTextScalerProps {
+  children: React.ReactNode;
+  ratio?: number;
+  verticalPadding?: number;
+}
 
 /**
  * Clipped scale wrapper for a rendered mushaf page (T26).
@@ -11,14 +22,41 @@ import { mushafTextScale } from '@/jotai/atoms';
  * The outer container keeps the exact layout geometry (no FlashList jumps);
  * only the page inside is scaled about its centre. open-quran-view lays out a
  * fixed number of lines per page, so scaling preserves the per-line layout
- * instead of reflowing words. Safe upper bound with `verticalPadding: 0.05`
- * is 1 / (1 - 2 * 0.05) ≈ 1.11 before the first/last line touches the edge.
+ * instead of reflowing words. The requested scale is clamped per pane with the
+ * printed 0.7 page ratio and 0.05 vertical padding so height-limited panes
+ * (spread / landscape / folded windows) never clip the first or last line.
  */
-export function MushafTextScaler({ children }: { children: React.ReactNode }) {
-  const scale = useAtomValue(mushafTextScale);
+export function MushafTextScaler({
+  children,
+  ratio = MUSHAF_PAGE_RATIO,
+  verticalPadding = MUSHAF_VERTICAL_PADDING,
+}: MushafTextScalerProps) {
+  const requestedScale = useAtomValue(mushafTextScale);
+  const [paneSize, setPaneSize] = useState({ width: 0, height: 0 });
+
+  const handleLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setPaneSize((previous) => {
+      if (
+        Math.abs(previous.width - width) < 0.5 &&
+        Math.abs(previous.height - height) < 0.5
+      ) {
+        return previous;
+      }
+      return { width, height };
+    });
+  }, []);
+
+  const scale = clampMushafTextScale(
+    requestedScale,
+    paneSize.width,
+    paneSize.height,
+    ratio,
+    verticalPadding,
+  );
 
   return (
-    <View style={styles.clip}>
+    <View style={styles.clip} onLayout={handleLayout}>
       <View style={[styles.inner, { transform: [{ scale }] }]}>{children}</View>
     </View>
   );

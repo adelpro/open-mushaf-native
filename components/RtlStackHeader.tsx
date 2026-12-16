@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import { ArrowRightIcon, BookOpenIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 
 import { ThemedText } from './ThemedText';
 
@@ -51,6 +51,7 @@ export function RtlStackHeader({
   const colorScheme = useColorScheme();
   const router = useRouter();
   const { cardColor, primaryColor, textColor } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   const title =
     typeof options.headerTitle === 'string'
@@ -91,7 +92,7 @@ export function RtlStackHeader({
         },
       ]}
     >
-      <View style={styles.bar}>
+      <View style={[styles.bar, { maxWidth: contentMaxWidth }]}>
         {showBack ? (
           <Pressable
             onPress={handleBack}
@@ -156,7 +157,6 @@ const styles = StyleSheet.create({
   bar: {
     height: 56,
     width: '100%',
-    maxWidth: 640,
     alignSelf: 'center',
     direction: 'ltr',
     flexDirection: 'row-reverse',

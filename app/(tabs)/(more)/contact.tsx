@@ -1,10 +1,12 @@
 import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native';
 
 import { ContactForm, Seo, ThemedView } from '@/components';
+import { useResponsiveLayout } from '@/hooks';
 
 export default function Contact() {
+  const { contentMaxWidth } = useResponsiveLayout();
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
       <Seo
         title="المصحف المفتوح - تواصل بنا"
         description="تواصل معنا عبر نموذج الاتصال للاستفسارات والاقتراحات"
@@ -26,7 +28,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 640,
     margin: 2,
   },
   keyboardAvoid: {

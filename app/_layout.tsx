@@ -29,6 +29,7 @@ import { NotificationProvider } from '@/Context/NotificationProvider';
 import {
   useColors,
   useDailyTrackerReset,
+  useResponsiveLayout,
   useWidgetSync,
   useWirdReminderSync,
 } from '@/hooks';
@@ -49,6 +50,7 @@ export default function RootLayout() {
   const finishedTutorialValue = useAtomValue(finishedTutorial);
   const colorSchemeSetting = useAtomValue(appColorScheme);
   const colors = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   // In-app light/dark/system override: feeds RN's Appearance so every
   // `useColorScheme()` consumer (and the palette resolver) follows the setting.
@@ -157,7 +159,7 @@ export default function RootLayout() {
                     header: (props) => <RtlStackHeader {...props} />,
                     headerTitleStyle: { fontFamily: 'Tajawal_700Bold' },
                     contentStyle: {
-                      maxWidth: 640,
+                      maxWidth: contentMaxWidth,
                       alignSelf: 'center',
                       width: '100%',
                     },

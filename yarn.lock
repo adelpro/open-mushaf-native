@@ -5799,6 +5799,11 @@ expo-haptics@~58.0.8:
   resolved "https://registry.npmjs.org/expo-haptics/-/expo-haptics-58.0.8.tgz#f884ca7951b44414858f2c913095c2a9fb36f69c"
   integrity sha512-hxW9LoJQhAJ4hRlGx0DZ10ncs2NFqC/0nfKSnGy1PcpH6e8dJ4/oJO9eOcAG/vFg8k5oonbZkWL7RK9G3729Tg==
 
+expo-hinge@~58.0.2:
+  version "58.0.2"
+  resolved "https://registry.yarnpkg.com/expo-hinge/-/expo-hinge-58.0.2.tgz#d6b9099b877e776e7cb734983acccf236d4b6ce3"
+  integrity sha512-L9HxFcGa1XQR6eRWeSg7fdfGkfyex2EryBJzsgWZl5+S7kOCVMaodGi7uOQAd9Fvag6NU8ikgIXP1gMYD38JkA==
+
 expo-image@~58.0.19:
   version "58.0.19"
   resolved "https://registry.npmjs.org/expo-image/-/expo-image-58.0.19.tgz#377f2f75d630f44c785b32ade595255024e4203e"

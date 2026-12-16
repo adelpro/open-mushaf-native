@@ -20,7 +20,12 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
-import { useColors, useCurrentPage, useUpdateWidgets } from '@/hooks';
+import {
+  useColors,
+  useCurrentPage,
+  useResponsiveLayout,
+  useUpdateWidgets,
+} from '@/hooks';
 import {
   dailyTrackerCompleted,
   dailyTrackerGoal,
@@ -31,6 +36,7 @@ import {
 export default function TrackerScreen() {
   const { iconColor, cardColor, primaryColor, textColor, ivoryColor } =
     useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { currentSavedPage: savedPage } = useCurrentPage();
 
   const { updateWidgets } = useUpdateWidgets();
@@ -106,7 +112,7 @@ export default function TrackerScreen() {
     <>
       <Stack.Screen options={{ title: 'الورد' }} />
       <Seo title="الورد - المصحف المفتوح" description="الورد في تطبيق المصحف" />
-      <ThemedView style={styles.container}>
+      <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
@@ -301,7 +307,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 640,
   },
   scrollView: { width: '100%' },
   scrollContent: { alignItems: 'center', paddingBottom: 40 },

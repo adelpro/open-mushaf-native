@@ -11,7 +11,12 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
-import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
+import {
+  useColors,
+  useCurrentPage,
+  useQuranMetadata,
+  useResponsiveLayout,
+} from '@/hooks';
 
 export default function Navigation() {
   const router = useRouter();
@@ -22,6 +27,7 @@ export default function Navigation() {
   const [numberOfAyas, setNumberOfAyas] = useState<number[]>([]);
 
   const { iconColor, cardColor, primaryColor, tintColor } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { surahData, specsData, quranData, isLoading, error } =
     useQuranMetadata();
   const { defaultNumberOfPages } = specsData;
@@ -99,7 +105,7 @@ export default function Navigation() {
 
   if (isLoading) {
     return (
-      <ThemedView style={styles.container}>
+      <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
         <ThemedView style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={tintColor} />
         </ThemedView>
@@ -109,7 +115,7 @@ export default function Navigation() {
 
   if (error) {
     return (
-      <ThemedView style={styles.container}>
+      <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
         <ThemedView style={styles.errorContainer}>
           <ThemedText type="defaultSemiBold">{error}</ThemedText>
         </ThemedView>
@@ -118,7 +124,7 @@ export default function Navigation() {
   }
 
   return (
-    <ThemedView style={styles.container}>
+    <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
       <Seo
         title="المصحف المفتوح - التنقل"
         description="تصفح صفحات وسور وآيات القرآن الكريم بسهولة باستخدام واجهة التنقل في المصحف المفتوح"
@@ -186,7 +192,6 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-start',
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 640,
   },
   loadingContainer: {
     flex: 1,
@@ -208,7 +213,6 @@ const styles = StyleSheet.create({
     padding: 10,
     width: '100%',
     elevation: 3,
-    maxWidth: 640,
   },
   labelContainer: {
     flexDirection: 'row',

@@ -13,7 +13,7 @@ import {
   ThemedView,
   TopTabs,
 } from '@/components';
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { ListTabs } from '@/types';
 
 export default function ListsScreen() {
@@ -22,6 +22,7 @@ export default function ListsScreen() {
   const insets = useSafeAreaInsets();
   const colorScheme = useColorScheme();
   const { cardColor, primaryColor, textColor } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   const headerBg = colorScheme === 'dark' ? '#121212' : cardColor;
   const borderColor =
@@ -43,7 +44,7 @@ export default function ListsScreen() {
           },
         ]}
       >
-        <View style={styles.headerBar}>
+        <View style={[styles.headerBar, { maxWidth: contentMaxWidth }]}>
           <ThemedText
             numberOfLines={1}
             style={[styles.headerTitle, { color: textColor }]}
@@ -97,7 +98,6 @@ const styles = StyleSheet.create({
   headerBar: {
     height: 52,
     width: '100%',
-    maxWidth: 640,
     alignSelf: 'center',
     direction: 'ltr',
     flexDirection: 'row-reverse',

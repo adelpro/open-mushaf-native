@@ -17,12 +17,13 @@ import {
 } from 'phosphor-react-native';
 
 import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
-import { useColors, useCurrentPage } from '@/hooks';
+import { useColors, useCurrentPage, useResponsiveLayout } from '@/hooks';
 import { Bookmark, bookmarks as bookmarksAtom } from '@/jotai/atoms';
 
 export default function BookmarksScreen() {
   const router = useRouter();
   const { iconColor, cardColor, primaryColor, textColor } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
   const { currentPage } = useCurrentPage();
   const [bookmarksList, setBookmarksList] = useAtom(bookmarksAtom);
 
@@ -98,7 +99,7 @@ export default function BookmarksScreen() {
         title="العلامات المرجعية - المصحف المفتوح"
         description="إدارة العلامات المرجعية في المصحف"
       />
-      <ThemedView style={styles.container}>
+      <ThemedView style={[styles.container, { maxWidth: contentMaxWidth }]}>
         <ThemedButton
           variant="primary"
           onPress={() => setAddModalVisible(true)}
@@ -265,7 +266,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'center',
     width: '100%',
-    maxWidth: 640,
   },
   addButton: {
     width: '100%',

@@ -3,6 +3,8 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useResponsiveLayout } from '@/hooks';
+
 export type NativeBottomSheetProps = {
   isPresented: boolean;
   onDismiss: () => void;
@@ -26,6 +28,7 @@ export function NativeBottomSheet({
   testID,
 }: NativeBottomSheetProps) {
   const insets = useSafeAreaInsets();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   if (!isPresented) return null;
 
@@ -47,6 +50,7 @@ export function NativeBottomSheet({
         <View
           style={[
             styles.sheet,
+            { maxWidth: contentMaxWidth },
             {
               backgroundColor: containerColor,
               paddingBottom: Math.max(insets.bottom, 16) + 8,
@@ -72,7 +76,6 @@ const styles = StyleSheet.create({
   },
   sheet: {
     width: '100%',
-    maxWidth: 640,
     alignSelf: 'center',
     direction: 'rtl',
     maxHeight: '85%',

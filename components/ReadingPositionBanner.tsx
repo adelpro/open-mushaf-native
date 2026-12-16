@@ -15,7 +15,7 @@ import {
   READING_BANNER_HEIGHT_CLOSED,
   READING_BANNER_HEIGHT_OPEN,
 } from '@/constants';
-import { useColors, useCurrentPage } from '@/hooks';
+import { useColors, useCurrentPage, useResponsiveLayout } from '@/hooks';
 import { readingBannerCollapsedState, yesterdayPage } from '@/jotai/atoms';
 
 import { ThemedButton } from './ThemedButton';
@@ -41,6 +41,7 @@ export function ReadingPositionBanner() {
   const router = useRouter();
   const { tintColor, cardColor, primaryColor } = useColors();
   const insets = useSafeAreaInsets();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   if (!isTemporaryNavigation) {
     return null;
@@ -72,6 +73,7 @@ export function ReadingPositionBanner() {
     <ThemedView
       style={[
         styles.container,
+        { maxWidth: contentMaxWidth },
         {
           height: HEIGHT + insets.top,
           paddingTop: insets.top,
@@ -146,7 +148,6 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'column',
     width: '100%',
-    maxWidth: 640,
     paddingHorizontal: 10,
     paddingVertical: 5,
     marginHorizontal: 'auto',

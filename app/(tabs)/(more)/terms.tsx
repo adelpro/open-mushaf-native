@@ -8,7 +8,7 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { isRTL } from '@/utils';
 
 /**
@@ -23,6 +23,7 @@ export default function TermsScreen() {
     'arabic',
   );
   const { tintColor: currentColor, backgroundColor } = useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   return (
     <ThemedView style={styles.container}>
@@ -33,7 +34,7 @@ export default function TermsScreen() {
         canonical="https://quran.us.kg/terms"
       />
 
-      <View style={styles.column}>
+      <View style={[styles.column, { maxWidth: contentMaxWidth }]}>
         <ThemedView style={styles.tabContainer}>
           <TouchableOpacity
             style={[
@@ -91,7 +92,10 @@ export default function TermsScreen() {
       </View>
 
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { maxWidth: contentMaxWidth },
+        ]}
         showsVerticalScrollIndicator={false}
       >
         {selectedTab === 'arabic' ? (
@@ -110,7 +114,6 @@ const styles = StyleSheet.create({
   },
   column: {
     width: '100%',
-    maxWidth: 640,
     alignSelf: 'center',
     paddingHorizontal: 20,
   },
@@ -130,7 +133,6 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     width: '100%',
-    maxWidth: 640,
     alignSelf: 'center',
     paddingHorizontal: 20,
     paddingTop: 24,

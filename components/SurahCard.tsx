@@ -4,7 +4,7 @@ import { Pressable, StyleSheet } from 'react-native';
 import { useRouter } from 'expo-router';
 
 import IslamicMarkSVG from '@/assets/svgs/islamic-mark.svg';
-import { useColors } from '@/hooks';
+import { useColors, useResponsiveLayout } from '@/hooks';
 import { Surah } from '@/types';
 
 import { ThemedText } from './ThemedText';
@@ -30,6 +30,7 @@ export function SurahCard({ surah }: Props) {
 
   const { backgroundColor, textColor, secondaryColor, hairlineColor } =
     useColors();
+  const { contentMaxWidth } = useResponsiveLayout();
 
   const handlePress = () => {
     router.replace({
@@ -43,6 +44,7 @@ export function SurahCard({ surah }: Props) {
       onPress={handlePress}
       style={[
         styles.container,
+        { maxWidth: contentMaxWidth },
         { backgroundColor, borderColor: hairlineColor },
       ]}
     >
@@ -84,7 +86,6 @@ export function SurahCard({ surah }: Props) {
 const styles = StyleSheet.create({
   container: {
     width: '100%',
-    maxWidth: 640,
     borderWidth: 1,
     borderRadius: 12,
     paddingHorizontal: 12,
