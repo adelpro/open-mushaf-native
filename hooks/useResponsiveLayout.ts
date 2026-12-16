@@ -1,5 +1,6 @@
 import { useWindowDimensions } from 'react-native';
 
+import { shouldFillMushafHeight } from '@/utils/mushafScale';
 import {
   getContentMaxWidth,
   getSizeClass,
@@ -15,6 +16,7 @@ export interface ResponsiveLayout {
   isExpanded: boolean;
   isSpread: boolean;
   contentMaxWidth: number;
+  fillMushafHeight: boolean;
 }
 
 /**
@@ -33,5 +35,6 @@ export function useResponsiveLayout(): ResponsiveLayout {
     isExpanded: sizeClass === 'expanded',
     isSpread: isTwoPageSpread(width, height),
     contentMaxWidth: getContentMaxWidth(width),
+    fillMushafHeight: shouldFillMushafHeight(width, height),
   };
 }

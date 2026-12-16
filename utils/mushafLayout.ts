@@ -38,13 +38,24 @@ export function configureOpenQuranDataSource(): void {
   }
 }
 
-export function getPageSizingProps(_page: number): {
-  ratio: number;
+export interface PageSizingOptions {
+  /** Tall single-page panes (phone portrait) fill the full pane height. */
+  fillHeight?: boolean;
+}
+
+export function getPageSizingProps(
+  _page: number,
+  options: PageSizingOptions = {},
+): {
+  ratio: number | false;
   verticalPadding: number;
 } {
-  // Keep the printed 0.7 page aspect on every page with the printed 5%
-  // top/bottom margin. Stretching pages 3+ to the full container height made
-  // line slots far taller than the width-fitted glyphs.
+  // Tall panes are narrower than the printed 0.7 page, so keeping 0.7 leaves
+  // blank bands above and below. Fill the pane height instead; wide panes
+  // (spread/landscape/tablet) stay on the printed 0.7 aspect.
+  if (options.fillHeight) {
+    return { ratio: false, verticalPadding: 0.05 };
+  }
   return { ratio: 0.7, verticalPadding: 0.05 };
 }
 

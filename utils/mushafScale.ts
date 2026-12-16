@@ -6,15 +6,34 @@ export interface MushafPageBox {
   height: number;
 }
 
+export type MushafPageRatio = number | false;
+
+/**
+ * True when the pane is taller than the printed 0.7 page aspect, so fitting
+ * the printed ratio would leave large blank bands above and below the page.
+ * These panes fill the available height/width (ratio: false) instead.
+ */
+export function shouldFillMushafHeight(
+  paneWidth: number,
+  paneHeight: number,
+  ratio: number = MUSHAF_PAGE_RATIO,
+): boolean {
+  return paneWidth > 0 && paneHeight > 0 && paneWidth / paneHeight < ratio;
+}
+
 /**
  * open-quran-view (fit="height", ratio=0.7) draws a 0.7-aspect page centred in
- * its container: width = min(paneWidth, paneHeight * ratio).
+ * its container: width = min(paneWidth, paneHeight * ratio). With ratio: false
+ * the page fills the pane instead.
  */
 export function getMushafPageBox(
   paneWidth: number,
   paneHeight: number,
-  ratio: number = MUSHAF_PAGE_RATIO,
+  ratio: MushafPageRatio = MUSHAF_PAGE_RATIO,
 ): MushafPageBox {
+  if (ratio === false) {
+    return { width: paneWidth, height: paneHeight };
+  }
   const width = Math.min(paneWidth, paneHeight * ratio);
   return { width, height: width / ratio };
 }
@@ -26,7 +45,7 @@ export function getMushafPageBox(
 export function getMaxSafeTextScale(
   paneWidth: number,
   paneHeight: number,
-  ratio: number = MUSHAF_PAGE_RATIO,
+  ratio: MushafPageRatio = MUSHAF_PAGE_RATIO,
   verticalPadding: number = MUSHAF_VERTICAL_PADDING,
 ): number {
   const page = getMushafPageBox(paneWidth, paneHeight, ratio);
@@ -41,7 +60,7 @@ export function clampMushafTextScale(
   scale: number,
   paneWidth: number,
   paneHeight: number,
-  ratio: number = MUSHAF_PAGE_RATIO,
+  ratio: MushafPageRatio = MUSHAF_PAGE_RATIO,
   verticalPadding: number = MUSHAF_VERTICAL_PADDING,
 ): number {
   if (!(paneWidth > 0 && paneHeight > 0)) return scale;

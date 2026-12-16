@@ -64,5 +64,11 @@ describe('mushafLayout', () => {
         verticalPadding: 0.05,
       });
     }
+    for (const page of [1, 2, 3, 604]) {
+      expect(getPageSizingProps(page, { fillHeight: true })).toEqual({
+        ratio: false,
+        verticalPadding: 0.05,
+      });
+    }
   });
 });

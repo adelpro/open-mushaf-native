@@ -14,6 +14,8 @@ interface MushafTextScalerProps {
   children: React.ReactNode;
   ratio?: number;
   verticalPadding?: number;
+  /** Page fills the pane (tall phone portrait) instead of the printed 0.7 box. */
+  fillHeight?: boolean;
 }
 
 /**
@@ -30,6 +32,7 @@ export function MushafTextScaler({
   children,
   ratio = MUSHAF_PAGE_RATIO,
   verticalPadding = MUSHAF_VERTICAL_PADDING,
+  fillHeight = false,
 }: MushafTextScalerProps) {
   const requestedScale = useAtomValue(mushafTextScale);
   const [paneSize, setPaneSize] = useState({ width: 0, height: 0 });
@@ -51,7 +54,7 @@ export function MushafTextScaler({
     requestedScale,
     paneSize.width,
     paneSize.height,
-    ratio,
+    fillHeight ? false : ratio,
     verticalPadding,
   );
 

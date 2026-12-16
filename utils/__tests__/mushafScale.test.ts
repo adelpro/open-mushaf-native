@@ -7,6 +7,7 @@ import {
   getSharedFitScale,
   MUSHAF_PAGE_RATIO,
   MUSHAF_VERTICAL_PADDING,
+  shouldFillMushafHeight,
 } from '../mushafScale';
 
 describe('mushafScale', () => {
@@ -20,6 +21,24 @@ describe('mushafScale', () => {
     });
     // height-limited landscape/spread pane: page width = height * 0.7
     expect(getMushafPageBox(457, 400)).toEqual({ width: 280, height: 400 });
+    // ratio: false fills the full pane on tall phone screens
+    expect(getMushafPageBox(390, 800, false)).toEqual({
+      width: 390,
+      height: 800,
+    });
+  });
+
+  it('fills tall panes but keeps the printed aspect on wide panes', () => {
+    expect(shouldFillMushafHeight(390, 800)).toBe(true);
+    expect(shouldFillMushafHeight(700, 700)).toBe(false);
+    expect(shouldFillMushafHeight(457, 400)).toBe(false);
+    expect(shouldFillMushafHeight(0, 800)).toBe(false);
+  });
+
+  it('clamps the text scale against the full-height page box when filling', () => {
+    expect(getMaxSafeTextScale(390, 800, false)).toBeCloseTo(1 / 0.9, 5);
+    expect(clampMushafTextScale(1.1, 390, 800, false)).toBeCloseTo(1.1, 5);
+    expect(clampMushafTextScale(1.3, 390, 800, false)).toBeCloseTo(1 / 0.9, 5);
   });
 
   it('keeps the default 1.10 scale on portrait phone and height-limited panes', () => {

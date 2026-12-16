@@ -55,6 +55,7 @@ import {
   prefetchAdjacentPages,
   resolveMushafLayout,
 } from '@/utils/mushafLayout';
+import { shouldFillMushafHeight } from '@/utils/mushafScale';
 import { markWordLongPress } from '@/utils/readerGestures';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 import { resolvePrimaryVisiblePage } from '@/utils/verticalReading';
@@ -138,6 +139,7 @@ export function VerticalMushafList({
     getMushafHighlightColors(paletteMode);
 
   const effectiveTotalPages = totalPages || 604;
+  const fillPageHeight = shouldFillMushafHeight(listWidth, listHeight);
 
   const readerTheme = paletteMode;
   const pageBackground = resolveMushafSurface(
@@ -270,6 +272,7 @@ export function VerticalMushafList({
                   <VerticalPageItem
                     page={item}
                     itemHeight={listHeight}
+                    fillHeight={fillPageHeight}
                     layout={layout}
                     readerTheme={readerTheme}
                     pageBackground={pageBackground}
@@ -313,6 +316,7 @@ export function VerticalMushafList({
 function VerticalPageItem({
   page,
   itemHeight,
+  fillHeight,
   layout,
   readerTheme,
   pageBackground,
@@ -329,6 +333,7 @@ function VerticalPageItem({
 }: {
   page: number;
   itemHeight: number;
+  fillHeight: boolean;
   layout: MushafLayout;
   readerTheme: 'light' | 'dark';
   pageBackground: string;
@@ -345,7 +350,7 @@ function VerticalPageItem({
 }) {
   return (
     <View style={[styles.itemContainer, { height: itemHeight }]}>
-      <MushafTextScaler>
+      <MushafTextScaler fillHeight={fillHeight}>
         <OpenQuranViewRN
           page={page}
           mushafLayout={layout}
@@ -361,7 +366,7 @@ function VerticalPageItem({
           surahNameFont={surahNameFont}
           ahkam={ahkam}
           fontVariant={fontVariant}
-          {...getPageSizingProps(page)}
+          {...getPageSizingProps(page, { fillHeight })}
           onWordLongPress={onWordLongPress}
         />
       </MushafTextScaler>

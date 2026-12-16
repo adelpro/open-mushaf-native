@@ -153,7 +153,7 @@ export function HorizontalMushafPage({
   const colorScheme = useColorScheme();
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
-  const { isSpread: spreadMode } = useResponsiveLayout();
+  const { isSpread: spreadMode, fillMushafHeight } = useResponsiveLayout();
   const { isPartiallyOpen: isTabletopPosture } = useFoldablePosture();
   const [postureCueVisible, setPostureCueVisible] = useState(false);
   const { currentPage } = useCurrentPage();
@@ -410,7 +410,7 @@ export function HorizontalMushafPage({
                         {spreadMode && leftPage !== undefined ? (
                           <View style={styles.spreadRow}>
                             <View style={styles.spreadPane}>
-                              <MushafTextScaler>
+                              <MushafTextScaler fillHeight={false}>
                                 <OpenQuranViewRN
                                   page={leftPage}
                                   mushafLayout={layout}
@@ -426,7 +426,9 @@ export function HorizontalMushafPage({
                                   surahNameFont={surahNameFontValue}
                                   ahkam={ahkamEnabledValue}
                                   fontVariant={fontVariant}
-                                  {...getPageSizingProps(leftPage)}
+                                  {...getPageSizingProps(leftPage, {
+                                    fillHeight: false,
+                                  })}
                                   {...getScaleProps(leftPage)}
                                   onWordLongPress={handleWordLongPress}
                                 />
@@ -439,7 +441,7 @@ export function HorizontalMushafPage({
                               ]}
                             />
                             <View style={styles.spreadPane}>
-                              <MushafTextScaler>
+                              <MushafTextScaler fillHeight={false}>
                                 <OpenQuranViewRN
                                   page={rightPage}
                                   mushafLayout={layout}
@@ -455,7 +457,9 @@ export function HorizontalMushafPage({
                                   surahNameFont={surahNameFontValue}
                                   ahkam={ahkamEnabledValue}
                                   fontVariant={fontVariant}
-                                  {...getPageSizingProps(rightPage)}
+                                  {...getPageSizingProps(rightPage, {
+                                    fillHeight: false,
+                                  })}
                                   {...getScaleProps(rightPage)}
                                   onWordLongPress={handleWordLongPress}
                                 />
@@ -464,7 +468,7 @@ export function HorizontalMushafPage({
                           </View>
                         ) : (
                           <View style={styles.singlePane}>
-                            <MushafTextScaler>
+                            <MushafTextScaler fillHeight={fillMushafHeight}>
                               <OpenQuranViewRN
                                 page={rightPage}
                                 mushafLayout={layout}
@@ -480,7 +484,9 @@ export function HorizontalMushafPage({
                                 surahNameFont={surahNameFontValue}
                                 ahkam={ahkamEnabledValue}
                                 fontVariant={fontVariant}
-                                {...getPageSizingProps(rightPage)}
+                                {...getPageSizingProps(rightPage, {
+                                  fillHeight: fillMushafHeight,
+                                })}
                                 onWordLongPress={handleWordLongPress}
                               />
                             </MushafTextScaler>

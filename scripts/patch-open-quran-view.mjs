@@ -11,7 +11,12 @@ import { fileURLToPath } from 'node:url';
  *    times the glyph size, so text looks small with huge gaps and fixed leading.
  *    This patch scales line y positions and line heights by the same fitScale
  *    used for fontSize (centered on the page), restoring the printed line-height
- *    ratio (1.7x) per page. MeasureLines still receives the unmodified layout.
+ *    ratio (1.7x) per page. When ratio is false (tall phone panes that fill the
+ *    full height), line heights already fill the page, so the scaling is skipped
+ *    to keep the page full-height instead of shrinking it back to the width.
+ *    Base font size uses the actual text-line height (pages with surah headers
+ *    compress all line heights, so metrics.lineHeight would leave too little
+ *    leading and clip glyphs). MeasureLines still receives the unmodified layout.
  *
  * 2. Shared fit scale: fitScale depends on each page's widest line, so pages in
  *    a two-page spread can end up with different text heights. The patch adds
@@ -40,7 +45,7 @@ const RN_TYPES_PATH = path.join(
 const LINE_HEIGHT_MARKER = 'const displayLayout = useMemo3(';
 const FONT_LINE = '  const fontSize = baseFontSize * fitScale;\n';
 
-const DISPLAY_LAYOUT =
+const DISPLAY_LAYOUT_OLD =
   [
     '  const fontSize = baseFontSize * fitScale;',
     '  const displayLayout = useMemo3(() => {',
@@ -59,12 +64,49 @@ const DISPLAY_LAYOUT =
     '  }, [pageLayout, fitScale]);',
   ].join('\n') + '\n';
 
+const DISPLAY_LAYOUT =
+  [
+    '  const fontSize = baseFontSize * fitScale;',
+    '  const displayLayout = useMemo3(() => {',
+    '    if (!pageLayout || ratio === false || fitScale >= 0.999) return pageLayout;',
+    '    const centerY = pageLayout.metrics.pageHeight / 2;',
+    '    const lines = pageLayout.lines.map((line) => ({',
+    '      ...line,',
+    '      y: centerY + (line.y - centerY) * fitScale,',
+    '      height: line.height * fitScale',
+    '    }));',
+    '    return {',
+    '      ...pageLayout,',
+    '      lines,',
+    '      metrics: { ...pageLayout.metrics, lineHeight: pageLayout.metrics.lineHeight * fitScale }',
+    '    };',
+    '  }, [pageLayout, fitScale, ratio]);',
+  ].join('\n') + '\n';
+
 const PAGE_TARGET =
   '          Page,\n          {\n            layout: pageLayout,\n';
 const PAGE_REPLACEMENT =
   '          Page,\n          {\n            layout: displayLayout,\n';
 
+const BASE_FONT_LINE =
+  '  const baseFontSize = (pageLayout?.metrics.lineHeight ?? 24) / 1.7;\n';
+const BASE_FONT_REPLACEMENT =
+  '  const baseFontSize = (pageLayout?.lines.find((line) => line.lineType === "text" && line.words.length > 0)?.height ?? pageLayout?.metrics.lineHeight ?? 24) / 1.7;\n';
+
 const FIT_SCALE_PATCHES = [
+  {
+    name: 'base-font-from-text-line-height',
+    target: BASE_FONT_LINE,
+    replacement: BASE_FONT_REPLACEMENT,
+    sentinel:
+      'line.lineType === "text" && line.words.length > 0)?.height ?? pageLayout?.metrics.lineHeight',
+  },
+  {
+    name: 'fit-scale-floor',
+    target: '  return Math.max(0.5, Math.min(1, min * 0.99));',
+    replacement: '  return Math.max(0.2, Math.min(1, min * 0.99));',
+    sentinel: '  return Math.max(0.2, Math.min(1, min * 0.99));',
+  },
   {
     name: 'fit-scale-override-props',
     target: '  fontVariant,\n  surahNameFont\n}) => {',
@@ -135,8 +177,17 @@ function fail(message) {
 }
 
 function applyLineHeightPatch(source) {
-  if (source.includes(LINE_HEIGHT_MARKER)) {
+  if (source.includes(DISPLAY_LAYOUT)) {
     return { source, changed: false };
+  }
+  if (source.includes(DISPLAY_LAYOUT_OLD)) {
+    return {
+      source: source.replace(DISPLAY_LAYOUT_OLD, DISPLAY_LAYOUT),
+      changed: true,
+    };
+  }
+  if (source.includes(LINE_HEIGHT_MARKER)) {
+    fail('open-quran-view RN bundle has an unknown displayLayout patch.');
   }
   if (!source.includes(FONT_LINE)) {
     fail('open-quran-view RN bundle no longer matches the fontSize target.');
