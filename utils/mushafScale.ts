@@ -50,3 +50,22 @@ export function clampMushafTextScale(
     getMaxSafeTextScale(paneWidth, paneHeight, ratio, verticalPadding),
   );
 }
+
+/**
+ * A spread pairs pages at the same line height. Each page's fitScale is
+ * measured from its own widest line, so return the smaller scale once every
+ * page in the group has reported one. Single-page groups are left untouched.
+ */
+export function getSharedFitScale(
+  pages: readonly number[],
+  scales: Readonly<Record<number, number>>,
+): number | undefined {
+  if (pages.length < 2) return undefined;
+  let shared = Infinity;
+  for (const page of pages) {
+    const scale = scales[page];
+    if (typeof scale !== 'number' || !Number.isFinite(scale)) return undefined;
+    shared = Math.min(shared, scale);
+  }
+  return Number.isFinite(shared) ? shared : undefined;
+}

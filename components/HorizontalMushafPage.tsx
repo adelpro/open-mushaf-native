@@ -52,6 +52,7 @@ import {
   prefetchAdjacentPages,
   resolveMushafLayout,
 } from '@/utils/mushafLayout';
+import { getSharedFitScale } from '@/utils/mushafScale';
 import { markWordLongPress } from '@/utils/readerGestures';
 import {
   buildSpreadSlots,
@@ -69,6 +70,68 @@ interface Props {
   handleSetPage: (page: number) => void;
   topOffset: number;
   onEndOfMushafForward?: () => void;
+}
+
+interface SharedFitScaleProps {
+  fitScaleOverride?: number;
+  onFitScale: (scale: number) => void;
+}
+
+/**
+ * Gives all mounted spread pages one shared fit scale so their 15-line text
+ * blocks have equal height. Each OpenQuranViewRN reports its own measured
+ * fitScale; once every page in the current window reports, all pages use the
+ * smallest scale seen for this layout/font so text height never jumps back up
+ * while swiping between spreads.
+ */
+function SharedFitScaleGroup({
+  requiredPages,
+  resetKey,
+  children,
+}: {
+  requiredPages: readonly number[];
+  resetKey: string;
+  children: (
+    getScaleProps: (page: number) => SharedFitScaleProps,
+  ) => React.ReactNode;
+}) {
+  const [state, setState] = useState<{
+    key: string;
+    scales: Record<number, number>;
+  }>({ key: resetKey, scales: {} });
+  const callbacksRef = useRef(new Map<number, (scale: number) => void>());
+  const cacheKeyRef = useRef(resetKey);
+
+  if (cacheKeyRef.current !== resetKey) {
+    cacheKeyRef.current = resetKey;
+    callbacksRef.current.clear();
+  }
+
+  const getScaleProps = (page: number): SharedFitScaleProps => {
+    let onFitScale = callbacksRef.current.get(page);
+    if (!onFitScale) {
+      onFitScale = (scale: number) => {
+        setState((previous) => {
+          const scales = previous.key === resetKey ? previous.scales : {};
+          if (scales[page] === scale) return previous;
+          return { key: resetKey, scales: { ...scales, [page]: scale } };
+        });
+      };
+      callbacksRef.current.set(page, onFitScale);
+    }
+    const scales = state.key === resetKey ? state.scales : {};
+    const requiredScale = getSharedFitScale(requiredPages, scales);
+    const sharedScale =
+      requiredScale === undefined
+        ? undefined
+        : Math.min(requiredScale, ...Object.values(scales));
+    return {
+      ...(sharedScale !== undefined ? { fitScaleOverride: sharedScale } : {}),
+      onFitScale,
+    };
+  };
+
+  return <>{children(getScaleProps)}</>;
 }
 
 export function HorizontalMushafPage({
@@ -132,6 +195,10 @@ export function HorizontalMushafPage({
   const spreadSlots = useMemo(
     () => buildSpreadSlots(currentPage, spreadMode, totalPages),
     [currentPage, spreadMode, totalPages],
+  );
+  const activeSpreadPages = useMemo(
+    () => spreadSlots.find((slot) => slot.isActive)?.pages ?? [],
+    [spreadSlots],
   );
 
   useEffect(() => {
@@ -315,104 +382,115 @@ export function HorizontalMushafPage({
             edges={topOffset > 0 ? ['top'] : []}
           >
             <View style={styles.deckContainer}>
-              {spreadSlots.map((slot) => {
-                const rightPage = slot.pages[0];
-                const leftPage =
-                  slot.pages.length === 2 ? slot.pages[1] : undefined;
+              <SharedFitScaleGroup
+                requiredPages={activeSpreadPages}
+                resetKey={`${layout}:${fontVariant ?? 'default'}`}
+              >
+                {(getScaleProps) =>
+                  spreadSlots.map((slot) => {
+                    const rightPage = slot.pages[0];
+                    const leftPage =
+                      slot.pages.length === 2 ? slot.pages[1] : undefined;
 
-                return (
-                  <View
-                    key={slot.key}
-                    pointerEvents={slot.isActive ? 'auto' : 'none'}
-                    importantForAccessibility={
-                      slot.isActive ? 'yes' : 'no-hide-descendants'
-                    }
-                    accessibilityElementsHidden={!slot.isActive}
-                    style={[
-                      styles.spreadLayer,
-                      slot.isActive ? styles.activeLayer : styles.hiddenLayer,
-                    ]}
-                  >
-                    {spreadMode && leftPage !== undefined ? (
-                      <View style={styles.spreadRow}>
-                        <View style={styles.spreadPane}>
-                          <MushafTextScaler>
-                            <OpenQuranViewRN
-                              page={leftPage}
-                              mushafLayout={layout}
-                              theme={readerTheme}
-                              backgroundColor={pageBackground}
-                              fit="height"
-                              highlightedWords={highlightedWords}
-                              wordHighlightColor={wordHighlightColor}
-                              highlightedVerse={highlightedVerse}
-                              verseHighlightColor={verseHighlightColor}
-                              numberingSystem={numberingSystemValue}
-                              ornamentStyle={ornamentStyleValue}
-                              surahNameFont={surahNameFontValue}
-                              ahkam={ahkamEnabledValue}
-                              fontVariant={fontVariant}
-                              {...getPageSizingProps(leftPage)}
-                              onWordLongPress={handleWordLongPress}
+                    return (
+                      <View
+                        key={slot.key}
+                        pointerEvents={slot.isActive ? 'auto' : 'none'}
+                        importantForAccessibility={
+                          slot.isActive ? 'yes' : 'no-hide-descendants'
+                        }
+                        accessibilityElementsHidden={!slot.isActive}
+                        style={[
+                          styles.spreadLayer,
+                          slot.isActive
+                            ? styles.activeLayer
+                            : styles.hiddenLayer,
+                        ]}
+                      >
+                        {spreadMode && leftPage !== undefined ? (
+                          <View style={styles.spreadRow}>
+                            <View style={styles.spreadPane}>
+                              <MushafTextScaler>
+                                <OpenQuranViewRN
+                                  page={leftPage}
+                                  mushafLayout={layout}
+                                  theme={readerTheme}
+                                  backgroundColor={pageBackground}
+                                  fit="height"
+                                  highlightedWords={highlightedWords}
+                                  wordHighlightColor={wordHighlightColor}
+                                  highlightedVerse={highlightedVerse}
+                                  verseHighlightColor={verseHighlightColor}
+                                  numberingSystem={numberingSystemValue}
+                                  ornamentStyle={ornamentStyleValue}
+                                  surahNameFont={surahNameFontValue}
+                                  ahkam={ahkamEnabledValue}
+                                  fontVariant={fontVariant}
+                                  {...getPageSizingProps(leftPage)}
+                                  {...getScaleProps(leftPage)}
+                                  onWordLongPress={handleWordLongPress}
+                                />
+                              </MushafTextScaler>
+                            </View>
+                            <View
+                              style={[
+                                styles.spineDivider,
+                                { backgroundColor: spineColor },
+                              ]}
                             />
-                          </MushafTextScaler>
-                        </View>
-                        <View
-                          style={[
-                            styles.spineDivider,
-                            { backgroundColor: spineColor },
-                          ]}
-                        />
-                        <View style={styles.spreadPane}>
-                          <MushafTextScaler>
-                            <OpenQuranViewRN
-                              page={rightPage}
-                              mushafLayout={layout}
-                              theme={readerTheme}
-                              backgroundColor={pageBackground}
-                              fit="height"
-                              highlightedWords={highlightedWords}
-                              wordHighlightColor={wordHighlightColor}
-                              highlightedVerse={highlightedVerse}
-                              verseHighlightColor={verseHighlightColor}
-                              numberingSystem={numberingSystemValue}
-                              ornamentStyle={ornamentStyleValue}
-                              surahNameFont={surahNameFontValue}
-                              ahkam={ahkamEnabledValue}
-                              fontVariant={fontVariant}
-                              {...getPageSizingProps(rightPage)}
-                              onWordLongPress={handleWordLongPress}
-                            />
-                          </MushafTextScaler>
-                        </View>
+                            <View style={styles.spreadPane}>
+                              <MushafTextScaler>
+                                <OpenQuranViewRN
+                                  page={rightPage}
+                                  mushafLayout={layout}
+                                  theme={readerTheme}
+                                  backgroundColor={pageBackground}
+                                  fit="height"
+                                  highlightedWords={highlightedWords}
+                                  wordHighlightColor={wordHighlightColor}
+                                  highlightedVerse={highlightedVerse}
+                                  verseHighlightColor={verseHighlightColor}
+                                  numberingSystem={numberingSystemValue}
+                                  ornamentStyle={ornamentStyleValue}
+                                  surahNameFont={surahNameFontValue}
+                                  ahkam={ahkamEnabledValue}
+                                  fontVariant={fontVariant}
+                                  {...getPageSizingProps(rightPage)}
+                                  {...getScaleProps(rightPage)}
+                                  onWordLongPress={handleWordLongPress}
+                                />
+                              </MushafTextScaler>
+                            </View>
+                          </View>
+                        ) : (
+                          <View style={styles.singlePane}>
+                            <MushafTextScaler>
+                              <OpenQuranViewRN
+                                page={rightPage}
+                                mushafLayout={layout}
+                                theme={readerTheme}
+                                backgroundColor={pageBackground}
+                                fit="height"
+                                highlightedWords={highlightedWords}
+                                wordHighlightColor={wordHighlightColor}
+                                highlightedVerse={highlightedVerse}
+                                verseHighlightColor={verseHighlightColor}
+                                numberingSystem={numberingSystemValue}
+                                ornamentStyle={ornamentStyleValue}
+                                surahNameFont={surahNameFontValue}
+                                ahkam={ahkamEnabledValue}
+                                fontVariant={fontVariant}
+                                {...getPageSizingProps(rightPage)}
+                                onWordLongPress={handleWordLongPress}
+                              />
+                            </MushafTextScaler>
+                          </View>
+                        )}
                       </View>
-                    ) : (
-                      <View style={styles.singlePane}>
-                        <MushafTextScaler>
-                          <OpenQuranViewRN
-                            page={rightPage}
-                            mushafLayout={layout}
-                            theme={readerTheme}
-                            backgroundColor={pageBackground}
-                            fit="height"
-                            highlightedWords={highlightedWords}
-                            wordHighlightColor={wordHighlightColor}
-                            highlightedVerse={highlightedVerse}
-                            verseHighlightColor={verseHighlightColor}
-                            numberingSystem={numberingSystemValue}
-                            ornamentStyle={ornamentStyleValue}
-                            surahNameFont={surahNameFontValue}
-                            ahkam={ahkamEnabledValue}
-                            fontVariant={fontVariant}
-                            {...getPageSizingProps(rightPage)}
-                            onWordLongPress={handleWordLongPress}
-                          />
-                        </MushafTextScaler>
-                      </View>
-                    )}
-                  </View>
-                );
-              })}
+                    );
+                  })
+                }
+              </SharedFitScaleGroup>
             </View>
             {postureCueVisible ? (
               <View

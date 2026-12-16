@@ -13,11 +13,31 @@ const RN_PATH = path.join(
   'rn',
   'index.js',
 );
+const RN_TYPES_PATH = path.join(
+  'node_modules',
+  'open-quran-view',
+  'dist',
+  'view',
+  'rn',
+  'index.d.ts',
+);
 
 const FIXTURE = [
-  'function View() {',
+  'var OpenQuranViewRN = ({',
+  '  page = 1,',
+  '  fontVariant,',
+  '  surahNameFont',
+  '}) => {',
+  '  const [fitScale, setFitScale] = useState3(1);',
   '  const fontSize = baseFontSize * fitScale;',
   '  const measureKey = "x";',
+  '  const handleFitScale = useCallback3(',
+  '    (scale) => {',
+  '      setFitScale(scale);',
+  '      setFitKey(measureKey);',
+  '    },',
+  '    [measureKey]',
+  '  );',
   '  return jsx(',
   '          Page,',
   '          {',
@@ -29,15 +49,26 @@ const FIXTURE = [
   '',
 ].join('\n');
 
+const TYPES_FIXTURE = [
+  'type OpenQuranViewRNProps = {',
+  '    fontVariant?: string;',
+  '    /** Surah-header face id. Omit for v4, the legacy family and code. */',
+  '    surahNameFont?: SurahNameFontId;',
+  '};',
+  '',
+].join('\n');
+
 const tempDirs = [];
 
-function makeFixture(source = FIXTURE) {
+function makeFixture(source = FIXTURE, typesSource = TYPES_FIXTURE) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oqv-patch-'));
   tempDirs.push(dir);
   const file = path.join(dir, RN_PATH);
+  const typesFile = path.join(dir, RN_TYPES_PATH);
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, source, 'utf8');
-  return { dir, file };
+  fs.writeFileSync(typesFile, typesSource, 'utf8');
+  return { dir, file, typesFile };
 }
 
 afterEach(() => {
@@ -58,6 +89,28 @@ describe('patch-open-quran-view', () => {
     expect(patched).not.toContain('layout: pageLayout,');
   });
 
+  it('adds shared fit-scale override props to the RN view and its types', () => {
+    const { dir, file, typesFile } = makeFixture();
+    expect(patchOpenQuranView(dir).changed).toBe(true);
+    const patched = fs.readFileSync(file, 'utf8');
+    expect(patched).toContain('fitScaleOverride,');
+    expect(patched).toContain('onFitScale');
+    expect(patched).toContain(
+      'const [measuredFitScale, setMeasuredFitScale] = useState3(1);',
+    );
+    expect(patched).toContain(
+      'const fitScale = typeof fitScaleOverride === "number" ? fitScaleOverride : measuredFitScale;',
+    );
+    expect(patched).toContain('onFitScale?.(scale);');
+    expect(patched).toContain('[measureKey, onFitScale]');
+
+    const patchedTypes = fs.readFileSync(typesFile, 'utf8');
+    expect(patchedTypes).toContain('fitScaleOverride?: number;');
+    expect(patchedTypes).toContain('onFitScale?: (scale: number) => void;');
+
+    expect(patchOpenQuranView(dir).changed).toBe(false);
+  });
+
   it('is idempotent', () => {
     const { dir } = makeFixture();
     expect(patchOpenQuranView(dir).changed).toBe(true);
@@ -66,6 +119,11 @@ describe('patch-open-quran-view', () => {
 
   it('fails loudly when the dependency bundle no longer matches', () => {
     const { dir } = makeFixture('export const nothing = true;\n');
+    expect(() => patchOpenQuranView(dir)).toThrow(/no longer matches/);
+  });
+
+  it('fails loudly when the type declarations no longer match', () => {
+    const { dir } = makeFixture(FIXTURE, 'export type Nothing = true;\n');
     expect(() => patchOpenQuranView(dir)).toThrow(/no longer matches/);
   });
 });

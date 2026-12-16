@@ -4,6 +4,7 @@ import {
   clampMushafTextScale,
   getMaxSafeTextScale,
   getMushafPageBox,
+  getSharedFitScale,
   MUSHAF_PAGE_RATIO,
   MUSHAF_VERTICAL_PADDING,
 } from '../mushafScale';
@@ -41,5 +42,13 @@ describe('mushafScale', () => {
   it('falls back to the requested scale before the pane has been measured', () => {
     expect(clampMushafTextScale(1.1, 0, 0)).toBe(1.1);
     expect(clampMushafTextScale(1.3, 0, 0)).toBe(1.3);
+  });
+
+  it('returns the minimum measured fit scale for a two-page spread only', () => {
+    expect(getSharedFitScale([3, 4], {})).toBeUndefined();
+    expect(getSharedFitScale([3, 4], { 3: 0.9 })).toBeUndefined();
+    expect(getSharedFitScale([3, 4], { 3: 0.9, 4: 0.82 })).toBe(0.82);
+    expect(getSharedFitScale([3, 4], { 3: 0.82, 4: 0.9 })).toBe(0.82);
+    expect(getSharedFitScale([5], { 5: 0.9 })).toBeUndefined();
   });
 });
