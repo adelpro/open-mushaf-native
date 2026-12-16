@@ -111,8 +111,14 @@ export async function ensureWidgetArtwork(
       ),
       ensureFile('widget-bare-drop.png', WIDGET_ICON_SOURCES.drop),
       ensureFile('widget-bare-arrow-left.png', WIDGET_ICON_SOURCES.arrowLeft),
-      ensureFile('widget-app-icon-light.png', WIDGET_ICON_SOURCES.appIconLight),
-      ensureFile('widget-app-icon-dark.png', WIDGET_ICON_SOURCES.appIconDark),
+      ensureFile(
+        'widget-app-icon-light-v2.png',
+        WIDGET_ICON_SOURCES.appIconLight,
+      ),
+      ensureFile(
+        'widget-app-icon-dark-v2.png',
+        WIDGET_ICON_SOURCES.appIconDark,
+      ),
       ensureFile(
         `widget-surah-${String(safeSurah).padStart(3, '0')}-light.png`,
         glyph.light,

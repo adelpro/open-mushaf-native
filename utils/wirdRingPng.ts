@@ -154,6 +154,8 @@ function drawCenteredText(
   cy: number,
   label: string,
   rgb: RGB,
+  maxWidth = 94,
+  maxHeight = 48,
 ) {
   const glyphs = [...label]
     .map((char) => ({ char, glyph: getGlyph(char) }))
@@ -165,7 +167,7 @@ function drawCenteredText(
   for (const item of glyphs) totalWidth += item.glyph.w + spacing;
   totalWidth -= spacing;
   const baseHeight = glyphs[0].glyph.h;
-  const scale = Math.min(1, 94 / totalWidth, 48 / baseHeight);
+  const scale = Math.min(1.5, maxWidth / totalWidth, maxHeight / baseHeight);
   const width = totalWidth * scale;
   const height = baseHeight * scale;
   const startX = cx - width / 2;
@@ -249,44 +251,23 @@ export function renderWirdRingPng(
   const cx = size / 2;
   const cy = size / 2;
   const track = hexToRgb(input.palette.hairline);
-  const rings = [
-    {
-      r: 42 * scale,
-      stroke: 5.5 * scale,
-      progress: input.dailyProgress / 100,
-      color: hexToRgb(input.palette.accent),
-    },
-    {
-      r: 33 * scale,
-      stroke: 4.5 * scale,
-      progress: input.monthProgress / 100,
-      color: hexToRgb(input.palette.gold),
-    },
-    {
-      r: 24 * scale,
-      stroke: 4.5 * scale,
-      progress: input.ninetyDayProgress / 100,
-      color: hexToRgb(input.palette.sage),
-    },
-  ];
-
-  for (const ring of rings) {
-    drawArc(
-      buffer,
-      size,
-      cx,
-      cy,
-      ring.r,
-      ring.stroke,
-      ring.progress,
-      ring.color,
-      track,
-    );
-  }
-
   const safeDaily = Number.isFinite(input.dailyProgress)
     ? Math.max(0, Math.min(100, Math.round(input.dailyProgress)))
     : 0;
+
+  // One hero ring for today's wird; month and ninety-day progress are shown
+  // as quiet capsule bars next to the ring on the widget itself.
+  drawArc(
+    buffer,
+    size,
+    cx,
+    cy,
+    40 * scale,
+    8 * scale,
+    safeDaily / 100,
+    hexToRgb(input.palette.accent),
+    track,
+  );
   drawCenteredText(
     buffer,
     size,
@@ -294,6 +275,8 @@ export function renderWirdRingPng(
     cy + 1,
     safeDaily + '%',
     hexToRgb(input.palette.accent),
+    58,
+    38,
   );
 
   const ihdr = new Uint8Array(13);

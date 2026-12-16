@@ -15,9 +15,10 @@ import {
 } from '@/utils/wirdReminders';
 
 const CHANNEL_ID = 'quran-reminders';
+export const LIVE_READING_CHANNEL_ID = 'reading-progress';
 
 /**
- * Sets up the Android notification channel.
+ * Sets up the Android notification channels.
  * Call once on app start to configure notification importance, sound, and visual indicators.
  *
  * @returns A promise that resolves when the channel configuration completes.
@@ -31,7 +32,30 @@ export const setupNotificationChannel = async () => {
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#1E5243',
     });
+    await setupLiveReadingChannel();
   }
+};
+
+/**
+ * Registers a silent, ongoing channel for the reading-progress notification so it
+ * stays visible on the lock screen instead of being grouped under Silent.
+ */
+export const setupLiveReadingChannel = async () => {
+  if (Platform.OS !== 'android') return;
+  await Notifications.setNotificationChannelAsync(LIVE_READING_CHANNEL_ID, {
+    name: 'تقدّم القراءة',
+    description: 'إشعار مستمر يعرض السورة والصفحة وتقدّم الورد',
+    // eslint-disable-next-line import/namespace
+    importance: Notifications.AndroidImportance.DEFAULT,
+    sound: null,
+    enableVibrate: false,
+    vibrationPattern: null,
+    enableLights: false,
+    showBadge: false,
+    // eslint-disable-next-line import/namespace
+    lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+    lightColor: '#1E5243',
+  });
 };
 
 /**

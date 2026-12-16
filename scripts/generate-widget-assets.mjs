@@ -65,8 +65,22 @@ for (const [key, iconName] of Object.entries(BARE_ICONS)) {
 }
 
 // App icon mark (light + dark tinted variant), transparent background.
+// Trim the source's large transparent safe-zone so the mark fills the widget badge.
 const appIconSrc = path.join(root, 'assets', 'images', 'icon.png');
-fs.copyFileSync(appIconSrc, path.join(iconsDir, 'app-icon-light.png'));
+execFileSync('magick', [
+  toPosix(appIconSrc),
+  '-trim',
+  '+repage',
+  '-resize',
+  '148x148',
+  '-background',
+  'none',
+  '-gravity',
+  'center',
+  '-extent',
+  '162x162',
+  toPosix(path.join(iconsDir, 'app-icon-light.png')),
+]);
 execFileSync('magick', [
   toPosix(appIconSrc),
   '-channel',
@@ -76,6 +90,16 @@ execFileSync('magick', [
   '-colorize',
   '100',
   '+channel',
+  '-trim',
+  '+repage',
+  '-resize',
+  '148x148',
+  '-background',
+  'none',
+  '-gravity',
+  'center',
+  '-extent',
+  '162x162',
   toPosix(path.join(iconsDir, 'app-icon-dark.png')),
 ]);
 

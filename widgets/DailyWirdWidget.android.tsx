@@ -11,6 +11,7 @@ import {
   cornerRadius,
   fillMaxSize,
   fillMaxWidth,
+  height,
   openURL,
   padding,
   paddingAll,
@@ -81,14 +82,16 @@ const DailyWirdWidget = (
   const isDark = environment?.colorScheme === 'dark';
   const theme = isDark ? props.palette.dark : props.palette.light;
   const dailyProgress = Number.isFinite(props.dailyProgress)
-    ? props.dailyProgress
+    ? Math.max(0, Math.min(100, Math.round(props.dailyProgress)))
     : 0;
   const monthProgress = Number.isFinite(props.monthProgress)
-    ? props.monthProgress
+    ? Math.max(0, Math.min(100, Math.round(props.monthProgress)))
     : 0;
   const ninetyDayProgress = Number.isFinite(props.ninetyDayProgress)
-    ? props.ninetyDayProgress
+    ? Math.max(0, Math.min(100, Math.round(props.ninetyDayProgress)))
     : 0;
+  const monthBarWidth = Math.round((124 * monthProgress) / 100);
+  const ninetyBarWidth = Math.round((124 * ninetyDayProgress) / 100);
   const ringUri = isDark ? props.ringDarkUri : props.ringLightUri;
   return (
     <Column
@@ -98,7 +101,7 @@ const DailyWirdWidget = (
         fillMaxSize(),
         background(theme.background),
         cornerRadius(28),
-        paddingAll(16),
+        paddingAll(14),
         openURL(props.deepLink),
       ]}
     >
@@ -109,8 +112,8 @@ const DailyWirdWidget = (
       >
         <Text
           color={theme.accent}
-          style={{ fontSize: 12, fontWeight: '600' }}
-          modifiers={[padding(0, 0, 8, 0)]}
+          style={{ fontSize: 12, fontWeight: '700' }}
+          modifiers={[padding(0, 0, 6, 0)]}
         >
           الورد اليومي
         </Text>
@@ -118,93 +121,125 @@ const DailyWirdWidget = (
           <Image
             source={{ uri: props.artwork.dropUri }}
             contentScale="fit"
-            modifiers={[size(18, 18)]}
+            modifiers={[size(16, 16)]}
           />
         ) : null}
       </Row>
       <Row
         horizontalAlignment="center"
         verticalAlignment="center"
-        modifiers={[fillMaxWidth(), padding(0, 8, 0, 0)]}
+        modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
       >
         <Column horizontalAlignment="start" verticalAlignment="center">
-          <Text
-            color={theme.accent}
-            style={{ fontSize: 15, fontWeight: '700' }}
-            modifiers={[padding(0, 0, 0, 8)]}
-          >
-            {dailyProgress + '٪'}
-          </Text>
-          <Text
-            color={theme.gold}
-            style={{ fontSize: 15, fontWeight: '700' }}
-            modifiers={[padding(0, 0, 0, 8)]}
-          >
-            {monthProgress + '٪'}
-          </Text>
-          <Text color={theme.sage} style={{ fontSize: 15, fontWeight: '700' }}>
-            {ninetyDayProgress + '٪'}
-          </Text>
-        </Column>
-        <Spacer modifiers={[width(40)]} />
-        <Column horizontalAlignment="end" verticalAlignment="center">
-          <Row
-            horizontalAlignment="end"
-            verticalAlignment="center"
-            modifiers={[padding(0, 0, 0, 8)]}
-          >
+          <Row horizontalAlignment="start" verticalAlignment="center">
             <Text
-              color={theme.text}
-              style={{ fontSize: 12.5, fontWeight: '600' }}
-              modifiers={[padding(0, 0, 6, 0)]}
+              color={theme.gold}
+              style={{ fontSize: 16, fontWeight: '700', textAlign: 'left' }}
+              modifiers={[width(42)]}
             >
-              اليوم
+              {monthProgress + '٪'}
             </Text>
-            <Box
-              modifiers={[
-                size(8, 8),
-                background(theme.accent),
-                cornerRadius(4),
-              ]}
-            />
-          </Row>
-          <Row
-            horizontalAlignment="end"
-            verticalAlignment="center"
-            modifiers={[padding(0, 0, 0, 8)]}
-          >
             <Text
-              color={theme.text}
-              style={{ fontSize: 12.5, fontWeight: '600' }}
-              modifiers={[padding(0, 0, 6, 0)]}
+              color={theme.muted}
+              style={{ fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}
+              modifiers={[width(82)]}
             >
               الشهر
             </Text>
-            <Box
-              modifiers={[size(8, 8), background(theme.gold), cornerRadius(4)]}
-            />
           </Row>
-          <Row horizontalAlignment="end" verticalAlignment="center">
+          <Spacer modifiers={[height(4)]} />
+          <Box
+            modifiers={[
+              width(124),
+              height(4),
+              background(theme.hairline),
+              cornerRadius(2),
+            ]}
+          >
+            {monthBarWidth > 0 ? (
+              <Box
+                modifiers={[
+                  width(monthBarWidth),
+                  height(4),
+                  background(theme.gold),
+                  cornerRadius(2),
+                ]}
+              />
+            ) : null}
+          </Box>
+          <Spacer modifiers={[height(12)]} />
+          <Row horizontalAlignment="start" verticalAlignment="center">
             <Text
-              color={theme.text}
-              style={{ fontSize: 12.5, fontWeight: '600' }}
-              modifiers={[padding(0, 0, 6, 0)]}
+              color={theme.sage}
+              style={{ fontSize: 16, fontWeight: '700', textAlign: 'left' }}
+              modifiers={[width(42)]}
+            >
+              {ninetyDayProgress + '٪'}
+            </Text>
+            <Text
+              color={theme.muted}
+              style={{ fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}
+              modifiers={[width(82)]}
             >
               90 يوم
             </Text>
-            <Box
-              modifiers={[size(8, 8), background(theme.sage), cornerRadius(4)]}
+          </Row>
+          <Spacer modifiers={[height(4)]} />
+          <Box
+            modifiers={[
+              width(124),
+              height(4),
+              background(theme.hairline),
+              cornerRadius(2),
+            ]}
+          >
+            {ninetyBarWidth > 0 ? (
+              <Box
+                modifiers={[
+                  width(ninetyBarWidth),
+                  height(4),
+                  background(theme.sage),
+                  cornerRadius(2),
+                ]}
+              />
+            ) : null}
+          </Box>
+        </Column>
+        <Spacer modifiers={[width(20)]} />
+        <Column horizontalAlignment="center" verticalAlignment="center">
+          {ringUri ? (
+            <Image
+              source={{ uri: ringUri }}
+              contentScale="fit"
+              modifiers={[size(104, 104)]}
             />
+          ) : (
+            <Box contentAlignment="center" modifiers={[size(104, 104)]}>
+              <Text
+                color={theme.accent}
+                style={{ fontSize: 28, fontWeight: '700' }}
+              >
+                {dailyProgress + '٪'}
+              </Text>
+            </Box>
+          )}
+          <Spacer modifiers={[height(2)]} />
+          <Row horizontalAlignment="center" verticalAlignment="center">
+            <Text
+              color={theme.accent}
+              style={{ fontSize: 12.5, fontWeight: '700' }}
+            >
+              {props.dailyCompleted + '/' + props.dailyGoal}
+            </Text>
+            <Text
+              color={theme.muted}
+              style={{ fontSize: 10.5, fontWeight: '700' }}
+              modifiers={[padding(4, 0, 0, 0)]}
+            >
+              ورد اليوم
+            </Text>
           </Row>
         </Column>
-        <Spacer modifiers={[width(36)]} />
-        {ringUri ? (
-          <Image
-            source={{ uri: ringUri }}
-            contentScale="fit"
-            modifiers={[size(96, 96)]}
-          />
-        ) : null}
       </Row>
     </Column>
   );

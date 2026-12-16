@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { Reminder } from '@/types/reminder';
 
-import { syncReminders, syncWirdReminders } from '../notifications';
+import {
+  LIVE_READING_CHANNEL_ID,
+  setupNotificationChannel,
+  syncReminders,
+  syncWirdReminders,
+} from '../notifications';
 
 const expoNotifications = vi.hoisted(() => ({
   cancelScheduledNotificationAsync: vi.fn(),
@@ -19,7 +24,11 @@ vi.mock('react-native', () => ({
 vi.mock('expo-notifications', () => ({
   ...expoNotifications,
   AndroidImportance: {
+    DEFAULT: 'default',
     HIGH: 'high',
+  },
+  AndroidNotificationVisibility: {
+    PUBLIC: 'public',
   },
   SchedulableTriggerInputTypes: {
     DAILY: 'daily',
@@ -191,6 +200,34 @@ describe('syncWirdReminders', () => {
     ).not.toHaveBeenCalled();
 
     expect(expoNotifications.scheduleNotificationAsync).not.toHaveBeenCalled();
+  });
+});
+
+describe('setupNotificationChannel', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    expoNotifications.setNotificationChannelAsync.mockResolvedValue(undefined);
+  });
+
+  it('registers reminder and public lock-screen reading channels', async () => {
+    await setupNotificationChannel();
+
+    expect(expoNotifications.setNotificationChannelAsync).toHaveBeenCalledTimes(
+      2,
+    );
+    expect(expoNotifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+      'quran-reminders',
+      expect.objectContaining({ importance: 'high' }),
+    );
+    expect(expoNotifications.setNotificationChannelAsync).toHaveBeenCalledWith(
+      LIVE_READING_CHANNEL_ID,
+      expect.objectContaining({
+        importance: 'default',
+        sound: null,
+        enableVibrate: false,
+        lockscreenVisibility: 'public',
+      }),
+    );
   });
 });
 

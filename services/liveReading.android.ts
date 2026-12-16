@@ -1,3 +1,7 @@
+import {
+  LIVE_READING_CHANNEL_ID,
+  setupLiveReadingChannel,
+} from '@/utils/notifications';
 import ReadingNotification from '@/widgets/ReadingNotification';
 import type { LiveReadingProps } from '@/widgets/types';
 
@@ -5,6 +9,7 @@ const LIVE_NOTIFICATION_ID = 'reading-live';
 
 function buildOptions(props: LiveReadingProps) {
   return {
+    channelId: LIVE_READING_CHANNEL_ID,
     title: 'المصحف المفتوح',
     text: `${props.surahName} • صفحة ${props.page}`,
     ongoing: true,
@@ -27,6 +32,7 @@ export async function syncLiveReading(
       }
       return true;
     }
+    await setupLiveReadingChannel();
     const options = buildOptions(props);
     if (existing) {
       await existing.update(props, options);
