@@ -47,3 +47,6 @@ coverage/
 
 # Dev / build logs
 *.log
+
+# Superpowers specs/plans (local only)
+docs/superpowers/

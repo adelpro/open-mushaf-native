@@ -57,16 +57,12 @@ describe('mushafLayout', () => {
     }
   });
 
-  it('uses aspect ratio on pages 1-2 and full-height sizing from page 3 onward', () => {
-    expect(getPageSizingProps(1)).toEqual({ ratio: true });
-    expect(getPageSizingProps(2)).toEqual({ ratio: true });
-    expect(getPageSizingProps(3)).toEqual({
-      ratio: false,
-      verticalPadding: 0.015,
-    });
-    expect(getPageSizingProps(604)).toEqual({
-      ratio: false,
-      verticalPadding: 0.015,
-    });
+  it('uses the printed 0.7 page aspect with 5% vertical padding on every page', () => {
+    for (const page of [1, 2, 3, 604]) {
+      expect(getPageSizingProps(page)).toEqual({
+        ratio: 0.7,
+        verticalPadding: 0.05,
+      });
+    }
   });
 });

@@ -11,7 +11,7 @@ import {
 import * as Updates from 'expo-updates';
 import { BookOpenIcon } from 'phosphor-react-native';
 
-import { resolveAppPalette } from '@/constants';
+import { DEFAULT_PAPER, resolveAppPalette } from '@/constants';
 import { logError } from '@/utils/errorLogger';
 
 import { ThemedButton } from './ThemedButton';
@@ -76,7 +76,7 @@ export class ErrorBoundary extends Component<
   private get colors() {
     const scheme = Appearance.getColorScheme() ?? 'light';
     return resolveAppPalette(
-      'ivory-white',
+      DEFAULT_PAPER,
       scheme === 'dark' ? 'dark' : 'light',
       false,
     );

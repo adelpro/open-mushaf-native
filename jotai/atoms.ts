@@ -97,6 +97,10 @@ export const showTrackerNotification = createAtomWithStorage<boolean>(
   'ShowTrackerNotification',
   false,
 );
+export const liveReadingEnabled = createAtomWithStorage<boolean>(
+  'LiveReadingEnabled',
+  false,
+);
 export const panGestureSensitivity = createAtomWithStorage<number>(
   'PanGestureSensitivity',
   1.5,
@@ -193,7 +197,7 @@ observe((get, set) => {
 // App theme: 'emerald' | 'minimal'
 export const appearancePaper = createAtomWithStorage<PaperId>(
   'AppearancePaper',
-  'ivory-white',
+  'paper',
 );
 
 export const appearanceHighContrast = createAtomWithStorage<boolean>(
@@ -206,10 +210,10 @@ export const appColorScheme = createAtomWithStorage<AppearanceColorScheme>(
   'system',
 );
 
-/** Clipped scale factor for the rendered mushaf page (T26), 0.85-1.10. */
+/** Clipped scale factor for the rendered mushaf page (T26), 0.85-1.10. Default 1.10 crops the printed page margins for a larger readable glyph size without touching the 15-line grid. */
 export const mushafTextScale = createAtomWithStorage<number>(
   'MushafTextScale',
-  1,
+  1.1,
 );
 
 // ReadingPositionBanner

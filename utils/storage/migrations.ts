@@ -1,5 +1,7 @@
+import { DEFAULT_PAPER } from '@/constants/Colors';
+
 export const STATE_SCHEMA_VERSION_KEY = 'StateSchemaVersion';
-export const CURRENT_STATE_SCHEMA_VERSION = 3;
+export const CURRENT_STATE_SCHEMA_VERSION = 4;
 
 export interface KeyValueStorageAdapter {
   getItem(key: string): string | null;
@@ -60,7 +62,7 @@ export const DEFAULT_MIGRATIONS: Record<number, StateMigration> = {
 
     let paper: string | null = null;
     const legacyAppTheme = readString('AppTheme');
-    if (legacyAppTheme === 'emerald') paper = 'paper';
+    if (legacyAppTheme === 'emerald') paper = DEFAULT_PAPER;
     else if (legacyAppTheme === 'minimal') paper = 'white';
 
     let highContrast = false;
@@ -74,6 +76,14 @@ export const DEFAULT_MIGRATIONS: Record<number, StateMigration> = {
     if (highContrast && storage.getItem('AppearanceHighContrast') === null) {
       storage.setItem('AppearanceHighContrast', JSON.stringify(true));
     }
+  },
+  // v3 -> v4: high contrast and live-reading notification are opt-in and off
+  // by default. Clear flags persisted by the initial T27/widgets rollout so
+  // existing installs start neutral; the user can enable them again
+  // explicitly from Settings.
+  4: (storage) => {
+    storage.removeItem('AppearanceHighContrast');
+    storage.removeItem('LiveReadingEnabled');
   },
 };
 

@@ -5989,6 +5989,14 @@ expo-web-browser@~58.1.0:
   resolved "https://registry.npmjs.org/expo-web-browser/-/expo-web-browser-58.1.0.tgz#8241c9d0486858df5386c9cb45d5bd327f81731c"
   integrity sha512-WNMMTyrXkKQt6Id7u4GnwrWO8UFw/cVl7oSUUwyo1X14lKdc7uE+1poW9VCuXzOog7QOjmQytBclWdeDW75K1A==
 
+expo-widgets@~58.0.33:
+  version "58.0.33"
+  resolved "https://registry.yarnpkg.com/expo-widgets/-/expo-widgets-58.0.33.tgz#9b76fbbc6129fef1c8567d609a5a9c0e07b692ea"
+  integrity sha512-qWzsx28yR9HFC8slIN2/8sq51NlRKi5hc0mJ+BRggKjem+8kFFbmqrF9rJ6XYNYfh2zxpbU85f96s3AK4GuggQ==
+  dependencies:
+    "@expo/plist" "^0.10.2"
+    "@expo/ui" "~58.1.2"
+
 expo@~58.1.3:
   version "58.1.3"
   resolved "https://registry.yarnpkg.com/expo/-/expo-58.1.3.tgz#d3b02446194db5b8b5f96f0bc5f741e690048ea2"
@@ -9458,10 +9466,10 @@ onetime@^7.0.0:
   dependencies:
     mimic-function "^5.0.0"
 
-open-quran-view@1.0.0-rc.3:
-  version "1.0.0-rc.3"
-  resolved "https://registry.yarnpkg.com/open-quran-view/-/open-quran-view-1.0.0-rc.3.tgz#02a7805077e6bdd4ea777a0fe122dbd35edc3da3"
-  integrity sha512-Ayu4qzxFi3AIO74JuBROruHsNH0itnUY7o44U0bDmreHe3KAetgaxaUUtZHFPyDygETyeXeo3UM1xu0l6oWl1A==
+open-quran-view@1.0.0-rc.4:
+  version "1.0.0-rc.4"
+  resolved "https://registry.yarnpkg.com/open-quran-view/-/open-quran-view-1.0.0-rc.4.tgz#74c85d37047ec0e545db95c2f0a00d80b6c2857b"
+  integrity sha512-Ouw10h6g4W+feuDLvqpCThvqG+7Ay93DNtQbqIRdPj0B1xvRob4QOAwoKJ5OBe47vJlx39EJqVTZIDY29jkdMg==
 
 open@^7.0.3:
   version "7.4.2"

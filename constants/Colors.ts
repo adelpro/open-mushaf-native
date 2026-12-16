@@ -34,6 +34,8 @@ export interface ThemePalette {
   tabIconSelected: string;
   primary: string;
   primaryLight: string;
+  /** Foreground colour that sits on top of a `primary` fill. */
+  onPrimary: string;
   secondary: string;
   danger: string;
   dangerLight: string;
@@ -46,7 +48,7 @@ export interface ThemePalette {
   fuzzyColor: string;
 }
 
-export const DEFAULT_PAPER: PaperId = 'ivory-white';
+export const DEFAULT_PAPER: PaperId = 'paper';
 
 export const PAPERS: readonly {
   id: PaperId;
@@ -297,6 +299,36 @@ export function mixHex(from: string, to: string, amount: number): string {
  * Resolves the final palette for a paper stock, light/dark mode and contrast
  * overlay. Pure — unit-tested for WCAG contrast ratios.
  */
+/**
+ * Brand accents stay independent from the paper stock so changing paper does
+ * not wash the emerald/gold identity away. Values are the pre-paper emerald
+ * palette; high-contrast mode overrides them with the ink/background pair.
+ */
+export interface AccentTokens {
+  primary: string;
+  primaryLight: string;
+  secondary: string;
+  tint: string;
+  onPrimary: string;
+}
+
+export const BRAND_ACCENTS: Record<PaletteMode, AccentTokens> = {
+  light: {
+    primary: '#1E5243',
+    primaryLight: '#62A49B',
+    secondary: '#C2B280',
+    tint: '#1E5243',
+    onPrimary: '#FFFFFF',
+  },
+  dark: {
+    primary: '#1E5243',
+    primaryLight: '#62A49B',
+    secondary: '#A0A07E',
+    tint: '#F1F3F4',
+    onPrimary: '#FFFFFF',
+  },
+};
+
 export function resolveAppPalette(
   paper: PaperId,
   mode: PaletteMode,
@@ -304,17 +336,21 @@ export function resolveAppPalette(
 ): ThemePalette {
   const stock = PAPER_TOKENS[paper] ?? PAPER_TOKENS[DEFAULT_PAPER];
   const tokens = highContrast ? CONTRAST_TOKENS[mode] : stock[mode];
+  const accents = BRAND_ACCENTS[mode];
+  const primary = highContrast ? tokens.ink : accents.primary;
+  const tint = highContrast ? tokens.ink : accents.tint;
 
   return {
     text: tokens.ink,
     background: tokens.background,
-    tint: tokens.ink,
+    tint,
     icon: highContrast ? tokens.ink : tokens.muted,
     tabIconDefault: tokens.muted,
-    tabIconSelected: tokens.ink,
-    primary: tokens.ink,
-    primaryLight: mixHex(tokens.ink, tokens.background, 0.45),
-    secondary: tokens.muted,
+    tabIconSelected: tint,
+    primary,
+    primaryLight: highContrast ? tokens.ink : accents.primaryLight,
+    onPrimary: highContrast ? tokens.background : accents.onPrimary,
+    secondary: highContrast ? tokens.muted : accents.secondary,
     danger: tokens.danger,
     dangerLight: mixHex(tokens.danger, tokens.background, 0.72),
     ivory: tokens.surface,

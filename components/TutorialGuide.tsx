@@ -30,6 +30,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import {
+  DEFAULT_PAPER,
   getMushafEdition,
   MUSHAF_EDITIONS,
   PAPER_LABELS,
@@ -144,11 +145,12 @@ export function TutorialGuide() {
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const readerTheme = isDark ? 'dark' : 'light';
-  const paperTokens = PAPER_TOKENS[paperValue] ?? PAPER_TOKENS['ivory-white'];
+  const paperTokens = PAPER_TOKENS[paperValue] ?? PAPER_TOKENS[DEFAULT_PAPER];
   const previewBg = paperTokens[isDark ? 'dark' : 'light'].background;
 
   const activeAppearance: AppearanceChoice = paperValue;
-  const activeAppearanceLabel = PAPER_LABELS[paperValue] ?? 'عاجي فاتح';
+  const activeAppearanceLabel =
+    PAPER_LABELS[paperValue] ?? PAPER_LABELS[DEFAULT_PAPER] ?? 'ورقي';
   const activeEdition = getMushafEdition(mushafRiwayaValue);
   const activeModeLabel =
     READING_MODE_OPTIONS.find((item) => item.id === readingModeValue)?.label ??

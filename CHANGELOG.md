@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Expo Widgets integration on Android and iOS with three home-screen widgets: **Continue Reading**, **Reading Position**, and **Daily Wird**
+- Multi-ring Daily Wird widget showing today, trailing 30-day, and trailing 90-day hizb progress against the daily goal, with a color-coded legend
+- Bare Phosphor icons (BookBookmark, Drop, ArrowLeft), the app icon mark, and pre-rendered surah calligraphy glyphs in widgets
+- iOS Live Activity and Android persistent ongoing notification for the live reading/wird progress layer, controlled by a new Settings toggle
+- Widget artwork pipeline that copies shared icons and surah glyphs into `widgetsDirectory`, plus app-rendered multi-ring PNGs for an exact cross-platform ring design
+- Widget snapshot tests and PNG ring-renderer tests
+
+### Changed
+
+- Replaced the legacy `react-native-android-widget` implementation with `expo-widgets` 58.x, including an SDK 58 config plugin setup
+- Reworked widget layouts for RTL alignment, light/dark palettes, and the new ivory/emerald card design
+- Widget updates now sync automatically from page, riwaya, wird, theme, and live-layer changes
+
+### Fixed
+
+- Corrected the surah calligraphy glyph to match the current surah (for example, page 57 now shows the Surah 3 / آل عمران glyph instead of the Surah 57 glyph)
+- Removed the obsolete Khatm widget, which had no corresponding in-app feature
+- Fixed stale copied widget artwork by using versioned filenames for the new bare icon assets
+
 ## [6.0.0-athar] - 2026-06-22
 
 ### Added

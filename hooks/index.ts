@@ -17,5 +17,7 @@ export * from './useTafseerContent';
 export * from './useTafseerDownload';
 export * from './useThemeColor';
 export * from './useUpdateAndroidWidget';
+export * from './useUpdateWidgets';
+export * from './useWidgetSync';
 export * from './useWirdReminderSync';
 export * from './useSkeletonAnimation';

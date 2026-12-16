@@ -3,6 +3,8 @@ import { StyleSheet } from 'react-native';
 
 import { BookOpenIcon, WarningCircleIcon } from 'phosphor-react-native';
 
+import { useColors } from '@/hooks';
+
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
@@ -31,6 +33,7 @@ export function SearchEmptyState({
   dangerColor,
 }: SearchEmptyStateProps) {
   const isInitial = type === 'initial';
+  const { onPrimaryColor } = useColors();
 
   return (
     <ThemedView style={styles.emptyContainer}>
@@ -41,7 +44,7 @@ export function SearchEmptyState({
         ]}
       >
         {isInitial ? (
-          <BookOpenIcon size={40} color="#fff" />
+          <BookOpenIcon size={40} color={onPrimaryColor} />
         ) : (
           <WarningCircleIcon size={40} color="#fff" />
         )}

@@ -103,7 +103,70 @@
       "react-native-edge-to-edge",
       "expo-image",
       "expo-status-bar",
-      "expo-asset"
+      "expo-asset",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "enablePushNotifications": true,
+          "widgets": [
+            {
+              "name": "ReadingPositionWidget",
+              "displayName": "موضع القراءة",
+              "description": "موضع قراءتك الحالي: السورة والصفحة والحزب والجزء",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./widgets/ReadingPositionWidget.ios.tsx"
+              },
+              "android": {
+                "initialLayout": "./widgets/ReadingPositionWidget.android.tsx",
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            },
+            {
+              "name": "DailyWirdWidget",
+              "displayName": "الورد اليومي",
+              "description": "تقدم وردك اليومي ونسبة الإنجاز",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./widgets/DailyWirdWidget.ios.tsx"
+              },
+              "android": {
+                "initialLayout": "./widgets/DailyWirdWidget.android.tsx",
+                "minWidth": 250,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            },
+            {
+              "name": "ContinueReadingWidget",
+              "displayName": "متابعة القراءة",
+              "description": "اختصار لمتابعة القراءة من آخر صفحة",
+              "ios": {
+                "supportedFamilies": ["systemSmall"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./widgets/ContinueReadingWidget.ios.tsx"
+              },
+              "android": {
+                "initialLayout": "./widgets/ContinueReadingWidget.android.tsx",
+                "minWidth": 110,
+                "minHeight": 110,
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            }
+          ]
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

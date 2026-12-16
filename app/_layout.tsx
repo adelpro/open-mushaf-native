@@ -26,7 +26,12 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ErrorBoundary, Notification, RtlStackHeader, Seo } from '@/components';
 import { NotificationProvider } from '@/Context/NotificationProvider';
-import { useColors, useDailyTrackerReset, useWirdReminderSync } from '@/hooks';
+import {
+  useColors,
+  useDailyTrackerReset,
+  useWidgetSync,
+  useWirdReminderSync,
+} from '@/hooks';
 import { appColorScheme, finishedTutorial } from '@/jotai/atoms';
 import { configureOpenQuranDataSource } from '@/utils/mushafLayout';
 import { setupNotificationChannel } from '@/utils/notifications';
@@ -89,6 +94,9 @@ export default function RootLayout() {
 
   // Keep conditional daily Wird notifications synchronized.
   useWirdReminderSync();
+
+  // Keep home-screen widgets and the live lock layer synchronized.
+  useWidgetSync();
 
   const [fontLoaded, fontError] = useFonts({
     Amiri_400Regular,

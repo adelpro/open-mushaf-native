@@ -20,7 +20,7 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
-import { useColors, useCurrentPage, useUpdateAndroidWidget } from '@/hooks';
+import { useColors, useCurrentPage, useUpdateWidgets } from '@/hooks';
 import {
   dailyTrackerCompleted,
   dailyTrackerGoal,
@@ -33,7 +33,7 @@ export default function TrackerScreen() {
     useColors();
   const { currentSavedPage: savedPage } = useCurrentPage();
 
-  const { updateAndroidWidget } = useUpdateAndroidWidget();
+  const { updateWidgets } = useUpdateWidgets();
 
   const [dailyTrackerGoalValue, setDailyTrackerGoalValue] =
     useAtom(dailyTrackerGoal);
@@ -80,8 +80,8 @@ export default function TrackerScreen() {
       multiple: 0,
       date: today,
     });
-    // Update Android widget
-    await updateAndroidWidget();
+    // Update home-screen widgets and live layer
+    await updateWidgets();
     setConfirmModalVisible(false); // Close modal after reset
   };
 

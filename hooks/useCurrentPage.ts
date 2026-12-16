@@ -6,7 +6,7 @@ import { useAtom } from 'jotai/react';
 import { currentSavedPage } from '@/jotai/atoms';
 
 import { useQuranMetadata } from './useQuranMetadata';
-import { useUpdateAndroidWidget } from './useUpdateAndroidWidget';
+import { useUpdateWidgets } from './useUpdateWidgets';
 
 /**
  * Hook to manage the current page of the Mushaf.
@@ -21,7 +21,7 @@ export function useCurrentPage() {
     useAtom(currentSavedPage);
   const { specsData } = useQuranMetadata();
 
-  const { updateAndroidWidget } = useUpdateAndroidWidget();
+  const { updateWidgets } = useUpdateWidgets();
 
   const defaultNumberOfPages = specsData?.defaultNumberOfPages;
   const setNewCurrentPage = (page: number) => {
@@ -36,7 +36,7 @@ export function useCurrentPage() {
       setCurrentSavedPageValue(page);
     }
 
-    updateAndroidWidget();
+    void updateWidgets();
   };
 
   useEffect(() => {
@@ -45,9 +45,9 @@ export function useCurrentPage() {
 
     if (!isNaN(parsedPage) && temporary !== 'true') {
       setCurrentSavedPageValue(parsedPage);
-      updateAndroidWidget();
+      void updateWidgets();
     }
-  }, [pageParam, setCurrentSavedPageValue, temporary, updateAndroidWidget]);
+  }, [pageParam, setCurrentSavedPageValue, temporary, updateWidgets]);
 
   // Parse the current page from URL params or use saved page
   const parsedPage = (() => {

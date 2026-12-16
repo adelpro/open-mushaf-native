@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { DEFAULT_PAPER } from '@/constants/Colors';
+
 import {
   CURRENT_STATE_SCHEMA_VERSION,
   type KeyValueStorageAdapter,
@@ -82,22 +84,28 @@ describe('runStateMigrations', () => {
       [STATE_SCHEMA_VERSION_KEY]: '1',
       TafseerTab: '"wahidy"',
     });
-    expect(runStateMigrations(wahidyStorage)).toBe(3);
+    expect(runStateMigrations(wahidyStorage)).toBe(
+      CURRENT_STATE_SCHEMA_VERSION,
+    );
     expect(wahidyStorage.getItem('TafseerTab')).toBe('"nozool-wahidy"');
-    expect(wahidyStorage.getItem(STATE_SCHEMA_VERSION_KEY)).toBe('3');
+    expect(wahidyStorage.getItem(STATE_SCHEMA_VERSION_KEY)).toBe(
+      String(CURRENT_STATE_SCHEMA_VERSION),
+    );
 
     const waseetStorage = createMemoryStorage({
       [STATE_SCHEMA_VERSION_KEY]: '1',
       TafseerTab: '"waseet"',
     });
-    expect(runStateMigrations(waseetStorage)).toBe(3);
+    expect(runStateMigrations(waseetStorage)).toBe(
+      CURRENT_STATE_SCHEMA_VERSION,
+    );
     expect(waseetStorage.getItem('TafseerTab')).toBe('"muyassar"');
 
     const validStorage = createMemoryStorage({
       [STATE_SCHEMA_VERSION_KEY]: '1',
       TafseerTab: '"saady"',
     });
-    expect(runStateMigrations(validStorage)).toBe(3);
+    expect(runStateMigrations(validStorage)).toBe(CURRENT_STATE_SCHEMA_VERSION);
     expect(validStorage.getItem('TafseerTab')).toBe('"saady"');
   });
 
@@ -107,18 +115,47 @@ describe('runStateMigrations', () => {
       AppTheme: '"emerald"',
       ReadingTheme: '"sepia"',
     });
-    expect(runStateMigrations(emeraldStorage)).toBe(3);
-    expect(emeraldStorage.getItem('AppearancePaper')).toBe('"paper"');
+    expect(runStateMigrations(emeraldStorage)).toBe(
+      CURRENT_STATE_SCHEMA_VERSION,
+    );
+    expect(emeraldStorage.getItem('AppearancePaper')).toBe(
+      JSON.stringify(DEFAULT_PAPER),
+    );
     expect(emeraldStorage.getItem('AppearanceHighContrast')).toBeNull();
+
+    const emeraldOnlyStorage = createMemoryStorage({
+      [STATE_SCHEMA_VERSION_KEY]: '2',
+      AppTheme: '"emerald"',
+    });
+    expect(runStateMigrations(emeraldOnlyStorage)).toBe(
+      CURRENT_STATE_SCHEMA_VERSION,
+    );
+    expect(emeraldOnlyStorage.getItem('AppearancePaper')).toBe(
+      JSON.stringify(DEFAULT_PAPER),
+    );
 
     const contrastStorage = createMemoryStorage({
       [STATE_SCHEMA_VERSION_KEY]: '2',
       AppTheme: '"minimal"',
       ReadingTheme: '"highContrast"',
     });
-    expect(runStateMigrations(contrastStorage)).toBe(3);
+    expect(runStateMigrations(contrastStorage)).toBe(
+      CURRENT_STATE_SCHEMA_VERSION,
+    );
     expect(contrastStorage.getItem('AppearancePaper')).toBe('"white"');
-    expect(contrastStorage.getItem('AppearanceHighContrast')).toBe('true');
+    expect(contrastStorage.getItem('AppearanceHighContrast')).toBeNull();
+  });
+
+  it('clears persisted opt-in appearance and live-reading flags during 3 -> 4 migration', () => {
+    const storage = createMemoryStorage({
+      [STATE_SCHEMA_VERSION_KEY]: '3',
+      AppearanceHighContrast: 'true',
+      LiveReadingEnabled: 'true',
+    });
+
+    expect(runStateMigrations(storage)).toBe(CURRENT_STATE_SCHEMA_VERSION);
+    expect(storage.getItem('AppearanceHighContrast')).toBeNull();
+    expect(storage.getItem('LiveReadingEnabled')).toBeNull();
   });
 
   it('is idempotent when already at CURRENT_STATE_SCHEMA_VERSION', () => {

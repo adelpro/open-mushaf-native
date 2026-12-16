@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Linking,
   Modal,
+  Platform,
   Pressable,
   StyleSheet,
   TouchableOpacity,
@@ -14,6 +15,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 import {
   BellIcon,
   BookOpenIcon,
+  BroadcastIcon,
   CaretLeftIcon,
   CheckIcon,
   ColumnsIcon,
@@ -45,6 +47,7 @@ import { NativeBottomSheet, NativeSwitch } from '@/components/ui';
 import {
   type AppearanceColorScheme,
   DEFAULT_FONT_VARIANT_ID,
+  DEFAULT_PAPER,
   getMushafEdition,
   getMushafFontLabel,
   getMushafFontOptions,
@@ -60,7 +63,8 @@ import {
   PAPERS,
   SURAH_NAME_FONT_OPTIONS,
 } from '@/constants';
-import { useColors } from '@/hooks';
+import { useNotification } from '@/Context/NotificationProvider';
+import { useColors, useUpdateWidgets } from '@/hooks';
 import {
   appColorScheme,
   appearanceHighContrast,
@@ -70,6 +74,7 @@ import {
   flipSound,
   hizbNotification,
   hizbNotificationLastMultiple,
+  liveReadingEnabled,
   mushafAhkamEnabled,
   mushafContrast,
   mushafFontVariantByLayout,
@@ -85,6 +90,7 @@ import {
 } from '@/jotai/atoms';
 import { isWeb } from '@/utils';
 import { getHizbNotificationInterval } from '@/utils/hizbProgress';
+import { requestNotificationPermissions } from '@/utils/notifications';
 import {
   getReadingModeByIndex,
   getReadingModeIndex,
@@ -95,12 +101,17 @@ export default function SettingsScreen() {
   const [isFlipSoundEnabled, setIsFlipSoundEnabled] = useAtom(flipSound);
   const [showTrackerNotificationValue, setShowTrackerNotificationValue] =
     useAtom(showTrackerNotification);
+  const [liveReadingEnabledValue, setLiveReadingEnabledValue] =
+    useAtom(liveReadingEnabled);
   const notificationOptions = ['تعطيل', 'حزب', 'جزء'];
   const [HizbNotificationValue, setHizbNotificationValue] =
     useAtom(hizbNotification);
   const dailyTrackerCompletedValue = useAtomValue(dailyTrackerCompleted);
   const setLastHizbNotified = useSetAtom(hizbNotificationLastMultiple);
-  const { textColor, primaryColor, cardColor, iconColor } = useColors();
+  const { textColor, primaryColor, onPrimaryColor, cardColor, iconColor } =
+    useColors();
+  const { notify } = useNotification();
+  const { updateWidgets } = useUpdateWidgets();
   const [mushafContrastValue, setMushafContrastValue] = useAtom(mushafContrast);
   const [panGestureSensitivityValue, setPanGestureSensitivityValue] = useAtom(
     panGestureSensitivity,
@@ -130,7 +141,8 @@ export default function SettingsScreen() {
   const [colorSchemeValue, setColorSchemeValue] = useAtom(appColorScheme);
   const colorScheme = useColorScheme();
   const resolvedScheme = colorScheme === 'dark' ? 'dark' : 'light';
-  const paperLabel = PAPER_LABELS[paperValue] ?? 'عاجي فاتح';
+  const paperLabel =
+    PAPER_LABELS[paperValue] ?? PAPER_LABELS[DEFAULT_PAPER] ?? 'ورقي';
   const [paperSheetOpen, setPaperSheetOpen] = useState(false);
   const colorSchemeLabels = ['النظام', 'فاتح', 'غامق'];
   const colorSchemeKeys: AppearanceColorScheme[] = ['system', 'light', 'dark'];
@@ -176,6 +188,39 @@ export default function SettingsScreen() {
 
   const toggleTrackerSwitch = () => {
     setShowTrackerNotificationValue((previousState) => !previousState);
+  };
+
+  const handleLiveReadingChange = async (next: boolean) => {
+    if (next && Platform.OS === 'android') {
+      const granted = await requestNotificationPermissions();
+      if (!granted) {
+        setLiveReadingEnabledValue(false);
+        notify(
+          'يلزم السماح بالإشعارات لتشغيل إشعار تقدّم القراءة',
+          'live-reading-permission',
+          'error',
+        );
+        return;
+      }
+    }
+
+    setLiveReadingEnabledValue(next);
+
+    if (next) {
+      const synced = await updateWidgets();
+      if (!synced) {
+        setLiveReadingEnabledValue(false);
+        notify(
+          'تعذّر تشغيل إشعار تقدّم القراءة. تحقّق من إعدادات الإشعارات.',
+          'live-reading-failed',
+          'error',
+        );
+      }
+    }
+  };
+
+  const toggleLiveReadingSwitch = () => {
+    void handleLiveReadingChange(!liveReadingEnabledValue);
   };
 
   const togglePassengerMotionCuesSwitch = () => {
@@ -365,6 +410,7 @@ export default function SettingsScreen() {
             options={notificationOptions}
             initialSelectedIndex={HizbNotificationValue}
             activeColor={primaryColor}
+            activeTextColor={onPrimaryColor}
             textColor={primaryColor}
             disabledTextColor={primaryColor}
             onSelectionChange={(index: number) =>
@@ -373,6 +419,56 @@ export default function SettingsScreen() {
           />
         </Pressable>
       </ThemedView>
+
+      {!isWeb && (
+        <Pressable
+          style={[
+            styles.settingsSection,
+            { borderColor: textColor, backgroundColor: cardColor },
+          ]}
+          onPress={toggleLiveReadingSwitch}
+          accessibilityRole="switch"
+          accessibilityLabel="إشعار تقدّم القراءة"
+          accessibilityHint="يعرض السورة والصفحة وتقدّم الورد في إشعار مستمر وعلى شاشة القفل"
+          accessibilityState={{ checked: liveReadingEnabledValue }}
+        >
+          <ThemedView
+            style={[styles.iconTextContainer, { alignItems: 'flex-start' }]}
+          >
+            <BroadcastIcon
+              size={24}
+              color={iconColor}
+              style={styles.iconStyle}
+            />
+            <ThemedView
+              style={{
+                backgroundColor: 'transparent',
+                flexShrink: 1,
+                minWidth: 0,
+              }}
+            >
+              <ThemedText
+                type="defaultSemiBold"
+                style={[styles.itemText, { backgroundColor: cardColor }]}
+              >
+                إشعار تقدّم القراءة:
+              </ThemedText>
+              <ThemedText style={{ fontSize: 13, flexShrink: 1 }}>
+                يعرض السورة والصفحة وتقدّم الورد في شريط مستمر على شاشة القفل
+                وشريط الإشعارات
+              </ThemedText>
+            </ThemedView>
+          </ThemedView>
+          <NativeSwitch
+            value={liveReadingEnabledValue}
+            onValueChange={(next) => {
+              void handleLiveReadingChange(next);
+            }}
+            seedColor={primaryColor}
+            accessibilityLabel="تبديل إشعار تقدّم القراءة"
+          />
+        </Pressable>
+      )}
 
       <ThemedView
         style={[
@@ -401,6 +497,7 @@ export default function SettingsScreen() {
               colorSchemeKeys.indexOf(colorSchemeValue),
             )}
             activeColor={primaryColor}
+            activeTextColor={onPrimaryColor}
             textColor={primaryColor}
             onSelectionChange={(index: number) => {
               const next = colorSchemeKeys[index];
@@ -462,14 +559,20 @@ export default function SettingsScreen() {
           style={[styles.iconTextContainer, { alignItems: 'flex-start' }]}
         >
           <EyeIcon size={24} color={iconColor} style={styles.iconStyle} />
-          <ThemedView style={{ backgroundColor: 'transparent' }}>
+          <ThemedView
+            style={{
+              backgroundColor: 'transparent',
+              flexShrink: 1,
+              minWidth: 0,
+            }}
+          >
             <ThemedText
               type="defaultSemiBold"
               style={[styles.itemText, { backgroundColor: cardColor }]}
             >
               تباين عالي:
             </ThemedText>
-            <ThemedText style={{ fontSize: 13 }}>
+            <ThemedText style={{ fontSize: 13, flexShrink: 1 }}>
               خلفية بيضاء/سوداء ونص أكبر — لضعف البصر (WCAG)
             </ThemedText>
           </ThemedView>
@@ -506,6 +609,7 @@ export default function SettingsScreen() {
             options={readingModeOptions}
             initialSelectedIndex={getReadingModeIndex(readingModeValue)}
             activeColor={primaryColor}
+            activeTextColor={onPrimaryColor}
             textColor={primaryColor}
             onSelectionChange={handleReadingModeSelection}
           />
@@ -1123,7 +1227,7 @@ const styles = StyleSheet.create({
   fullWidthContainer: {
     alignItems: 'center',
     width: '100%',
-    flex: 1,
+    flexShrink: 0,
     justifyContent: 'flex-start',
   },
   fullWidth: {
@@ -1200,6 +1304,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'transparent',
     margin: 2,
     marginBottom: 5,
+    flexShrink: 1,
+    minWidth: 0,
   },
   iconStyle: {
     paddingVertical: 8,

@@ -45,6 +45,7 @@ export const useColors = () => {
     iconColor: theme.icon,
     primaryColor: theme.primary,
     primaryLightColor: theme.primaryLight,
+    onPrimaryColor: theme.onPrimary,
     secondaryColor: theme.secondary,
     dangerColor: theme.danger,
     dangerLightColor: theme.dangerLight,

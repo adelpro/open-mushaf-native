@@ -7,10 +7,10 @@ type ButtonStyle = (_colors: ButtonColors) => {
 };
 
 export const buttonVariantStyleMap: Record<ButtonVariant, ButtonStyle> = {
-  primary: ({ primaryColor }) => ({
+  primary: ({ primaryColor, onPrimaryColor }) => ({
     backgroundColor: primaryColor,
     borderColor: primaryColor,
-    color: 'white',
+    color: onPrimaryColor,
   }),
   secondary: ({ secondaryColor }) => ({
     backgroundColor: secondaryColor,

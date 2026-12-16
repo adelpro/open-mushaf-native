@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  BRAND_ACCENTS,
   CONTRAST_TOKENS,
   contrastRatio,
   DEFAULT_PAPER,
@@ -45,11 +46,38 @@ describe('paper stocks (open-tilawa tokens)', () => {
     }
   });
 
-  it('defaults to ivory-white', () => {
-    expect(DEFAULT_PAPER).toBe('ivory-white');
-    expect(resolveAppPalette('ivory-white', 'light', false).background).toBe(
-      '#fdfbf7',
-    );
+  it('defaults to the warm paper stock and emerald brand accents', () => {
+    expect(DEFAULT_PAPER).toBe('paper');
+    const light = resolveAppPalette(DEFAULT_PAPER, 'light', false);
+    expect(light.background).toBe('#f7f2e8');
+    expect(light.primary).toBe(BRAND_ACCENTS.light.primary);
+    expect(light.primary).toBe('#1E5243');
+    expect(light.primaryLight).toBe('#62A49B');
+    expect(light.secondary).toBe('#C2B280');
+    expect(light.tint).toBe('#1E5243');
+    expect(light.tabIconSelected).toBe('#1E5243');
+    expect(light.onPrimary).toBe('#FFFFFF');
+
+    const dark = resolveAppPalette(DEFAULT_PAPER, 'dark', false);
+    expect(dark.primary).toBe('#1E5243');
+    expect(dark.primaryLight).toBe('#62A49B');
+    expect(dark.secondary).toBe('#A0A07E');
+    expect(dark.tint).toBe('#F1F3F4');
+    expect(dark.tabIconSelected).toBe('#F1F3F4');
+    expect(dark.onPrimary).toBe('#FFFFFF');
+  });
+
+  it('keeps brand accents independent from every paper stock', () => {
+    for (const { id } of PAPERS) {
+      for (const mode of ['light', 'dark'] as const) {
+        const palette = resolveAppPalette(id, mode, false);
+        expect(palette.primary).toBe(BRAND_ACCENTS[mode].primary);
+        expect(palette.primaryLight).toBe(BRAND_ACCENTS[mode].primaryLight);
+        expect(palette.secondary).toBe(BRAND_ACCENTS[mode].secondary);
+        expect(palette.tint).toBe(BRAND_ACCENTS[mode].tint);
+        expect(palette.onPrimary).toBe(BRAND_ACCENTS[mode].onPrimary);
+      }
+    }
   });
 });
 
@@ -74,10 +102,16 @@ describe('high-contrast overlay (WCAG-calibrated)', () => {
     expect(light.background).toBe('#ffffff');
     expect(light.text).toBe('#000000');
     expect(light.icon).toBe('#000000');
+    expect(light.primary).toBe('#000000');
+    expect(light.primaryLight).toBe('#000000');
+    expect(light.onPrimary).toBe('#ffffff');
 
     const dark = resolveAppPalette('rose', 'dark', true);
     expect(dark.background).toBe('#000000');
     expect(dark.text).toBe('#ffffff');
+    expect(dark.primary).toBe('#ffffff');
+    expect(dark.primaryLight).toBe('#ffffff');
+    expect(dark.onPrimary).toBe('#000000');
   });
 });
 

@@ -49,7 +49,7 @@ export function PageNavigator({
   const range = getPaginationRange(width);
   const isCompact = isCompactView(width);
 
-  const { cardColor } = useColors();
+  const { cardColor, onPrimaryColor } = useColors();
 
   const [inputValue, setInputValue] = useState(currentPage.toString());
   const [showInput, setShowInput] = useState(false);
@@ -167,6 +167,7 @@ export function PageNavigator({
                       style={[
                         styles.pageNumberText,
                         page === currentPage && styles.currentPageNumberText,
+                        page === currentPage && { color: onPrimaryColor },
                       ]}
                     >
                       {page}

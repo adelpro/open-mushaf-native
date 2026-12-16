@@ -41,10 +41,10 @@ import { styles } from './styles';
  * @returns An interactive `<Svg>` map and scroll context wrapped safely.
  */
 export function ReadingChart() {
-  const { primaryColor, textColor, cardColor, backgroundColor } = useColors();
-  // The selected-metric label sits on the ink fill, so it uses the paper
-  // colour (same contrast pair as ink on paper).
-  const onPrimaryTextColor = backgroundColor;
+  const { primaryColor, textColor, cardColor, onPrimaryColor } = useColors();
+  // The selected-metric label sits on the primary fill, so use the palette's
+  // matching foreground token.
+  const onPrimaryTextColor = onPrimaryColor;
   const { width: screenWidth, height: screenHeight } = useWindowDimensions();
   const [metric, setMetric] = useState<ChartMetric>('hizbs');
   const [groupBy, setGroupBy] = useState<GroupBy>('day');
@@ -253,6 +253,7 @@ export function ReadingChart() {
           options={CHART_PERIODS.map((p) => p.label)}
           initialSelectedIndex={periodIndex}
           activeColor={primaryColor}
+          activeTextColor={onPrimaryTextColor}
           textColor={primaryColor}
           onSelectionChange={handlePeriodChange}
         />

@@ -4,6 +4,8 @@ import { StyleSheet, View } from 'react-native';
 import { Slider } from 'react-native-awesome-slider';
 import { useSharedValue } from 'react-native-reanimated';
 
+import { useColors } from '@/hooks';
+
 /**
  * Props for the AwesomeSlider component.
  */
@@ -39,6 +41,7 @@ export function AwesomeSlider({
   step,
   formatBubble,
 }: Props) {
+  const { onPrimaryColor } = useColors();
   const progress = useSharedValue(value);
   const min = useSharedValue(minimumValue);
   const max = useSharedValue(maximumValue);
@@ -77,7 +80,7 @@ export function AwesomeSlider({
           minimumTrackTintColor: primaryColor,
           maximumTrackTintColor: 'rgba(127, 127, 127, 0.24)',
           bubbleBackgroundColor: primaryColor,
-          bubbleTextColor: '#ffffff',
+          bubbleTextColor: onPrimaryColor,
         }}
       />
     </View>

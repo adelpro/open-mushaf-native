@@ -65,6 +65,7 @@ export function AudioMiniPlayer() {
   const { ayaData, surahData } = useQuranMetadata();
   const {
     primaryColor,
+    onPrimaryColor,
     cardColor,
     backgroundColor,
     textColor,
@@ -295,11 +296,11 @@ export function AudioMiniPlayer() {
             accessibilityLabel={status.playing ? 'إيقاف مؤقت' : 'تشغيل التلاوة'}
           >
             {loading || status.isBuffering ? (
-              <ActivityIndicator size="small" color="#ffffff" />
+              <ActivityIndicator size="small" color={onPrimaryColor} />
             ) : status.playing ? (
-              <PauseIcon size={18} weight="fill" color="#ffffff" />
+              <PauseIcon size={18} weight="fill" color={onPrimaryColor} />
             ) : (
-              <PlayIcon size={18} weight="fill" color="#ffffff" />
+              <PlayIcon size={18} weight="fill" color={onPrimaryColor} />
             )}
           </Pressable>
 
@@ -423,11 +424,11 @@ export function AudioMiniPlayer() {
               }
             >
               {loading || status.isBuffering ? (
-                <ActivityIndicator size="small" color="#ffffff" />
+                <ActivityIndicator size="small" color={onPrimaryColor} />
               ) : status.playing ? (
-                <PauseIcon size={20} weight="fill" color="#ffffff" />
+                <PauseIcon size={20} weight="fill" color={onPrimaryColor} />
               ) : (
-                <PlayIcon size={20} weight="fill" color="#ffffff" />
+                <PlayIcon size={20} weight="fill" color={onPrimaryColor} />
               )}
             </Pressable>
 

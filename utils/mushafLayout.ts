@@ -38,14 +38,14 @@ export function configureOpenQuranDataSource(): void {
   }
 }
 
-export function getPageSizingProps(page: number): {
-  ratio: boolean;
-  verticalPadding?: number;
+export function getPageSizingProps(_page: number): {
+  ratio: number;
+  verticalPadding: number;
 } {
-  if (page >= 3) {
-    return { ratio: false, verticalPadding: 0.015 };
-  }
-  return { ratio: true };
+  // Keep the printed 0.7 page aspect on every page with the printed 5%
+  // top/bottom margin. Stretching pages 3+ to the full container height made
+  // line slots far taller than the width-fitted glyphs.
+  return { ratio: 0.7, verticalPadding: 0.05 };
 }
 
 export function prefetchAdjacentPages(

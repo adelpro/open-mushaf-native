@@ -11,6 +11,7 @@ export type ButtonVariant =
 
 export interface ButtonColors {
   primaryColor: string;
+  onPrimaryColor: string;
   secondaryColor: string;
   dangerColor: string;
   dangerLightColor: string;

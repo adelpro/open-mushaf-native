@@ -43,6 +43,7 @@ Supports **Android**, **iOS**, **Web**, and **macOS**, featuring **offline Quran
 - [Demo](#demo)
 - [Download](#download)
 - [App Screenshots](#app-screenshots)
+- [Home-screen Widgets](#home-screen-widgets)
 - [Installation](#installation)
   - [Requirements](#requirements)
   - [Steps](#steps)
@@ -64,6 +65,8 @@ It emphasizes performance, offline access, and a distraction-free experience, po
 - **Offline Access** – Cache Quran pages and Tafseer data for full offline use.
 - **Dynamic Tafseer Popups** – Resize Tafseer sections with drag gestures.
 - **Optimized Image Loading** – Uses `expo-image` for efficient memory handling.
+- **Home-screen Widgets** – Continue reading, reading position, and a multi-ring daily Wird widget on Android and iOS.
+- **Live Lock Layer** – iOS Live Activity and Android ongoing notification for reading progress.
 - **Lightweight State Management** – Powered by **Jotai** atoms.
 - **Cross-Platform Ready** – One codebase for Android, iOS, Web, and macOS.
 
@@ -103,6 +106,15 @@ It emphasizes performance, offline access, and a distraction-free experience, po
   <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/tafseer-popup.png" alt="Tafseer popup" width="250" />
   <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/sura-index.png" alt="Surah index" width="250" />
 </div>
+
+### Home-screen Widgets
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/home-page1-continue-wird.png" alt="Continue reading and daily Wird widgets" width="260" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/home-page2-reading-position.png" alt="Reading position widget" width="260" />
+</div>
+
+Available on Android and iOS: a continue-reading card, a reading-position card, and a daily Wird card with day / 30-day / 90-day rings. See [the widget guide](docs/widgets.md) for details.
 
 ---
 

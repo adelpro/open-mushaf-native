@@ -3,9 +3,11 @@
  */
 import { useColorScheme } from 'react-native';
 
+import { useAtomValue } from 'jotai/react';
 import { EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors } from '@/hooks';
+import { appearanceHighContrast } from '@/jotai/atoms';
 
 export interface TopMenuTheme {
   isMinimal: boolean;
@@ -42,19 +44,28 @@ function getBarContainerStyle(
 
 export function useTopMenuTheme(): TopMenuTheme {
   const colors = useColors();
+  const highContrast = useAtomValue(appearanceHighContrast);
   const isDark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
 
   const barBg = colors.ivoryColor;
-  const primaryText = colors.textColor;
-  const iconColor = colors.textColor;
+  const primaryText = isDark ? colors.textColor : colors.primaryColor;
+  const iconColor = isDark ? colors.primaryLightColor : colors.primaryColor;
   const mutedText = colors.iconColor;
-  const actionButtonBackground = isDark
-    ? 'rgba(255, 255, 255, 0.08)'
-    : 'rgba(0, 0, 0, 0.05)';
-  const progressTrack = isDark
-    ? 'rgba(255, 255, 255, 0.18)'
-    : 'rgba(0, 0, 0, 0.16)';
+  const actionButtonBackground = highContrast
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(0, 0, 0, 0.05)'
+    : isDark
+      ? 'rgba(255, 255, 255, 0.08)'
+      : 'rgba(30, 82, 67, 0.07)';
+  const progressTrack = highContrast
+    ? isDark
+      ? 'rgba(255, 255, 255, 0.18)'
+      : 'rgba(0, 0, 0, 0.16)'
+    : isDark
+      ? 'rgba(98, 164, 155, 0.35)'
+      : 'rgba(30, 82, 67, 0.2)';
 
   return {
     isMinimal: false,
