@@ -52,7 +52,7 @@ import {
   prefetchAdjacentPages,
   resolveMushafLayout,
 } from '@/utils/mushafLayout';
-import { getSharedFitScale } from '@/utils/mushafScale';
+import { getSharedFitScale, MUSHAF_PAGE_RATIO } from '@/utils/mushafScale';
 import { markWordLongPress } from '@/utils/readerGestures';
 import {
   buildSpreadSlots,
@@ -410,7 +410,7 @@ export function HorizontalMushafPage({
                         {spreadMode && leftPage !== undefined ? (
                           <View style={styles.spreadRow}>
                             <View style={styles.spreadPane}>
-                              <MushafTextScaler fillHeight={false}>
+                              <MushafTextScaler fillHeight>
                                 <OpenQuranViewRN
                                   page={leftPage}
                                   mushafLayout={layout}
@@ -427,7 +427,7 @@ export function HorizontalMushafPage({
                                   ahkam={ahkamEnabledValue}
                                   fontVariant={fontVariant}
                                   {...getPageSizingProps(leftPage, {
-                                    fillHeight: false,
+                                    fillHeight: true,
                                   })}
                                   {...getScaleProps(leftPage)}
                                   onWordLongPress={handleWordLongPress}
@@ -441,7 +441,7 @@ export function HorizontalMushafPage({
                               ]}
                             />
                             <View style={styles.spreadPane}>
-                              <MushafTextScaler fillHeight={false}>
+                              <MushafTextScaler fillHeight>
                                 <OpenQuranViewRN
                                   page={rightPage}
                                   mushafLayout={layout}
@@ -458,7 +458,7 @@ export function HorizontalMushafPage({
                                   ahkam={ahkamEnabledValue}
                                   fontVariant={fontVariant}
                                   {...getPageSizingProps(rightPage, {
-                                    fillHeight: false,
+                                    fillHeight: true,
                                   })}
                                   {...getScaleProps(rightPage)}
                                   onWordLongPress={handleWordLongPress}
@@ -576,10 +576,13 @@ const styles = StyleSheet.create({
     width: '100%',
     flexDirection: 'row',
     direction: 'ltr',
+    justifyContent: 'center',
+    alignItems: 'stretch',
   },
   spreadPane: {
-    flex: 1,
     height: '100%',
+    aspectRatio: MUSHAF_PAGE_RATIO,
+    maxWidth: '49.95%',
   },
   spineDivider: {
     width: 1,

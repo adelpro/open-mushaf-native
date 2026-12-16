@@ -5,18 +5,13 @@ import { fileURLToPath } from 'node:url';
 /**
  * Local patch for open-quran-view@1.0.0-rc.4 RN view.
  *
- * 1. Line metrics: the library computes lineHeight from the page height and
- *    then shrinks only the glyph fontSize with the width fitScale (MeasureLines).
- *    On narrow screens that leaves the printed 15-line grid spaced ~1.7/fitScale
- *    times the glyph size, so text looks small with huge gaps and fixed leading.
- *    This patch scales line y positions and line heights by the same fitScale
- *    used for fontSize (centered on the page), restoring the printed line-height
- *    ratio (1.7x) per page. When ratio is false (tall phone panes that fill the
- *    full height), line heights already fill the page, so the scaling is skipped
- *    to keep the page full-height instead of shrinking it back to the width.
- *    Base font size uses the actual text-line height (pages with surah headers
- *    compress all line heights, so metrics.lineHeight would leave too little
- *    leading and clip glyphs). MeasureLines still receives the unmodified layout.
+ * 1. Line metrics: line y positions/heights stay at the full page height instead
+ *    of being scaled down by fitScale (which shrank the text block and left
+ *    blank bands above/below). fitScale now only fits the glyph font size to the
+ *    width, so every page fills its full height like mobile. Base font size uses
+ *    the actual text-line height (pages with surah headers compress all line
+ *    heights, so metrics.lineHeight would leave too little leading and clip
+ *    glyphs). MeasureLines still receives the unmodified layout.
  *
  * 2. Shared fit scale: fitScale depends on each page's widest line, so pages in
  *    a two-page spread can end up with different text heights. The patch adds
@@ -64,7 +59,7 @@ const DISPLAY_LAYOUT_OLD =
     '  }, [pageLayout, fitScale]);',
   ].join('\n') + '\n';
 
-const DISPLAY_LAYOUT =
+const DISPLAY_LAYOUT_WITH_RATIO =
   [
     '  const fontSize = baseFontSize * fitScale;',
     '  const displayLayout = useMemo3(() => {',
@@ -81,6 +76,12 @@ const DISPLAY_LAYOUT =
     '      metrics: { ...pageLayout.metrics, lineHeight: pageLayout.metrics.lineHeight * fitScale }',
     '    };',
     '  }, [pageLayout, fitScale, ratio]);',
+  ].join('\n') + '\n';
+
+const DISPLAY_LAYOUT =
+  [
+    '  const fontSize = baseFontSize * fitScale;',
+    '  const displayLayout = pageLayout;',
   ].join('\n') + '\n';
 
 const PAGE_TARGET =
@@ -180,11 +181,13 @@ function applyLineHeightPatch(source) {
   if (source.includes(DISPLAY_LAYOUT)) {
     return { source, changed: false };
   }
-  if (source.includes(DISPLAY_LAYOUT_OLD)) {
-    return {
-      source: source.replace(DISPLAY_LAYOUT_OLD, DISPLAY_LAYOUT),
-      changed: true,
-    };
+  for (const legacy of [DISPLAY_LAYOUT_WITH_RATIO, DISPLAY_LAYOUT_OLD]) {
+    if (source.includes(legacy)) {
+      return {
+        source: source.replace(legacy, DISPLAY_LAYOUT),
+        changed: true,
+      };
+    }
   }
   if (source.includes(LINE_HEIGHT_MARKER)) {
     fail('open-quran-view RN bundle has an unknown displayLayout patch.');

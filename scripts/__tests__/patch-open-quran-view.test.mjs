@@ -93,17 +93,13 @@ afterEach(() => {
 });
 
 describe('patch-open-quran-view', () => {
-  it('scales line metrics by fitScale and passes the display layout to Page', () => {
+  it('keeps the full-height line grid and passes the display layout to Page', () => {
     const { dir, file } = makeFixture();
     const first = patchOpenQuranView(dir);
     expect(first.changed).toBe(true);
     const patched = fs.readFileSync(file, 'utf8');
-    expect(patched).toContain('const displayLayout = useMemo3(');
-    expect(patched).toContain(
-      'if (!pageLayout || ratio === false || fitScale >= 0.999) return pageLayout;',
-    );
-    expect(patched).toContain('height: line.height * fitScale');
-    expect(patched).toContain('[pageLayout, fitScale, ratio]');
+    expect(patched).toContain('const displayLayout = pageLayout;');
+    expect(patched).not.toContain('height: line.height * fitScale');
     expect(patched).toContain('layout: displayLayout,');
     expect(patched).not.toContain('layout: pageLayout,');
   });
@@ -139,21 +135,39 @@ describe('patch-open-quran-view', () => {
     expect(patchOpenQuranView(dir).changed).toBe(false);
   });
 
-  it('migrates the previous displayLayout patch in place', () => {
+  it('migrates older displayLayout patches in place', () => {
     const { dir, file } = makeFixture();
     patchOpenQuranView(dir);
-    const patched = fs.readFileSync(file, 'utf8');
-    const legacy = patched
-      .replace(
-        'if (!pageLayout || ratio === false || fitScale >= 0.999) return pageLayout;',
-        'if (!pageLayout || fitScale >= 0.999) return pageLayout;',
-      )
-      .replace('[pageLayout, fitScale, ratio]', '[pageLayout, fitScale]');
-    fs.writeFileSync(file, legacy, 'utf8');
+    const current = [
+      '  const fontSize = baseFontSize * fitScale;',
+      '  const displayLayout = pageLayout;',
+    ].join('\n');
+    const legacy = [
+      '  const fontSize = baseFontSize * fitScale;',
+      '  const displayLayout = useMemo3(() => {',
+      '    if (!pageLayout || ratio === false || fitScale >= 0.999) return pageLayout;',
+      '    const centerY = pageLayout.metrics.pageHeight / 2;',
+      '    const lines = pageLayout.lines.map((line) => ({',
+      '      ...line,',
+      '      y: centerY + (line.y - centerY) * fitScale,',
+      '      height: line.height * fitScale',
+      '    }));',
+      '    return {',
+      '      ...pageLayout,',
+      '      lines,',
+      '      metrics: { ...pageLayout.metrics, lineHeight: pageLayout.metrics.lineHeight * fitScale }',
+      '    };',
+      '  }, [pageLayout, fitScale, ratio]);',
+    ].join('\n');
+    fs.writeFileSync(
+      file,
+      fs.readFileSync(file, 'utf8').replace(current, legacy),
+      'utf8',
+    );
 
     expect(patchOpenQuranView(dir).changed).toBe(true);
     expect(fs.readFileSync(file, 'utf8')).toContain(
-      'if (!pageLayout || ratio === false || fitScale >= 0.999) return pageLayout;',
+      'const displayLayout = pageLayout;',
     );
   });
 
