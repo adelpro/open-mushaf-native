@@ -56,3 +56,7 @@ coverage/
 
 # Superpowers specs/plans (local only)
 docs/superpowers/
+# @generated expo skills start
+.agents/skills/capture-flow
+.claude/skills/capture-flow
+# @generated expo skills end

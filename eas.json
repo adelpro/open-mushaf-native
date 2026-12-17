@@ -39,6 +39,15 @@
       },
       "channel": "preview"
     },
+    "dev-simulator": {
+      "developmentClient": true,
+      "ios": {
+        "simulator": true,
+        "resourceClass": "m-medium",
+        "image": "latest"
+      },
+      "channel": "development"
+    },
     "production": {
       "android": {
         "buildType": "app-bundle",
