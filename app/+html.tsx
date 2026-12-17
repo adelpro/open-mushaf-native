@@ -1,12 +1,17 @@
 import { type PropsWithChildren } from 'react';
 
-import { ScrollViewStyleReset } from 'expo-router/html';
+import {
+  ScrollViewStyleReset,
+  useServerDocumentContext,
+} from 'expo-router/html';
 
 /**
  * This file is web-only and used to configure the root HTML for every web page during static rendering.
  * The contents of this function only run in Node.js environments and do not have access to the DOM or browser APIs.
  */
 export default function Root({ children }: PropsWithChildren) {
+  const { headNodes, bodyNodes } = useServerDocumentContext();
+
   return (
     <html lang="ar" dir="rtl">
       <head>
@@ -123,6 +128,7 @@ export default function Root({ children }: PropsWithChildren) {
         {/* Using raw CSS styles as an escape-hatch to ensure the background color never flickers in dark-mode. */}
         <style dangerouslySetInnerHTML={{ __html: responsiveBackground }} />
         {/* Add any additional <head> elements that you want globally available on web... */}
+        {headNodes}
       </head>
       <body style={{ overscrollBehavior: 'none' }}>
         {children}
@@ -189,6 +195,7 @@ export default function Root({ children }: PropsWithChildren) {
 
         {/* Enhanced Script to handle Service Worker messages for the notification */}
         <script dangerouslySetInnerHTML={{ __html: notificationHandler }} />
+        {bodyNodes}
       </body>
     </html>
   );

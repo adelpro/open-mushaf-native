@@ -34,6 +34,7 @@ import {
   useAppPalette,
   useAudioHighlightedWords,
   usePageTapHandler,
+  useWebWordLongPress,
 } from '@/hooks';
 import {
   audioActiveAyah,
@@ -348,8 +349,14 @@ function VerticalPageItem({
   fontVariant?: string;
   onWordLongPress: (data: WordClickedData) => void;
 }) {
+  const { containerRef, webWordPressProps } =
+    useWebWordLongPress(onWordLongPress);
+
   return (
-    <View style={[styles.itemContainer, { height: itemHeight }]}>
+    <View
+      ref={containerRef}
+      style={[styles.itemContainer, { height: itemHeight }]}
+    >
       <MushafTextScaler fillHeight={fillHeight}>
         <OpenQuranViewRN
           page={page}
@@ -368,6 +375,7 @@ function VerticalPageItem({
           fontVariant={fontVariant}
           {...getPageSizingProps(page, { fillHeight })}
           onWordLongPress={onWordLongPress}
+          {...webWordPressProps}
         />
       </MushafTextScaler>
     </View>

@@ -29,6 +29,7 @@ import {
   usePanGestureHandler,
   useQuranMetadata,
   useResponsiveLayout,
+  useWebWordLongPress,
 } from '@/hooks';
 import {
   audioActiveAyah,
@@ -238,6 +239,8 @@ export function HorizontalMushafPage({
     },
     [layout, setShowTopMenu],
   );
+  const { containerRef, webWordPressProps } =
+    useWebWordLongPress(handleWordLongPress);
 
   const handlePageChange = useCallback(
     (delta: number) => {
@@ -381,7 +384,7 @@ export function HorizontalMushafPage({
             style={styles.safeArea}
             edges={topOffset > 0 ? ['top'] : []}
           >
-            <View style={styles.deckContainer}>
+            <View ref={containerRef} style={styles.deckContainer}>
               <SharedFitScaleGroup
                 requiredPages={activeSpreadPages}
                 resetKey={`${layout}:${fontVariant ?? 'default'}`}
@@ -431,6 +434,7 @@ export function HorizontalMushafPage({
                                   })}
                                   {...getScaleProps(leftPage)}
                                   onWordLongPress={handleWordLongPress}
+                                  {...webWordPressProps}
                                 />
                               </MushafTextScaler>
                             </View>
@@ -462,6 +466,7 @@ export function HorizontalMushafPage({
                                   })}
                                   {...getScaleProps(rightPage)}
                                   onWordLongPress={handleWordLongPress}
+                                  {...webWordPressProps}
                                 />
                               </MushafTextScaler>
                             </View>
@@ -488,6 +493,7 @@ export function HorizontalMushafPage({
                                   fillHeight: fillMushafHeight,
                                 })}
                                 onWordLongPress={handleWordLongPress}
+                                {...webWordPressProps}
                               />
                             </MushafTextScaler>
                           </View>

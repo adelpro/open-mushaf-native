@@ -22,4 +22,5 @@ export * from './useUpdateAndroidWidget';
 export * from './useUpdateWidgets';
 export * from './useWidgetSync';
 export * from './useWirdReminderSync';
+export * from './useWebWordLongPress';
 export * from './useSkeletonAnimation';

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Platform, StyleSheet } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { Tabs } from 'expo-router';
 import { useAtomValue } from 'jotai/react';
@@ -29,9 +29,9 @@ export default function TabLayout() {
           backgroundColor,
           borderTopWidth: StyleSheet.hairlineWidth,
           borderTopColor: hairlineColor,
-          height: (Platform.OS === 'ios' ? 54 : 62) + insets.bottom,
-          paddingTop: 6,
-          paddingBottom: Math.max(insets.bottom, 6),
+          height: 70 + insets.bottom,
+          paddingTop: 4,
+          paddingBottom: Math.max(insets.bottom, 4),
         },
         tabBarItemStyle: {
           justifyContent: 'center',
@@ -42,6 +42,7 @@ export default function TabLayout() {
           fontSize: 12,
           includeFontPadding: false,
           marginTop: 2,
+          flexShrink: 0,
         },
         tabBarIconStyle: {},
         headerShown: false,
