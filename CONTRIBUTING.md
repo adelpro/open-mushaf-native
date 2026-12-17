@@ -18,6 +18,7 @@ duplicate.
 - [Verifying AI-Generated or Auto-Generated Code](#verifying-ai-generated-or-auto-generated-code)
 - [Pull Requests](#pull-requests)
 - [Adding a New Screen](#adding-a-new-screen)
+- [Store Screenshots](#store-screenshots)
 - [Reporting Bugs and Requesting Features](#reporting-bugs-and-requesting-features)
 - [Where to Ask Questions](#where-to-ask-questions)
 - [License](#license)
@@ -364,6 +365,22 @@ Process reminders:
 - New component → run `yarn react-compiler-check`.
 - Screen reachable on web → run `yarn web:export`.
 - If the behavior is documented in `docs/`, update that file in the same PR.
+
+## Store Screenshots
+
+Store-ready screenshots live under [`store/`](store/) and are tracked in Git:
+
+- `store/captures/{phone,android-tablet,ipad}/` — raw captures used as source material
+- `store/app-store/ar-SA/{iPhone 6.9,iPhone 6.3,iPad 13}/` — App Store images (01–08)
+- `store/google-play/ar/{Phone,Tablet 10}/` — Google Play images (01–08)
+
+Rebuild the rendered images with Node 22.18+:
+
+```bash
+node scripts/store/build-store.mjs
+```
+
+This renders with capture-flow (noor template, ar-SA copy), merges slides 1–4 and 5–8, runs `capture-flow verify`, and writes the PNGs back into `store/`. Manifests and capture checks live in `scripts/store/`.
 
 ## Reporting Bugs and Requesting Features
 

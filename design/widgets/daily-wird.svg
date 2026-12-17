@@ -2,20 +2,16 @@
   <rect width="360" height="170" rx="28" fill="#F9F6EF"/>
 <text x="317" y="26.5" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="12" font-weight="600" fill="#1E5243" text-anchor="start" direction="rtl">الورد اليومي</text>
 <g transform="translate(324 10.5) scale(0.0703125)"><path d="M174 47.75a254.2 254.2 0 0 0-41.45-38.3 8 8 0 0 0-9.18 0A254.2 254.2 0 0 0 82 47.75C54.51 79.32 40 112.6 40 144a88 88 0 0 0 176 0c0-31.4-14.51-64.68-42-96.25M128 216a72.08 72.08 0 0 1-72-72c0-57.23 55.47-105 72-118 16.53 13 72 60.75 72 118a72.08 72.08 0 0 1-72 72m55.89-62.66a57.6 57.6 0 0 1-46.56 46.55 9 9 0 0 1-1.33.11 8 8 0 0 1-1.32-15.89c16.57-2.79 30.63-16.85 33.44-33.45a8 8 0 0 1 15.78 2.68Z" fill="#B59B63"/></g>
-<circle cx="297" cy="102" r="42" stroke="#E9E3D6" stroke-width="5.5"/>
-<circle cx="297" cy="102" r="42" stroke="#1E5243" stroke-width="5.5" stroke-linecap="round" stroke-dasharray="131.95 263.89" transform="rotate(-90 297 102)"/>
-<circle cx="297" cy="102" r="33" stroke="#E9E3D6" stroke-width="4.5"/>
-<circle cx="297" cy="102" r="33" stroke="#B59B63" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="76.72 207.35" transform="rotate(-90 297 102)"/>
-<circle cx="297" cy="102" r="24" stroke="#E9E3D6" stroke-width="4.5"/>
-<circle cx="297" cy="102" r="24" stroke="#62A49B" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="93.49 150.80" transform="rotate(-90 297 102)"/>
-<text x="297" y="107.5" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="15.5" font-weight="700" fill="#1E5243" text-anchor="middle" direction="rtl">50٪</text>
-<text x="18" y="82" font-family="'Tajawal', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#1E5243" text-anchor="start" direction="ltr">50٪</text>
-<circle cx="180" cy="77.8" r="3.6" fill="#1E5243"/>
-<text x="169" y="82" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="12.5" font-weight="600" fill="#2E2B26" text-anchor="start" direction="rtl">اليوم</text>
-<text x="18" y="112" font-family="'Tajawal', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#B59B63" text-anchor="start" direction="ltr">37٪</text>
-<circle cx="180" cy="107.8" r="3.6" fill="#B59B63"/>
-<text x="169" y="112" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="12.5" font-weight="600" fill="#2E2B26" text-anchor="start" direction="rtl">الشهر</text>
-<text x="18" y="142" font-family="'Tajawal', 'Segoe UI', sans-serif" font-size="15" font-weight="700" fill="#62A49B" text-anchor="start" direction="ltr">62٪</text>
-<circle cx="180" cy="137.8" r="3.6" fill="#62A49B"/>
-<text x="169" y="142" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="12.5" font-weight="600" fill="#2E2B26" text-anchor="start" direction="rtl">90 يوم</text>
+<text x="30" y="80" font-family="'Tajawal', 'Segoe UI', sans-serif" font-size="16" font-weight="700" fill="#B59B63" text-anchor="middle" direction="ltr">37٪</text>
+<text x="95" y="80" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#726D60" text-anchor="middle" direction="rtl">الشهر</text>
+<rect x="18" y="86" width="124" height="4" rx="2" fill="#E9E3D6"/>
+<rect x="18" y="86" width="45.88" height="4" rx="2" fill="#B59B63"/>
+<text x="30" y="118" font-family="'Tajawal', 'Segoe UI', sans-serif" font-size="16" font-weight="700" fill="#62A49B" text-anchor="middle" direction="ltr">62٪</text>
+<text x="95" y="118" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="11.5" font-weight="700" fill="#726D60" text-anchor="middle" direction="rtl">90 يوم</text>
+<rect x="18" y="124" width="124" height="4" rx="2" fill="#E9E3D6"/>
+<rect x="18" y="124" width="76.88" height="4" rx="2" fill="#62A49B"/>
+<circle cx="292" cy="96" r="42" stroke="#E9E3D6" stroke-width="6"/>
+<circle cx="292" cy="96" r="42" stroke="#1E5243" stroke-width="6" stroke-linecap="round" stroke-dasharray="131.95 263.89" transform="rotate(-90 292 96)"/>
+<text x="292" y="102" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="18" font-weight="700" fill="#1E5243" text-anchor="middle" direction="rtl">50٪</text>
+<text x="292" y="158" font-family="'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="11" font-weight="600" fill="#726D60" text-anchor="middle" direction="rtl">1/1 ورد اليوم</text>
 </svg>

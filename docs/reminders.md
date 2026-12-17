@@ -17,6 +17,8 @@
 
 > **ملاحظة:** هذه الميزة متاحة فقط على أندرويد و iOS، ولا تعمل على الويب.
 
+![شاشة التذكيرات](https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/reminders-screen.jpeg)
+
 ## التذكيرات المقترحة
 
 يأتي التطبيق مع أربعة تذكيرات مُعدّة مسبقًا:
@@ -77,4 +79,4 @@
 - [الورد اليومي](./tracker.md)
 - [الإعدادات](./settings.md)
 - [القوائم](./lists.md)
-- [العودة إلى الصفحة الرئيسية](./README.md)
+- [العودة إلى الصفحة الرئيسية](../README.md)

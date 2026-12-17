@@ -1,0 +1,9 @@
+{
+  "captures": [
+    {
+      "name": "Raw captures (recorded on rc.5 Android build)",
+      "command": "node verify-captures.mjs",
+      "cwd": "."
+    }
+  ]
+}

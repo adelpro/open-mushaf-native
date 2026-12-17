@@ -8,7 +8,7 @@ Supports **Android**, **iOS**, **Web**, and **macOS**, featuring **offline Quran
   <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/design/banner/banner.png"
   alt="Open-Mushaf Banner" width="900" />
 
-**[▶ Watch the intro video](design/video/intro-landscape.mp4)** · [9:16 version](design/video/intro-vertical.mp4)
+**[▶ Watch the intro video](https://github.com/adelpro/open-mushaf-native/releases/download/media-assets/intro-landscape.mp4)** · [9:16 version](https://github.com/adelpro/open-mushaf-native/releases/download/media-assets/intro-vertical.mp4)
 </div>
 
 ---
@@ -65,8 +65,9 @@ It emphasizes performance, offline access, and a distraction-free experience, po
 - **Offline Access** – Cache Quran pages and Tafseer data for full offline use.
 - **Dynamic Tafseer Popups** – Resize Tafseer sections with drag gestures.
 - **Optimized Image Loading** – Uses `expo-image` for efficient memory handling.
-- **Home-screen Widgets** – Continue reading, reading position, and a multi-ring daily Wird widget on Android and iOS.
-- **Live Lock Layer** – iOS Live Activity and Android ongoing notification for reading progress.
+- **Home-screen Widgets** – Continue reading, reading position, and a quiet-emerald daily Wird widget (hero today ring with month and 90-day bars) on Android and iOS.
+- **Live Lock Layer** – iOS Live Activity and a silent Android ongoing notification with RTL layouts and lock-screen visibility.
+- **Foldable & Tablet Ready** – Full-height phone pages, and centered two-page book spreads on wide and foldable screens.
 - **Lightweight State Management** – Powered by **Jotai** atoms.
 - **Cross-Platform Ready** – One codebase for Android, iOS, Web, and macOS.
 
@@ -114,7 +115,14 @@ It emphasizes performance, offline access, and a distraction-free experience, po
   <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/home-page2-reading-position.png" alt="Reading position widget" width="260" />
 </div>
 
-Available on Android and iOS: a continue-reading card, a reading-position card, and a daily Wird card with day / 30-day / 90-day rings. See [the widget guide](docs/widgets.md) for details.
+Available on Android and iOS: a continue-reading card, a reading-position card, and a daily Wird card with one emerald today ring plus quiet month and 90-day progress rows. The reading notification also appears in the Android shade and on the lock screen.
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/live-notification-shade.png" alt="Reading notification in the Android shade" width="220" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/live-notification-lock.png" alt="Reading notification on the lock screen" width="220" />
+</div>
+
+See [the widget guide](docs/widgets.md) for details.
 
 ---
 
@@ -123,7 +131,7 @@ Available on Android and iOS: a continue-reading card, a reading-position card, 
 ### Requirements
 
 - Node.js **v22+**
-- Expo SDK **52+**
+- Expo SDK **58+**
 
 ### Steps
 

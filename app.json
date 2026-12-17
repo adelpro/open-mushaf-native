@@ -104,6 +104,7 @@
       "expo-image",
       "expo-status-bar",
       "expo-asset",
+      "./plugins/withWidgetPreviews",
       [
         "expo-widgets",
         {

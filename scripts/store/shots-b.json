@@ -1,0 +1,53 @@
+{
+  "app": "Open Mushaf - Mubin",
+  "template": "noor",
+  "structure": "stores",
+  "languages": ["ar-SA"],
+  "sizes": ["ios-6.9", "ios-6.3", "ipad-13", "play-phone", "play-tablet-10"],
+  "slides": [
+    {
+      "templateSlide": 0,
+      "headline": "وردك *اليومي* بوضوح",
+      "subtitle": "أهداف يومية وإحصائيات لآخر 7 و30 و90 يوماً.",
+      "captures": {
+        "iphone": "../../store/captures/phone/05-tracker.png",
+        "android-phone": "../../store/captures/phone/05-tracker.png",
+        "ipad": "../../store/captures/ipad/05-tracker.png",
+        "android-tablet": "../../store/captures/android-tablet/05-tracker.png"
+      }
+    },
+    {
+      "templateSlide": 1,
+      "headline": "ويدجت *أنيقة* على شاشتك",
+      "subtitle": "تابع القراءة وموضعك والورد دون فتح التطبيق.",
+      "captures": {
+        "iphone": "../../store/captures/phone/06-widgets.png",
+        "android-phone": "../../store/captures/phone/06-widgets.png",
+        "ipad": "../../store/captures/ipad/06-widgets.png",
+        "android-tablet": "../../store/captures/android-tablet/06-widgets.png"
+      }
+    },
+    {
+      "templateSlide": 3,
+      "headline": "قراءة *مستمرة* على شاشة القفل",
+      "subtitle": "إشعار هادئ يعرض السورة والصفحة وتقدم الورد.",
+      "captures": {
+        "iphone": "../../store/captures/phone/07-lock-layer.png",
+        "android-phone": "../../store/captures/phone/07-lock-layer.png",
+        "ipad": "../../store/captures/ipad/07-lock-layer.png",
+        "android-tablet": "../../store/captures/android-tablet/07-lock-layer.png"
+      }
+    },
+    {
+      "templateSlide": 4,
+      "headline": "خصّص *تجربتك* بالكامل",
+      "subtitle": "روايات وخطوط وأوراق ووضع ليلي وأحكام تجويد.",
+      "captures": {
+        "iphone": "../../store/captures/phone/08-customize.png",
+        "android-phone": "../../store/captures/phone/08-customize.png",
+        "ipad": "../../store/captures/ipad/08-customize.png",
+        "android-tablet": "../../store/captures/android-tablet/08-customize.png"
+      }
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "app": "Open Mushaf - Mubin",
+  "template": "noor",
+  "structure": "stores",
+  "languages": ["ar-SA"],
+  "sizes": ["ios-6.9", "ios-6.3", "ipad-13", "play-phone", "play-tablet-10"],
+  "slides": [
+    {
+      "templateSlide": 0,
+      "headline": "اقرأ *بخشوع* وطمأنينة",
+      "subtitle": "مصحف كامل بخطوط وزخارف أصيلة على هاتفك.",
+      "captures": {
+        "iphone": "../../store/captures/phone/01-reader.png",
+        "android-phone": "../../store/captures/phone/01-reader.png",
+        "ipad": "../../store/captures/ipad/01-reader.png",
+        "android-tablet": "../../store/captures/android-tablet/01-reader.png"
+      }
+    },
+    {
+      "templateSlide": 1,
+      "headline": "وضع ليلي *مريح* للعين",
+      "subtitle": "أوراق متعددة وتباين عالٍ وقراءة بلا إجهاد.",
+      "captures": {
+        "iphone": "../../store/captures/phone/02-dark-mode.png",
+        "android-phone": "../../store/captures/phone/02-dark-mode.png",
+        "ipad": "../../store/captures/ipad/02-dark-mode.png",
+        "android-tablet": "../../store/captures/android-tablet/02-dark-mode.png"
+      }
+    },
+    {
+      "templateSlide": 3,
+      "headline": "تفسير *الكلمة والآية*",
+      "subtitle": "عدة كتب تفسير معتمدة بين يديك دون مغادرة الصفحة.",
+      "captures": {
+        "iphone": "../../store/captures/phone/03-tafseer.png",
+        "android-phone": "../../store/captures/phone/03-tafseer.png",
+        "ipad": "../../store/captures/ipad/03-tafseer.png",
+        "android-tablet": "../../store/captures/android-tablet/03-tafseer.png"
+      }
+    },
+    {
+      "templateSlide": 4,
+      "headline": "بحث *ذكي* في القرآن",
+      "subtitle": "بالجذر والصيغة والتقريب والنطاق والمنطق.",
+      "captures": {
+        "iphone": "../../store/captures/phone/04-search.png",
+        "android-phone": "../../store/captures/phone/04-search.png",
+        "ipad": "../../store/captures/ipad/04-search.png",
+        "android-tablet": "../../store/captures/android-tablet/04-search.png"
+      }
+    }
+  ]
+}

@@ -1,11 +1,20 @@
-import { HStack, Image, Spacer, Text, VStack } from '@expo/ui/swift-ui';
+import {
+  HStack,
+  Image,
+  ProgressView,
+  Spacer,
+  Text,
+  VStack,
+} from '@expo/ui/swift-ui';
 import {
   containerBackground,
   font,
   foregroundStyle,
   frame,
   padding,
+  progressViewStyle,
   resizable,
+  tint,
   widgetURL,
 } from '@expo/ui/swift-ui/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
@@ -72,13 +81,13 @@ const DailyWirdWidget = (
   const isDark = environment?.colorScheme === 'dark';
   const theme = isDark ? props.palette.dark : props.palette.light;
   const dailyProgress = Number.isFinite(props.dailyProgress)
-    ? props.dailyProgress
+    ? Math.max(0, Math.min(100, Math.round(props.dailyProgress)))
     : 0;
   const monthProgress = Number.isFinite(props.monthProgress)
-    ? props.monthProgress
+    ? Math.max(0, Math.min(100, Math.round(props.monthProgress)))
     : 0;
   const ninetyDayProgress = Number.isFinite(props.ninetyDayProgress)
-    ? props.ninetyDayProgress
+    ? Math.max(0, Math.min(100, Math.round(props.ninetyDayProgress)))
     : 0;
   const ringUri = isDark ? props.ringDarkUri : props.ringLightUri;
   return (
@@ -114,78 +123,104 @@ const DailyWirdWidget = (
       <Spacer />
       <HStack
         alignment="center"
-        spacing={8}
+        spacing={16}
         modifiers={[frame({ maxWidth: Infinity })]}
       >
-        <VStack alignment="leading" spacing={8}>
-          <Text
-            modifiers={[
-              font({ size: 15, weight: 'bold' }),
-              foregroundStyle(theme.accent),
-            ]}
-          >
-            {`${dailyProgress}٪`}
-          </Text>
-          <Text
-            modifiers={[
-              font({ size: 15, weight: 'bold' }),
-              foregroundStyle(theme.gold),
-            ]}
-          >
-            {`${monthProgress}٪`}
-          </Text>
-          <Text
-            modifiers={[
-              font({ size: 15, weight: 'bold' }),
-              foregroundStyle(theme.sage),
-            ]}
-          >
-            {`${ninetyDayProgress}٪`}
-          </Text>
+        <VStack alignment="leading" spacing={10}>
+          <VStack alignment="leading" spacing={4}>
+            <HStack spacing={6}>
+              <Text
+                modifiers={[
+                  font({ size: 16, weight: 'bold' }),
+                  foregroundStyle(theme.gold),
+                ]}
+              >
+                {`${monthProgress}٪`}
+              </Text>
+              <Text
+                modifiers={[
+                  font({ size: 11.5, weight: 'bold' }),
+                  foregroundStyle(theme.muted),
+                ]}
+              >
+                الشهر
+              </Text>
+            </HStack>
+            <ProgressView
+              value={monthProgress / 100}
+              modifiers={[
+                progressViewStyle('linear'),
+                tint(theme.gold),
+                frame({ width: 124 }),
+              ]}
+            />
+          </VStack>
+          <VStack alignment="leading" spacing={4}>
+            <HStack spacing={6}>
+              <Text
+                modifiers={[
+                  font({ size: 16, weight: 'bold' }),
+                  foregroundStyle(theme.sage),
+                ]}
+              >
+                {`${ninetyDayProgress}٪`}
+              </Text>
+              <Text
+                modifiers={[
+                  font({ size: 11.5, weight: 'bold' }),
+                  foregroundStyle(theme.muted),
+                ]}
+              >
+                90 يوم
+              </Text>
+            </HStack>
+            <ProgressView
+              value={ninetyDayProgress / 100}
+              modifiers={[
+                progressViewStyle('linear'),
+                tint(theme.sage),
+                frame({ width: 124 }),
+              ]}
+            />
+          </VStack>
         </VStack>
         <Spacer />
-        <VStack alignment="trailing" spacing={8}>
-          <HStack spacing={6}>
+        <VStack alignment="center" spacing={2}>
+          {ringUri ? (
+            <Image
+              uiImage={ringUri}
+              modifiers={[resizable(), frame({ width: 104, height: 104 })]}
+            />
+          ) : (
             <Text
               modifiers={[
-                font({ size: 12.5, weight: 'semibold' }),
-                foregroundStyle(theme.text),
+                font({ size: 28, weight: 'bold' }),
+                foregroundStyle(theme.accent),
+                frame({ width: 104, height: 104 }),
               ]}
             >
-              اليوم
+              {`${dailyProgress}٪`}
             </Text>
-            <Image systemName="circle.fill" size={7} color={theme.accent} />
-          </HStack>
-          <HStack spacing={6}>
+          )}
+          <HStack spacing={4}>
             <Text
               modifiers={[
-                font({ size: 12.5, weight: 'semibold' }),
-                foregroundStyle(theme.text),
+                font({ size: 12.5, weight: 'bold' }),
+                foregroundStyle(theme.accent),
               ]}
             >
-              الشهر
+              {`${props.dailyCompleted}/${props.dailyGoal}`}
             </Text>
-            <Image systemName="circle.fill" size={7} color={theme.gold} />
-          </HStack>
-          <HStack spacing={6}>
             <Text
               modifiers={[
-                font({ size: 12.5, weight: 'semibold' }),
-                foregroundStyle(theme.text),
+                font({ size: 10.5, weight: 'bold' }),
+                foregroundStyle(theme.muted),
               ]}
             >
-              90 يوم
+              ورد اليوم
             </Text>
-            <Image systemName="circle.fill" size={7} color={theme.sage} />
           </HStack>
         </VStack>
-        <Spacer />
-        {ringUri ? (
-          <Image
-            uiImage={ringUri}
-            modifiers={[resizable(), frame({ width: 96, height: 96 })]}
-          />
-        ) : null}
       </HStack>
       <Spacer />
     </VStack>

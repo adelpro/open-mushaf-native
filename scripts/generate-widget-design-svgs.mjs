@@ -194,72 +194,58 @@ const readingSvg = cardShell(
   ].join('\n'),
 );
 
-// ---------- Daily Wird (4x2) with 3 concentric rings: day / month / 90 days ----------
-const CX = 297,
-  CY = 102;
-const RINGS = [
-  {
-    label: 'اليوم',
-    value: '50٪',
-    pct: 0.5,
-    r: 42,
-    stroke: 5.5,
-    color: palette.emerald,
-    y: 82,
-  },
+// ---------- Daily Wird (4x2): quiet emerald hero ring + month / 90-day capsules ----------
+const CX = 292,
+  CY = 96;
+const todayRing = [
+  `<circle cx="${CX}" cy="${CY}" r="42" stroke="${palette.track}" stroke-width="6"/>`,
+  `<circle cx="${CX}" cy="${CY}" r="42" stroke="${palette.emerald}" stroke-width="6" stroke-linecap="round" stroke-dasharray="${(2 * Math.PI * 42 * 0.5).toFixed(2)} ${(2 * Math.PI * 42).toFixed(2)}" transform="rotate(-90 ${CX} ${CY})"/>`,
+].join('\n');
+
+const capsuleRows = [
   {
     label: 'الشهر',
     value: '37٪',
     pct: 0.37,
-    r: 33,
-    stroke: 4.5,
     color: palette.gold,
-    y: 112,
+    y: 80,
   },
   {
     label: '90 يوم',
     value: '62٪',
     pct: 0.62,
-    r: 24,
-    stroke: 4.5,
     color: palette.sage,
-    y: 142,
+    y: 118,
   },
-];
-const ringSvg = RINGS.flatMap((ring) => {
-  const circ = 2 * Math.PI * ring.r;
-  const dash = circ * ring.pct;
-  return [
-    `<circle cx="${CX}" cy="${CY}" r="${ring.r}" stroke="${palette.track}" stroke-width="${ring.stroke}"/>`,
-    `<circle cx="${CX}" cy="${CY}" r="${ring.r}" stroke="${ring.color}" stroke-width="${ring.stroke}" stroke-linecap="round" stroke-dasharray="${dash.toFixed(2)} ${circ.toFixed(2)}" transform="rotate(-90 ${CX} ${CY})"/>`,
-  ];
-}).join('\n');
-
-const legendSvg = RINGS.map((ring) => {
-  const dotY = ring.y - 4.2;
-  return [
-    // value column (left edge of the legend block)
-    text(ring.value, {
-      x: 18,
-      y: ring.y,
-      size: 15,
-      weight: 700,
-      fill: ring.color,
-      anchor: 'start',
-      rtl: false,
-      family: LATIN_FONT,
-    }),
-    // colored dot + label on the right side of the legend block
-    `<circle cx="180" cy="${dotY}" r="3.6" fill="${ring.color}"/>`,
-    text(ring.label, {
-      x: 169,
-      y: ring.y,
-      size: 12.5,
-      weight: 600,
-      fill: palette.text,
-    }),
-  ].join('\n');
-}).join('\n');
+]
+  .map((row) => {
+    const barWidth = 124;
+    return [
+      text(row.value, {
+        x: 30,
+        y: row.y,
+        size: 16,
+        weight: 700,
+        fill: row.color,
+        anchor: 'middle',
+        rtl: false,
+        family: LATIN_FONT,
+      }),
+      text(row.label, {
+        x: 95,
+        y: row.y,
+        size: 11.5,
+        weight: 700,
+        fill: palette.muted,
+        anchor: 'middle',
+      }),
+      `<rect x="18" y="${row.y + 6}" width="${barWidth}" height="4" rx="2" fill="${palette.track}"/>`,
+      row.pct > 0
+        ? `<rect x="18" y="${row.y + 6}" width="${(barWidth * row.pct).toFixed(2)}" height="4" rx="2" fill="${row.color}"/>`
+        : '',
+    ].join('\n');
+  })
+  .join('\n');
 
 const dailySvg = cardShell(
   360,
@@ -275,17 +261,24 @@ const dailySvg = cardShell(
     }),
     icon('drop', 324, 10.5, 18, palette.gold),
 
-    ringSvg,
+    capsuleRows,
+    todayRing,
     text('50٪', {
       x: CX,
-      y: CY + 5.5,
-      size: 15.5,
+      y: CY + 6,
+      size: 18,
       weight: 700,
       fill: palette.emerald,
       anchor: 'middle',
     }),
-
-    legendSvg,
+    text('1/1 ورد اليوم', {
+      x: CX,
+      y: 158,
+      size: 11,
+      weight: 600,
+      fill: palette.muted,
+      anchor: 'middle',
+    }),
   ].join('\n'),
 );
 
