@@ -12,7 +12,7 @@
 
 ## مرحباً بك في تطبيق المصحف المفتوح
 
-![شعار التطبيق](https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/design/banner/banner.png)
+![لافتة تطبيق المصحف المفتوح - مبين](https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/design/banner/readme-hero-ar.png)
 
 تطبيق المصحف المفتوح هو تطبيق مجاني مفتوح المصدر يهدف إلى تسهيل قراءة القرآن الكريم وتدبّره. يجمع بين واجهة هادئة تحاكي المصحف المطبوع وميزات حديثة تساعدك على القراءة والبحث والتتبّع.
 

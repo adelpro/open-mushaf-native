@@ -5,8 +5,8 @@ Supports **Android**, **iOS**, **Web**, and **macOS**, featuring **offline Quran
 **dynamic Tafseer popups**, and **optimized image caching** for a smooth and immersive study experience.
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/design/banner/banner.png"
-  alt="Open-Mushaf Banner" width="900" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/design/banner/readme-hero.png"
+  alt="Open Mushaf - Mubin banner" width="100%" />
 
 **[▶ Watch the intro video](https://github.com/adelpro/open-mushaf-native/releases/download/media-assets/intro-landscape.mp4)** · [9:16 version](https://github.com/adelpro/open-mushaf-native/releases/download/media-assets/intro-vertical.mp4)
 </div>

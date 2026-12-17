@@ -11,8 +11,8 @@
 # دليل استخدام تطبيق المصحف المفتوح
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/design/banner/banner.png"
-  alt="Open-Mushaf Logo"  width="800" height="300" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/design/banner/readme-hero-ar.png"
+  alt="لافتة المصحف المفتوح - مبين" width="900" height="450" />
 </p>
 
 مرحبًا بك في دليل استخدام تطبيق المصحف المفتوح! هذا الدليل سيساعدك على فهم جميع ميزات التطبيق واستخدامها بكفاءة.
