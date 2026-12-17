@@ -5,6 +5,7 @@ import { useAtomValue } from 'jotai/react';
 import {
   type PaletteMode,
   resolveAppPalette,
+  resolveColorScheme,
   type ThemePalette,
 } from '@/constants/Colors';
 import {
@@ -14,16 +15,28 @@ import {
 } from '@/jotai/atoms';
 
 /**
+ * Resolves the effective light/dark mode from the in-app appearance setting,
+ * falling back to the system scheme when set to 'system'.
+ *
+ * Native mirrors the setting into `Appearance.setColorScheme()` in the root
+ * layout, but react-native-web's `Appearance` has no override, so web must
+ * consult the atom directly.
+ */
+export const useAppColorScheme = (): PaletteMode => {
+  const schemeSetting = useAtomValue(appColorScheme);
+  const systemScheme = useColorScheme();
+  return resolveColorScheme(schemeSetting, systemScheme);
+};
+
+/**
  * Resolves the active appearance palette (paper stock × light/dark × contrast).
- * The mode comes from `useColorScheme()`, which reflects the in-app override
- * applied through `Appearance.setColorScheme()` in the root layout.
+ * The mode follows the in-app setting via `useAppColorScheme()`.
  */
 export const useAppPalette = (): ThemePalette => {
-  const scheme = useColorScheme();
+  const scheme = useAppColorScheme();
   const paper = useAtomValue(appearancePaper);
   const highContrast = useAtomValue(appearanceHighContrast);
-  const mode: PaletteMode = scheme === 'dark' ? 'dark' : 'light';
-  return resolveAppPalette(paper, mode, highContrast);
+  return resolveAppPalette(paper, scheme, highContrast);
 };
 
 /**

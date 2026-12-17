@@ -9,9 +9,15 @@ import {
 } from 'react-native';
 
 import * as Updates from 'expo-updates';
+import { getDefaultStore } from 'jotai';
 import { BookOpenIcon } from 'phosphor-react-native';
 
-import { DEFAULT_PAPER, resolveAppPalette } from '@/constants';
+import {
+  DEFAULT_PAPER,
+  resolveAppPalette,
+  resolveColorScheme,
+} from '@/constants';
+import { appColorScheme } from '@/jotai/atoms';
 import { logError } from '@/utils/errorLogger';
 
 import { ThemedButton } from './ThemedButton';
@@ -74,12 +80,11 @@ export class ErrorBoundary extends Component<
   };
 
   private get colors() {
-    const scheme = Appearance.getColorScheme() ?? 'light';
-    return resolveAppPalette(
-      DEFAULT_PAPER,
-      scheme === 'dark' ? 'dark' : 'light',
-      false,
+    const scheme = resolveColorScheme(
+      getDefaultStore().get(appColorScheme),
+      Appearance.getColorScheme(),
     );
+    return resolveAppPalette(DEFAULT_PAPER, scheme, false);
   }
 
   renderDefaultFallback(): ReactNode {

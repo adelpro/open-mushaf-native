@@ -3,10 +3,8 @@
  * https://docs.expo.dev/guides/color-schemes/
  */
 
-import { useColorScheme } from 'react-native';
-
 import { type ThemePalette } from '@/constants/Colors';
-import { useAppPalette } from '@/hooks/useColors';
+import { useAppColorScheme, useAppPalette } from '@/hooks/useColors';
 
 /**
  * Hook to resolve a theme-aware color safely.
@@ -20,7 +18,7 @@ export function useThemeColor(
   props: { light?: string; dark?: string },
   colorName: keyof ThemePalette,
 ) {
-  const scheme = useColorScheme() ?? 'light';
+  const scheme = useAppColorScheme();
   const palette = useAppPalette();
   const colorFromProps = props[scheme];
 

@@ -5,12 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import {
-  LayoutChangeEvent,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
 
 import { FlashList, FlashListRef, ViewToken } from '@shopify/flash-list';
 import { useAtomValue, useSetAtom } from 'jotai/react';
@@ -31,6 +26,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { type PaletteMode, resolveMushafSurface } from '@/constants';
 import {
+  useAppColorScheme,
   useAppPalette,
   useAudioHighlightedWords,
   usePageTapHandler,
@@ -104,7 +100,7 @@ export function VerticalMushafList({
   const fontVariantByLayout = useAtomValue(mushafFontVariantByLayout);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const mushafContrastValue = useAtomValue(mushafContrast);
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
   const activeAudioAyah = useAtomValue(audioActiveAyah);

@@ -6,7 +6,6 @@ import {
   Pressable,
   StyleSheet,
   TouchableOpacity,
-  useColorScheme,
   View,
 } from 'react-native';
 
@@ -64,7 +63,12 @@ import {
   SURAH_NAME_FONT_OPTIONS,
 } from '@/constants';
 import { useNotification } from '@/Context/NotificationProvider';
-import { useColors, useResponsiveLayout, useUpdateWidgets } from '@/hooks';
+import {
+  useAppColorScheme,
+  useColors,
+  useResponsiveLayout,
+  useUpdateWidgets,
+} from '@/hooks';
 import {
   appColorScheme,
   appearanceHighContrast,
@@ -140,7 +144,7 @@ export default function SettingsScreen() {
     appearanceHighContrast,
   );
   const [colorSchemeValue, setColorSchemeValue] = useAtom(appColorScheme);
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const resolvedScheme = colorScheme === 'dark' ? 'dark' : 'light';
   const paperLabel =
     PAPER_LABELS[paperValue] ?? PAPER_LABELS[DEFAULT_PAPER] ?? 'ورقي';

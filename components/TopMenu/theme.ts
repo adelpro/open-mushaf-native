@@ -1,12 +1,10 @@
 /**
  * Light/dark color tokens and bar chrome styles for the Mushaf TopMenu.
  */
-import { useColorScheme } from 'react-native';
-
 import { useAtomValue } from 'jotai/react';
 import { EdgeInsets, useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useColors } from '@/hooks';
+import { useAppColorScheme, useColors } from '@/hooks';
 import { appearanceHighContrast } from '@/jotai/atoms';
 
 export interface TopMenuTheme {
@@ -45,7 +43,7 @@ function getBarContainerStyle(
 export function useTopMenuTheme(): TopMenuTheme {
   const colors = useColors();
   const highContrast = useAtomValue(appearanceHighContrast);
-  const isDark = useColorScheme() === 'dark';
+  const isDark = useAppColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
 
   const barBg = colors.ivoryColor;

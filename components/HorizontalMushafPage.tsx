@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Platform, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 
 import { useAudioPlayer } from 'expo-audio';
 import { useAtomValue, useSetAtom } from 'jotai/react';
@@ -21,6 +21,7 @@ import {
   resolveMushafSurface,
 } from '@/constants';
 import {
+  useAppColorScheme,
   useAppPalette,
   useAudioHighlightedWords,
   useCurrentPage,
@@ -151,7 +152,7 @@ export function HorizontalMushafPage({
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const panGestureSensitivityValue = useAtomValue(panGestureSensitivity);
 
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
   const { isSpread: spreadMode, fillMushafHeight } = useResponsiveLayout();

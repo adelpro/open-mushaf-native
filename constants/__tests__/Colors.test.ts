@@ -8,6 +8,7 @@ import {
   PAPER_TOKENS,
   PAPERS,
   resolveAppPalette,
+  resolveColorScheme,
   resolveMushafSurface,
 } from '../Colors';
 
@@ -112,6 +113,22 @@ describe('high-contrast overlay (WCAG-calibrated)', () => {
     expect(dark.primary).toBe('#ffffff');
     expect(dark.primaryLight).toBe('#ffffff');
     expect(dark.onPrimary).toBe('#000000');
+  });
+});
+
+describe('resolveColorScheme', () => {
+  it('honours the in-app setting over the system scheme', () => {
+    expect(resolveColorScheme('dark', 'light')).toBe('dark');
+    expect(resolveColorScheme('dark', 'dark')).toBe('dark');
+    expect(resolveColorScheme('light', 'dark')).toBe('light');
+    expect(resolveColorScheme('light', 'light')).toBe('light');
+  });
+
+  it('falls back to the system scheme when set to system, defaulting to light', () => {
+    expect(resolveColorScheme('system', 'dark')).toBe('dark');
+    expect(resolveColorScheme('system', 'light')).toBe('light');
+    expect(resolveColorScheme('system', null)).toBe('light');
+    expect(resolveColorScheme('system', undefined)).toBe('light');
   });
 });
 

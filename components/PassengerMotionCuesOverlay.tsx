@@ -3,12 +3,13 @@ import {
   Animated,
   Platform,
   StyleSheet,
-  useColorScheme,
   useWindowDimensions,
   View,
 } from 'react-native';
 
 import { DeviceMotion, DeviceMotionOrientation } from 'expo-sensors';
+
+import { useAppColorScheme } from '@/hooks';
 
 const DOT_SIZE = 6;
 const DOT_SPACING = 56;
@@ -58,7 +59,7 @@ function toScreenAcceleration(
 
 export function PassengerMotionCuesOverlay() {
   const { height } = useWindowDimensions();
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
 
   const offset = useRef(new Animated.ValueXY()).current;
 

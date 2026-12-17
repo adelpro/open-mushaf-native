@@ -1,11 +1,5 @@
 import React, { useState } from 'react';
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
@@ -38,7 +32,7 @@ import {
   type PaperId,
   PAPERS,
 } from '@/constants';
-import { useColors } from '@/hooks';
+import { useAppColorScheme, useColors } from '@/hooks';
 import {
   appearancePaper,
   currentAppVersion,
@@ -118,7 +112,7 @@ const READING_MODE_OPTIONS = [
 export function TutorialGuide() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const isDark = colorScheme === 'dark';
   const {
     backgroundColor,

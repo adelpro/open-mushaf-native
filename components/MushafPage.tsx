@@ -5,7 +5,6 @@ import {
   Platform,
   StyleSheet,
   TouchableOpacity,
-  useColorScheme,
 } from 'react-native';
 
 import {
@@ -21,6 +20,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { type PaletteMode, resolveMushafSurface } from '@/constants';
 import {
+  useAppColorScheme,
   useAppPalette,
   useColors,
   useCurrentPage,
@@ -112,7 +112,7 @@ export function MushafPage() {
   const { defaultNumberOfPages } = specsData;
   const { notify } = useNotification();
 
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
   const { tintColor, ivoryColor, cardColor, iconColor } = useColors();

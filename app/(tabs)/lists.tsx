@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { BookOpenIcon } from 'phosphor-react-native';
@@ -13,14 +13,14 @@ import {
   ThemedView,
   TopTabs,
 } from '@/components';
-import { useColors, useResponsiveLayout } from '@/hooks';
+import { useAppColorScheme, useColors, useResponsiveLayout } from '@/hooks';
 import { ListTabs } from '@/types';
 
 export default function ListsScreen() {
   const [activeTab, setActiveTab] = useState<ListTabs>('surahs');
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const { cardColor, primaryColor, textColor } = useColors();
   const { contentMaxWidth } = useResponsiveLayout();
 

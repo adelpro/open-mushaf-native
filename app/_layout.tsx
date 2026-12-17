@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Appearance, Platform, useColorScheme } from 'react-native';
+import { Appearance, Platform } from 'react-native';
 
 import {
   Amiri_400Regular,
@@ -27,6 +27,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ErrorBoundary, Notification, RtlStackHeader, Seo } from '@/components';
 import { NotificationProvider } from '@/Context/NotificationProvider';
 import {
+  useAppColorScheme,
   useColors,
   useDailyTrackerReset,
   useResponsiveLayout,
@@ -46,7 +47,7 @@ SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ fade: true, duration: 1000 });
 
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const finishedTutorialValue = useAtomValue(finishedTutorial);
   const colorSchemeSetting = useAtomValue(appColorScheme);
   const colors = useColors();
@@ -90,6 +91,15 @@ export default function RootLayout() {
       paletteHairline,
     ],
   );
+
+  // Web has no Appearance.setColorScheme override: reflect the resolved scheme
+  // on the document so UA controls (scrollbars, inputs) and the page canvas
+  // follow the in-app setting, not only the OS media query.
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof document === 'undefined') return;
+    document.documentElement.style.colorScheme = colorScheme;
+    document.body.style.backgroundColor = paletteBackground;
+  }, [colorScheme, paletteBackground]);
 
   // Handle daily tracker reset on date change
   useDailyTrackerReset();

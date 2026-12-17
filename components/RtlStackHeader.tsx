@@ -1,11 +1,11 @@
 import React from 'react';
-import { Pressable, StyleSheet, useColorScheme, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { ArrowRightIcon, BookOpenIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { useColors, useResponsiveLayout } from '@/hooks';
+import { useAppColorScheme, useColors, useResponsiveLayout } from '@/hooks';
 
 import { ThemedText } from './ThemedText';
 
@@ -48,7 +48,7 @@ export function RtlStackHeader({
   back,
 }: RtlStackHeaderProps) {
   const insets = useSafeAreaInsets();
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const router = useRouter();
   const { cardColor, primaryColor, textColor } = useColors();
   const { contentMaxWidth } = useResponsiveLayout();

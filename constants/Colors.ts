@@ -329,6 +329,22 @@ export const BRAND_ACCENTS: Record<PaletteMode, AccentTokens> = {
   },
 };
 
+/**
+ * Resolves the active light/dark mode from the in-app setting and the system
+ * scheme. Native applies the setting through `Appearance.setColorScheme()`,
+ * while web (react-native-web) has no such override — so the in-app setting
+ * must be resolved here instead of relying on `useColorScheme()` alone.
+ */
+export function resolveColorScheme(
+  setting: AppearanceColorScheme,
+  systemScheme: string | null | undefined,
+): PaletteMode {
+  if (setting === 'light' || setting === 'dark') {
+    return setting;
+  }
+  return systemScheme === 'dark' ? 'dark' : 'light';
+}
+
 export function resolveAppPalette(
   paper: PaperId,
   mode: PaletteMode,

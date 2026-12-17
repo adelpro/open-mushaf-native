@@ -1,11 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Pressable,
-  StyleSheet,
-  useColorScheme,
-  View,
-} from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { useAtom } from 'jotai/react';
@@ -35,6 +29,7 @@ import {
   hasNoTafseerContent,
   parseTafseerParagraphs,
   selectQuranWordsEntry,
+  useAppColorScheme,
   useColors,
   useDownloadStatus,
   useQuranMetadata,
@@ -72,7 +67,7 @@ export function Tafseer({
   charType,
   onRequestClose,
 }: Props) {
-  const colorScheme = useColorScheme();
+  const colorScheme = useAppColorScheme();
   const isDark = colorScheme === 'dark';
   const {
     tintColor,
