@@ -43,6 +43,7 @@ import {
   firstLaunchSeenDownloads,
 } from '@/jotai/atoms';
 import { Riwaya } from '@/types';
+import { ARABIC_NOUNS, formatArabicCount } from '@/utils/arabicPlural';
 import {
   clearAudioCache,
   deleteMushafRiwaya,
@@ -509,7 +510,7 @@ export default function DownloadsScreen() {
                 onDelete={() =>
                   confirmAction(
                     `حذف ${RIWAYA_ARABIC_LABEL[row.riwaya]}`,
-                    `سيتم حذف ${row.pagesDownloaded} صفحة من ذاكرة الجهاز. هل تريد المتابعة؟`,
+                    `سيتم حذف ${formatArabicCount(row.pagesDownloaded, ARABIC_NOUNS.page)} من ذاكرة الجهاز. هل تريد المتابعة؟`,
                     () => void handleDelete(row.riwaya),
                   )
                 }

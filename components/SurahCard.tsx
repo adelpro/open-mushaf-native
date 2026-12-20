@@ -2,10 +2,12 @@ import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { useRouter } from 'expo-router';
+import { InfoIcon } from 'phosphor-react-native';
 
 import IslamicMarkSVG from '@/assets/svgs/islamic-mark.svg';
 import { useColors, useResponsiveLayout } from '@/hooks';
 import { Surah } from '@/types';
+import { ARABIC_NOUNS, formatArabicCount } from '@/utils/arabicPlural';
 
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -16,6 +18,8 @@ import { ThemedView } from './ThemedView';
 type Props = {
   /** Global Surah metadata object matching the interface `Surah`. */
   surah: Surah;
+  /** Optional handler to open the Surah Info sheet without navigating. */
+  onInfoPress?: (surahNumber: number) => void;
 };
 
 /**
@@ -25,11 +29,16 @@ type Props = {
  * @param props - Custom properties defined in `Props`.
  * @returns An interactive mapping tile block formatted within a `Pressable`.
  */
-export function SurahCard({ surah }: Props) {
+export function SurahCard({ surah, onInfoPress }: Props) {
   const router = useRouter();
 
-  const { backgroundColor, textColor, secondaryColor, hairlineColor } =
-    useColors();
+  const {
+    backgroundColor,
+    textColor,
+    primaryColor,
+    secondaryColor,
+    hairlineColor,
+  } = useColors();
   const { contentMaxWidth } = useResponsiveLayout();
 
   const handlePress = () => {
@@ -74,10 +83,32 @@ export function SurahCard({ surah }: Props) {
               {` - `}
             </ThemedText>
             <ThemedText style={[styles.infoText, { color: textColor }]}>
-              {`آياتها: ${surah.numberOfAyahs}`}
+              {formatArabicCount(surah.numberOfAyahs, ARABIC_NOUNS.ayah)}
             </ThemedText>
           </ThemedView>
         </ThemedView>
+
+        {onInfoPress ? (
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              onInfoPress(surah.number);
+            }}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel={`معلومات سورة ${surah.name}`}
+            style={({ pressed }) => [
+              styles.infoButton,
+              {
+                backgroundColor: primaryColor + '12',
+                borderColor: primaryColor + '28',
+                opacity: pressed ? 0.65 : 1,
+              },
+            ]}
+          >
+            <InfoIcon size={20} color={primaryColor} />
+          </Pressable>
+        ) : null}
       </ThemedView>
     </Pressable>
   );
@@ -149,5 +180,14 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontFamily: 'Tajawal_400Regular',
     marginHorizontal: 2,
+  },
+  infoButton: {
+    width: 44,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
 });

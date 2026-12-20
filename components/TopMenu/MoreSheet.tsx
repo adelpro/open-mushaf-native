@@ -10,12 +10,15 @@ import { PushPinIcon } from 'phosphor-react-native';
 
 import { ThemedText } from '@/components/ThemedText';
 import { NativeBottomSheet } from '@/components/ui';
+import { useResponsiveLayout } from '@/hooks';
 import {
   audioPlayerVisible,
+  bookViewMode,
   bottomMenuState,
   pinnedTopMenuActions,
   topMenuState,
 } from '@/jotai/atoms';
+import { BOOK_VIEW_LABELS, BOOK_VIEW_MODES } from '@/utils/bookView';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
 import { executeTopMenuAction, renderTopMenuActionIcon } from './actionHelpers';
@@ -42,6 +45,8 @@ export function TopMenuMoreSheet({
   onDismiss,
 }: TopMenuMoreSheetProps) {
   const progressValue = useDailyProgress();
+  const { isSpread: canUseWideLayout } = useResponsiveLayout();
+  const [bookViewModeValue, setBookViewModeValue] = useAtom(bookViewMode);
   const [showBottomMenu, setBottomMenu] = useAtom(bottomMenuState);
   const [audioVisible, setAudioVisible] = useAtom(audioPlayerVisible);
   const [rawPinned, setPinnedActions] = useAtom(pinnedTopMenuActions);
@@ -89,6 +94,59 @@ export function TopMenuMoreSheet({
             {`${pinnedIds.length} / ${MAX_PINNED_TOP_MENU_ACTIONS} مثبّت في الشريط العلوي`}
           </ThemedText>
         </View>
+
+        {canUseWideLayout ? (
+          <View
+            style={[
+              styles.bookViewBlock,
+              { borderBottomColor: theme.hairlineColor },
+            ]}
+          >
+            <ThemedText
+              style={[styles.bookViewLabel, { color: theme.mutedText }]}
+            >
+              عرض الكتاب
+            </ThemedText>
+            <View style={styles.bookViewRow} accessibilityRole="radiogroup">
+              {BOOK_VIEW_MODES.map((mode, idx) => {
+                const active = bookViewModeValue === mode;
+                return (
+                  <Pressable
+                    key={mode}
+                    onPress={() => {
+                      triggerSelectionHaptic();
+                      setBookViewModeValue(mode);
+                    }}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected: active }}
+                    style={({ pressed }) => [
+                      styles.bookViewPill,
+                      {
+                        backgroundColor: active
+                          ? theme.accentColor
+                          : 'transparent',
+                        borderColor: active
+                          ? theme.accentColor
+                          : theme.hairlineColor,
+                        opacity: pressed ? 0.72 : 1,
+                      },
+                    ]}
+                  >
+                    <ThemedText
+                      numberOfLines={1}
+                      style={[
+                        styles.bookViewPillText,
+                        { color: active ? '#ffffff' : theme.primaryText },
+                      ]}
+                    >
+                      {BOOK_VIEW_LABELS[idx]}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
 
         <ScrollView
           style={styles.sheetScroll}

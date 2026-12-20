@@ -32,6 +32,7 @@ import {
   hizbNotificationLastMultiple,
   yesterdayPage,
 } from '@/jotai/atoms';
+import { ARABIC_NOUNS, formatArabicCount } from '@/utils/arabicPlural';
 
 export default function TrackerScreen() {
   const { iconColor, cardColor, primaryColor, textColor, ivoryColor } =
@@ -97,16 +98,8 @@ export default function TrackerScreen() {
   // singular/dual/plural rules; fractional values (e.g. 0.5, 1.25 — produced
   // by `thumnsCompleted / 8`) are rendered with a single decimal and the
   // bare singular, e.g. "1.5 حزب" rather than the awkward "1.5 حزباً".
-  const getHizbText = (count: number) => {
-    if (!Number.isInteger(count)) {
-      return `${count.toFixed(1)} حزب`;
-    }
-    if (count === 0) return '0 أحزاب';
-    if (count === 1) return 'حزب واحد';
-    if (count === 2) return 'حزبين';
-    if (count >= 3 && count <= 10) return `${count} أحزاب`;
-    return `${count} حزباً`;
-  };
+  const getHizbText = (count: number) =>
+    formatArabicCount(count, ARABIC_NOUNS.hizb);
 
   return (
     <>

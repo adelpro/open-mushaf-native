@@ -74,6 +74,7 @@ import {
   appearanceHighContrast,
   appearancePaper,
   autoRestartKhatm,
+  bookViewMode,
   dailyTrackerCompleted,
   flipSound,
   hizbNotification,
@@ -93,6 +94,11 @@ import {
   showTrackerNotification,
 } from '@/jotai/atoms';
 import { isWeb } from '@/utils';
+import {
+  BOOK_VIEW_LABELS,
+  getBookViewModeByIndex,
+  getBookViewModeIndex,
+} from '@/utils/bookView';
 import { getHizbNotificationInterval } from '@/utils/hizbProgress';
 import { requestNotificationPermissions } from '@/utils/notifications';
 import {
@@ -152,6 +158,7 @@ export default function SettingsScreen() {
   const colorSchemeLabels = ['النظام', 'فاتح', 'غامق'];
   const colorSchemeKeys: AppearanceColorScheme[] = ['system', 'light', 'dark'];
   const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
+  const [bookViewModeValue, setBookViewModeValue] = useAtom(bookViewMode);
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [riwayaSheetOpen, setRiwayaSheetOpen] = useState(false);
   const [activePicker, setActivePicker] = useState<
@@ -530,16 +537,14 @@ export default function SettingsScreen() {
       >
         <ThemedView style={styles.iconTextContainer}>
           <PaletteIcon size={24} color={iconColor} style={styles.iconStyle} />
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.itemText, { backgroundColor: cardColor }]}
-          >
+          <ThemedText type="defaultSemiBold" style={styles.itemText}>
             الورق:
           </ThemedText>
         </ThemedView>
         <View style={styles.riwayaValueWrap}>
           <ThemedText
             numberOfLines={1}
+            ellipsizeMode="tail"
             style={[styles.riwayaValueText, { color: iconColor }]}
           >
             {highContrastValue
@@ -623,6 +628,44 @@ export default function SettingsScreen() {
         </Pressable>
       </ThemedView>
 
+      <ThemedView
+        style={[
+          styles.settingsSection,
+          styles.columnSection,
+          { backgroundColor: cardColor },
+        ]}
+      >
+        <ThemedView
+          style={[
+            styles.fullWidthContainer,
+            styles.iconTextContainer,
+            { backgroundColor: cardColor, alignItems: 'flex-start' },
+          ]}
+        >
+          <BookOpenIcon size={24} color={iconColor} style={styles.iconStyle} />
+          <ThemedView style={{ backgroundColor: 'transparent', flexShrink: 1 }}>
+            <ThemedText type="defaultSemiBold" style={styles.itemText}>
+              وضع عرض الكتاب:
+            </ThemedText>
+            <ThemedText style={{ fontSize: 13, opacity: 0.7 }}>
+              للأجهزة اللوحية والشاشات العريضة بالوضع الأفقي
+            </ThemedText>
+          </ThemedView>
+        </ThemedView>
+        <Pressable style={styles.fullWidth} accessibilityRole="radiogroup">
+          <SegmentedControl
+            options={[...BOOK_VIEW_LABELS]}
+            initialSelectedIndex={getBookViewModeIndex(bookViewModeValue)}
+            activeColor={primaryColor}
+            activeTextColor={onPrimaryColor}
+            textColor={primaryColor}
+            onSelectionChange={(index: number) => {
+              setBookViewModeValue(getBookViewModeByIndex(index));
+            }}
+          />
+        </Pressable>
+      </ThemedView>
+
       <Pressable
         style={({ pressed }) => [
           styles.settingsSection,
@@ -635,16 +678,14 @@ export default function SettingsScreen() {
       >
         <ThemedView style={styles.iconTextContainer}>
           <BookOpenIcon size={24} color={iconColor} style={styles.iconStyle} />
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.itemText, { backgroundColor: cardColor }]}
-          >
+          <ThemedText type="defaultSemiBold" style={styles.itemText}>
             الرواية:
           </ThemedText>
         </ThemedView>
         <View style={styles.riwayaValueWrap}>
           <ThemedText
             numberOfLines={1}
+            ellipsizeMode="tail"
             style={[styles.riwayaValueText, { color: iconColor }]}
           >
             {activeEdition.fullLabel}
@@ -666,16 +707,14 @@ export default function SettingsScreen() {
         >
           <ThemedView style={styles.iconTextContainer}>
             <TextAaIcon size={24} color={iconColor} style={styles.iconStyle} />
-            <ThemedText
-              type="defaultSemiBold"
-              style={[styles.itemText, { backgroundColor: cardColor }]}
-            >
+            <ThemedText type="defaultSemiBold" style={styles.itemText}>
               الخط:
             </ThemedText>
           </ThemedView>
           <View style={styles.riwayaValueWrap}>
             <ThemedText
               numberOfLines={1}
+              ellipsizeMode="tail"
               style={[styles.riwayaValueText, { color: iconColor }]}
             >
               {activeFontLabel}
@@ -733,16 +772,14 @@ export default function SettingsScreen() {
       >
         <ThemedView style={styles.iconTextContainer}>
           <HashIcon size={24} color={iconColor} style={styles.iconStyle} />
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.itemText, { backgroundColor: cardColor }]}
-          >
+          <ThemedText type="defaultSemiBold" style={styles.itemText}>
             أرقام الآيات:
           </ThemedText>
         </ThemedView>
         <View style={styles.riwayaValueWrap}>
           <ThemedText
             numberOfLines={1}
+            ellipsizeMode="tail"
             style={[styles.riwayaValueText, { color: iconColor }]}
           >
             {getNumberingSystemLabel(numberingSystemValue)}
@@ -763,16 +800,14 @@ export default function SettingsScreen() {
       >
         <ThemedView style={styles.iconTextContainer}>
           <SparkleIcon size={24} color={iconColor} style={styles.iconStyle} />
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.itemText, { backgroundColor: cardColor }]}
-          >
+          <ThemedText type="defaultSemiBold" style={styles.itemText}>
             زخرفة السور:
           </ThemedText>
         </ThemedView>
         <View style={styles.riwayaValueWrap}>
           <ThemedText
             numberOfLines={1}
+            ellipsizeMode="tail"
             style={[styles.riwayaValueText, { color: iconColor }]}
           >
             {getOrnamentStyleLabel(ornamentStyleValue)}
@@ -793,16 +828,14 @@ export default function SettingsScreen() {
       >
         <ThemedView style={styles.iconTextContainer}>
           <TextAaIcon size={24} color={iconColor} style={styles.iconStyle} />
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.itemText, { backgroundColor: cardColor }]}
-          >
+          <ThemedText type="defaultSemiBold" style={styles.itemText}>
             خط أسماء السور:
           </ThemedText>
         </ThemedView>
         <View style={styles.riwayaValueWrap}>
           <ThemedText
             numberOfLines={1}
+            ellipsizeMode="tail"
             style={[styles.riwayaValueText, { color: iconColor }]}
           >
             {getSurahNameFontLabel(surahNameFontValue)}
@@ -1220,6 +1253,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+    gap: 12,
   },
   columnSection: {
     flexDirection: 'column',
@@ -1240,12 +1274,14 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   itemText: {
-    fontSize: 20,
+    fontSize: 16,
+    lineHeight: 24,
     fontFamily: 'Tajawal_700Bold',
     paddingVertical: 8,
     paddingHorizontal: 5,
     // textAlignVertical: 'center',
     alignItems: 'baseline',
+    flexShrink: 1,
   },
   sliderContainer: {
     width: '100%',
@@ -1319,14 +1355,18 @@ const styles = StyleSheet.create({
   riwayaValueWrap: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'flex-end',
     gap: 6,
     flexShrink: 1,
-    maxWidth: '60%',
+    minWidth: 0,
+    maxWidth: '55%',
   },
   riwayaValueText: {
     fontSize: 14,
     fontFamily: 'Tajawal_500Medium',
     includeFontPadding: false,
+    flexShrink: 1,
+    textAlign: 'right',
   },
   riwayaSheetContent: {
     paddingVertical: 4,

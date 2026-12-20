@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-// open-quran-view@1.0.0-rc.5 needs four mobile fixes in its RN view:
+// open-quran-view@1.0.0-rc.6 needs four mobile fixes in its RN view:
 // 1. The surah-header slot painted a cream background (#faf9f6) and dark ink
 //    (#25313d) regardless of page theme. The ornament PNG already has a
 //    transparent slot; keep it transparent and follow the page theme.
@@ -21,7 +21,7 @@ const target = resolve(
   root,
   'node_modules/open-quran-view/dist/view/rn/index.js',
 );
-const EXPECTED_VERSION = '1.0.0-rc.5';
+const EXPECTED_VERSION = '1.0.0-rc.6';
 
 const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
 if (pkg.version !== EXPECTED_VERSION) {
@@ -72,7 +72,11 @@ const replacements = [
   ],
 ];
 
+let appliedCount = 0;
 for (const [label, from, to] of replacements) {
+  if (source.includes(to)) {
+    continue;
+  }
   const matches = source.split(from).length - 1;
   if (matches !== 1) {
     throw new Error(
@@ -84,9 +88,17 @@ for (const [label, from, to] of replacements) {
     );
   }
   source = source.replace(from, to);
+  appliedCount += 1;
+}
+
+if (appliedCount === 0) {
+  console.log('open-quran-view already patched.');
+  process.exit(0);
 }
 
 writeFileSync(target, source);
 console.log(
-  'Patched open-quran-view RN view: themed surah header, optical centring, QUL fallback font.',
+  'Patched open-quran-view RN view (' +
+    appliedCount +
+    ' change(s)): themed surah header, optical centring, QUL fallback font.',
 );

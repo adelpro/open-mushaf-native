@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { FlashList } from '@shopify/flash-list';
@@ -9,6 +9,7 @@ import { Surah } from '@/types';
 
 import { ListItemSeparator } from './ListItemSeparator';
 import { SurahCard } from './SurahCard';
+import { SurahInfoSheet } from './SurahInfoSheet';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
@@ -21,6 +22,7 @@ import { ThemedView } from './ThemedView';
 export function SurahList() {
   const { tintColor } = useColors();
   const { surahData, isLoading, error } = useQuranMetadata();
+  const [infoSurahNumber, setInfoSurahNumber] = useState<number | null>(null);
 
   if (isLoading) {
     return (
@@ -43,17 +45,23 @@ export function SurahList() {
   };
 
   const renderItem = ({ item }: { item: Surah }) => {
-    return <SurahCard surah={item} />;
+    return <SurahCard surah={item} onInfoPress={setInfoSurahNumber} />;
   };
 
   return (
-    <FlashList
-      contentContainerStyle={styles.contentContainer}
-      keyExtractor={extractKey}
-      data={surahData}
-      renderItem={renderItem}
-      ItemSeparatorComponent={ListItemSeparator}
-    />
+    <>
+      <FlashList
+        contentContainerStyle={styles.contentContainer}
+        keyExtractor={extractKey}
+        data={surahData}
+        renderItem={renderItem}
+        ItemSeparatorComponent={ListItemSeparator}
+      />
+      <SurahInfoSheet
+        surahNumber={infoSurahNumber}
+        onDismiss={() => setInfoSurahNumber(null)}
+      />
+    </>
   );
 }
 

@@ -13,8 +13,9 @@ import {
 import { type AppearanceColorScheme, type PaperId } from '@/constants/Colors';
 import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
-import { ReadingMode } from '@/types/reading-mode';
-import { Riwaya, SelectedMushafRiwaya } from '@/types/riwaya';
+import { type ReadingMode } from '@/types/reading-mode';
+import { type Riwaya, type SelectedMushafRiwaya } from '@/types/riwaya';
+import { type BookViewMode, DEFAULT_BOOK_VIEW_MODE } from '@/utils/bookView';
 
 import { createAtomWithStorage } from './createAtomWithStorage';
 
@@ -62,6 +63,10 @@ export const mushafRiwaya = createAtomWithStorage<
 export const readingMode = createAtomWithStorage<ReadingMode>(
   'ReadingMode',
   'horizontal',
+);
+export const bookViewMode = createAtomWithStorage<BookViewMode>(
+  'BookViewMode',
+  DEFAULT_BOOK_VIEW_MODE,
 );
 export const tafseerTab = createAtomWithStorage<TafseerTabs>(
   'TafseerTab',

@@ -142,6 +142,16 @@
           "sizeBytes": 937631
         },
         {
+          "id": "surah-info-ar",
+          "name": "التعريف بسور القرآن الكريم (معلومات السور)",
+          "file": "assets/quran-metadata/shared/surah-info-ar.json",
+          "source": "QUL (Quran Foundation) & بطاقات القرآن الكريم (albitaqat.com)",
+          "url": "https://qul.tarteel.ai",
+          "license": "Public Islamic Educational Resource",
+          "sha256": "ba6ad5c91944ff9a3d2105bcc21dca83cd426b76768eb2119785db142592ad47",
+          "sizeBytes": 400035
+        },
+        {
           "id": "hafs-aya",
           "name": "بيانات الآيات — حفص",
           "file": "assets/quran-metadata/mushaf-elmadina-hafs-assim/aya.json",

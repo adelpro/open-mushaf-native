@@ -108,6 +108,15 @@ export function generateDatasetsMetadata() {
           url: 'https://github.com/Zizwar/mushaf-mauri',
           license: 'MIT',
         }),
+        buildLocalItem({
+          id: 'surah-info-ar',
+          name: 'التعريف بسور القرآن الكريم (معلومات السور)',
+          filePath: 'assets/quran-metadata/shared/surah-info-ar.json',
+          source:
+            'QUL (Quran Foundation) & بطاقات القرآن الكريم (albitaqat.com)',
+          url: 'https://qul.tarteel.ai',
+          license: 'Public Islamic Educational Resource',
+        }),
         ...METADATA_FILES.map((meta) =>
           buildLocalItem({
             id: `hafs-${meta.file.replace('.json', '')}`,

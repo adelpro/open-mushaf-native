@@ -37,6 +37,7 @@ import {
   audioActiveWord,
   audioAyahHighlightEnabled,
   audioPlayerVisible,
+  bookViewMode,
   flipSound,
   mushafAhkamEnabled,
   mushafContrast,
@@ -48,6 +49,7 @@ import {
   panGestureSensitivity,
   topMenuState,
 } from '@/jotai/atoms';
+import { getPageAyahs, resolveEffectiveBookView } from '@/utils/bookView';
 import { getMushafHighlightColors } from '@/utils/mushafHighlight';
 import {
   getPageSizingProps,
@@ -64,6 +66,7 @@ import {
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
 import { MushafTextScaler } from './MushafTextScaler';
+import { SplitTafseerPane } from './SplitTafseerPane';
 import { TafseerPopup } from './TafseerPopup';
 
 const audioSource = require('@/assets/sounds/page-flip-sound.mp3');
@@ -155,11 +158,19 @@ export function HorizontalMushafPage({
   const colorScheme = useAppColorScheme();
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
-  const { isSpread: spreadMode, fillMushafHeight } = useResponsiveLayout();
+  const bookViewModeValue = useAtomValue(bookViewMode);
+  const { isSpread: canUseWideLayout, fillMushafHeight } =
+    useResponsiveLayout();
+  const effectiveBookView = resolveEffectiveBookView(
+    bookViewModeValue,
+    canUseWideLayout,
+  );
+  const doublePageMode = effectiveBookView === 'double';
+  const splitTafseerMode = effectiveBookView === 'tafseer';
   const { isPartiallyOpen: isTabletopPosture } = useFoldablePosture();
   const [postureCueVisible, setPostureCueVisible] = useState(false);
   const { currentPage } = useCurrentPage();
-  const { surahData, specsData } = useQuranMetadata();
+  const { ayaData, surahData, specsData } = useQuranMetadata();
   const totalPages = specsData?.defaultNumberOfPages || 604;
 
   const [showTafseer, setShowTafseer] = useState(false);
@@ -171,6 +182,22 @@ export function HorizontalMushafPage({
     charType?: string;
   }>({ surah: 1, aya: 1 });
   const tapSeqRef = useRef(0);
+
+  const pageAyahs = useMemo(
+    () => getPageAyahs(ayaData, currentPage),
+    [ayaData, currentPage],
+  );
+
+  useEffect(() => {
+    if (!splitTafseerMode || pageAyahs.length === 0) return;
+    setSelectedAya((prev) => {
+      const stillOnPage = pageAyahs.some(
+        (item) => item.surah === prev.surah && item.aya === prev.aya,
+      );
+      if (stillOnPage) return prev;
+      return { surah: pageAyahs[0].surah, aya: pageAyahs[0].aya };
+    });
+  }, [currentPage, pageAyahs, splitTafseerMode]);
 
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const activeAudioWord = useAtomValue(audioActiveWord);
@@ -184,6 +211,14 @@ export function HorizontalMushafPage({
         : null,
     [activeAudioAyah, ayahHighlightEnabled, isAudioVisible],
   );
+  const effectiveHighlightedVerse = useMemo(
+    () =>
+      highlightedVerse ??
+      (splitTafseerMode
+        ? { surah: selectedAya.surah, verse: selectedAya.aya }
+        : null),
+    [highlightedVerse, selectedAya.aya, selectedAya.surah, splitTafseerMode],
+  );
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const fontVariant = fontVariantByLayout[layout];
   const highlightedWords = useAudioHighlightedWords(
@@ -195,8 +230,8 @@ export function HorizontalMushafPage({
     getMushafHighlightColors(paletteMode);
 
   const spreadSlots = useMemo(
-    () => buildSpreadSlots(currentPage, spreadMode, totalPages),
-    [currentPage, spreadMode, totalPages],
+    () => buildSpreadSlots(currentPage, doublePageMode, totalPages),
+    [currentPage, doublePageMode, totalPages],
   );
   const activeSpreadPages = useMemo(
     () => spreadSlots.find((slot) => slot.isActive)?.pages ?? [],
@@ -221,7 +256,9 @@ export function HorizontalMushafPage({
         wordPosition: data.position,
         charType: data.charType,
       });
-      setShowTafseer(true);
+      if (!splitTafseerMode) {
+        setShowTafseer(true);
+      }
 
       if (data.charType === 'word') {
         void getAyahWordPosition(
@@ -238,14 +275,14 @@ export function HorizontalMushafPage({
         });
       }
     },
-    [layout, setShowTopMenu],
+    [layout, setShowTopMenu, splitTafseerMode],
   );
   const { containerRef, webWordPressProps } =
     useWebWordLongPress(handleWordLongPress);
 
   const handlePageChange = useCallback(
     (delta: number) => {
-      const atEndOfMushaf = spreadMode
+      const atEndOfMushaf = doublePageMode
         ? getSpreadPages(currentPage, totalPages).includes(totalPages)
         : currentPage >= totalPages;
       if (delta > 0 && atEndOfMushaf) {
@@ -256,7 +293,7 @@ export function HorizontalMushafPage({
       const nextPage = stepSpreadPage(
         currentPage,
         delta,
-        spreadMode,
+        doublePageMode,
         totalPages,
       );
       if (nextPage === currentPage) return;
@@ -275,11 +312,11 @@ export function HorizontalMushafPage({
     },
     [
       currentPage,
+      doublePageMode,
       handleSetPage,
       isFlipSoundEnabled,
       onEndOfMushafForward,
       player,
-      spreadMode,
       surahData,
       totalPages,
     ],
@@ -371,110 +408,79 @@ export function HorizontalMushafPage({
       ? 'rgba(255,255,255,0.14)'
       : 'rgba(0,0,0,0.12)';
 
-  return (
-    <>
-      <GestureDetector gesture={readerGesture}>
-        <Animated.View
-          style={[
-            styles.readerContainer,
-            { backgroundColor: pageBackground },
-            animatedStyle,
-          ]}
+  const mushafDeckContent = (
+    <GestureDetector gesture={readerGesture}>
+      <Animated.View
+        style={[
+          styles.readerContainer,
+          { backgroundColor: pageBackground },
+          animatedStyle,
+        ]}
+      >
+        <SafeAreaView
+          style={styles.safeArea}
+          edges={topOffset > 0 ? ['top'] : []}
         >
-          <SafeAreaView
-            style={styles.safeArea}
-            edges={topOffset > 0 ? ['top'] : []}
-          >
-            <View ref={containerRef} style={styles.deckContainer}>
-              <SharedFitScaleGroup
-                requiredPages={activeSpreadPages}
-                resetKey={`${layout}:${fontVariant ?? 'default'}`}
-              >
-                {(getScaleProps) =>
-                  spreadSlots.map((slot) => {
-                    const rightPage = slot.pages[0];
-                    const leftPage =
-                      slot.pages.length === 2 ? slot.pages[1] : undefined;
+          <View ref={containerRef} style={styles.deckContainer}>
+            <SharedFitScaleGroup
+              requiredPages={activeSpreadPages}
+              resetKey={`${layout}:${fontVariant ?? 'default'}`}
+            >
+              {(getScaleProps) =>
+                spreadSlots.map((slot) => {
+                  const rightPage = slot.pages[0];
+                  const leftPage =
+                    slot.pages.length === 2 ? slot.pages[1] : undefined;
 
-                    return (
-                      <View
-                        key={slot.key}
-                        pointerEvents={slot.isActive ? 'auto' : 'none'}
-                        importantForAccessibility={
-                          slot.isActive ? 'yes' : 'no-hide-descendants'
-                        }
-                        accessibilityElementsHidden={!slot.isActive}
-                        style={[
-                          styles.spreadLayer,
-                          slot.isActive
-                            ? styles.activeLayer
-                            : styles.hiddenLayer,
-                        ]}
-                      >
-                        {spreadMode && leftPage !== undefined ? (
-                          <View style={styles.spreadRow}>
-                            <View style={styles.spreadPane}>
-                              <MushafTextScaler fillHeight>
-                                <OpenQuranViewRN
-                                  page={leftPage}
-                                  mushafLayout={layout}
-                                  theme={readerTheme}
-                                  backgroundColor={pageBackground}
-                                  fit="height"
-                                  highlightedWords={highlightedWords}
-                                  wordHighlightColor={wordHighlightColor}
-                                  highlightedVerse={highlightedVerse}
-                                  verseHighlightColor={verseHighlightColor}
-                                  numberingSystem={numberingSystemValue}
-                                  ornamentStyle={ornamentStyleValue}
-                                  surahNameFont={surahNameFontValue}
-                                  ahkam={ahkamEnabledValue}
-                                  fontVariant={fontVariant}
-                                  {...getPageSizingProps(leftPage, {
-                                    fillHeight: true,
-                                  })}
-                                  {...getScaleProps(leftPage)}
-                                  onWordLongPress={handleWordLongPress}
-                                  {...webWordPressProps}
-                                />
-                              </MushafTextScaler>
-                            </View>
-                            <View
-                              style={[
-                                styles.spineDivider,
-                                { backgroundColor: spineColor },
-                              ]}
-                            />
-                            <View style={styles.spreadPane}>
-                              <MushafTextScaler fillHeight>
-                                <OpenQuranViewRN
-                                  page={rightPage}
-                                  mushafLayout={layout}
-                                  theme={readerTheme}
-                                  backgroundColor={pageBackground}
-                                  fit="height"
-                                  highlightedWords={highlightedWords}
-                                  wordHighlightColor={wordHighlightColor}
-                                  highlightedVerse={highlightedVerse}
-                                  verseHighlightColor={verseHighlightColor}
-                                  numberingSystem={numberingSystemValue}
-                                  ornamentStyle={ornamentStyleValue}
-                                  surahNameFont={surahNameFontValue}
-                                  ahkam={ahkamEnabledValue}
-                                  fontVariant={fontVariant}
-                                  {...getPageSizingProps(rightPage, {
-                                    fillHeight: true,
-                                  })}
-                                  {...getScaleProps(rightPage)}
-                                  onWordLongPress={handleWordLongPress}
-                                  {...webWordPressProps}
-                                />
-                              </MushafTextScaler>
-                            </View>
+                  return (
+                    <View
+                      key={slot.key}
+                      pointerEvents={slot.isActive ? 'auto' : 'none'}
+                      importantForAccessibility={
+                        slot.isActive ? 'yes' : 'no-hide-descendants'
+                      }
+                      accessibilityElementsHidden={!slot.isActive}
+                      style={[
+                        styles.spreadLayer,
+                        slot.isActive ? styles.activeLayer : styles.hiddenLayer,
+                      ]}
+                    >
+                      {doublePageMode && leftPage !== undefined ? (
+                        <View style={styles.spreadRow}>
+                          <View style={styles.spreadPane}>
+                            <MushafTextScaler fillHeight>
+                              <OpenQuranViewRN
+                                page={leftPage}
+                                mushafLayout={layout}
+                                theme={readerTheme}
+                                backgroundColor={pageBackground}
+                                fit="height"
+                                highlightedWords={highlightedWords}
+                                wordHighlightColor={wordHighlightColor}
+                                highlightedVerse={effectiveHighlightedVerse}
+                                verseHighlightColor={verseHighlightColor}
+                                numberingSystem={numberingSystemValue}
+                                ornamentStyle={ornamentStyleValue}
+                                surahNameFont={surahNameFontValue}
+                                ahkam={ahkamEnabledValue}
+                                fontVariant={fontVariant}
+                                {...getPageSizingProps(leftPage, {
+                                  fillHeight: true,
+                                })}
+                                {...getScaleProps(leftPage)}
+                                onWordLongPress={handleWordLongPress}
+                                {...webWordPressProps}
+                              />
+                            </MushafTextScaler>
                           </View>
-                        ) : (
-                          <View style={styles.singlePane}>
-                            <MushafTextScaler fillHeight={fillMushafHeight}>
+                          <View
+                            style={[
+                              styles.spineDivider,
+                              { backgroundColor: spineColor },
+                            ]}
+                          />
+                          <View style={styles.spreadPane}>
+                            <MushafTextScaler fillHeight>
                               <OpenQuranViewRN
                                 page={rightPage}
                                 mushafLayout={layout}
@@ -483,7 +489,7 @@ export function HorizontalMushafPage({
                                 fit="height"
                                 highlightedWords={highlightedWords}
                                 wordHighlightColor={wordHighlightColor}
-                                highlightedVerse={highlightedVerse}
+                                highlightedVerse={effectiveHighlightedVerse}
                                 verseHighlightColor={verseHighlightColor}
                                 numberingSystem={numberingSystemValue}
                                 ornamentStyle={ornamentStyleValue}
@@ -491,45 +497,101 @@ export function HorizontalMushafPage({
                                 ahkam={ahkamEnabledValue}
                                 fontVariant={fontVariant}
                                 {...getPageSizingProps(rightPage, {
-                                  fillHeight: fillMushafHeight,
+                                  fillHeight: true,
                                 })}
+                                {...getScaleProps(rightPage)}
                                 onWordLongPress={handleWordLongPress}
                                 {...webWordPressProps}
                               />
                             </MushafTextScaler>
                           </View>
-                        )}
-                      </View>
-                    );
-                  })
-                }
-              </SharedFitScaleGroup>
-            </View>
-            {postureCueVisible ? (
-              <View
-                pointerEvents="none"
-                style={styles.postureCue}
-                accessibilityLiveRegion="polite"
+                        </View>
+                      ) : (
+                        <View style={styles.singlePane}>
+                          <MushafTextScaler
+                            fillHeight={splitTafseerMode || fillMushafHeight}
+                          >
+                            <OpenQuranViewRN
+                              page={rightPage}
+                              mushafLayout={layout}
+                              theme={readerTheme}
+                              backgroundColor={pageBackground}
+                              fit="height"
+                              highlightedWords={highlightedWords}
+                              wordHighlightColor={wordHighlightColor}
+                              highlightedVerse={effectiveHighlightedVerse}
+                              verseHighlightColor={verseHighlightColor}
+                              numberingSystem={numberingSystemValue}
+                              ornamentStyle={ornamentStyleValue}
+                              surahNameFont={surahNameFontValue}
+                              ahkam={ahkamEnabledValue}
+                              fontVariant={fontVariant}
+                              {...getPageSizingProps(rightPage, {
+                                fillHeight:
+                                  splitTafseerMode || fillMushafHeight,
+                              })}
+                              onWordLongPress={handleWordLongPress}
+                              {...webWordPressProps}
+                            />
+                          </MushafTextScaler>
+                        </View>
+                      )}
+                    </View>
+                  );
+                })
+              }
+            </SharedFitScaleGroup>
+          </View>
+          {postureCueVisible ? (
+            <View
+              pointerEvents="none"
+              style={styles.postureCue}
+              accessibilityLiveRegion="polite"
+            >
+              <Text
+                style={[
+                  styles.postureCueText,
+                  {
+                    color: readerTheme === 'dark' ? '#f5f5f5' : '#1f1f1f',
+                    backgroundColor:
+                      readerTheme === 'dark'
+                        ? 'rgba(18,18,18,0.82)'
+                        : 'rgba(255,255,255,0.9)',
+                  },
+                ]}
               >
-                <Text
-                  style={[
-                    styles.postureCueText,
-                    {
-                      color: readerTheme === 'dark' ? '#f5f5f5' : '#1f1f1f',
-                      backgroundColor:
-                        readerTheme === 'dark'
-                          ? 'rgba(18,18,18,0.82)'
-                          : 'rgba(255,255,255,0.9)',
-                    },
-                  ]}
-                >
-                  وضع الطاولة
-                </Text>
-              </View>
-            ) : null}
+                وضع الطاولة
+              </Text>
+            </View>
+          ) : null}
+        </SafeAreaView>
+      </Animated.View>
+    </GestureDetector>
+  );
+
+  if (splitTafseerMode) {
+    return (
+      <View style={[styles.splitRow, { backgroundColor: pageBackground }]}>
+        <View style={styles.splitMushafPane}>{mushafDeckContent}</View>
+        <View style={[styles.spineDivider, { backgroundColor: spineColor }]} />
+        <View style={styles.splitTafseerPane}>
+          <SafeAreaView
+            style={styles.safeArea}
+            edges={topOffset > 0 ? ['top'] : []}
+          >
+            <SplitTafseerPane
+              currentPage={currentPage}
+              selectedAya={selectedAya}
+            />
           </SafeAreaView>
-        </Animated.View>
-      </GestureDetector>
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <>
+      {mushafDeckContent}
       <TafseerPopup
         show={showTafseer}
         setShow={setShowTafseer}
@@ -590,6 +652,25 @@ const styles = StyleSheet.create({
     height: '100%',
     aspectRatio: MUSHAF_PAGE_RATIO,
     maxWidth: '49.95%',
+  },
+  splitRow: {
+    flex: 1,
+    width: '100%',
+    flexDirection: 'row',
+    direction: 'ltr',
+    alignItems: 'stretch',
+  },
+  splitMushafPane: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+    overflow: 'hidden',
+  },
+  splitTafseerPane: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+    overflow: 'hidden',
   },
   spineDivider: {
     width: 1,

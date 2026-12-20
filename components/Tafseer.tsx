@@ -12,6 +12,7 @@ import {
   CheckCircleIcon,
   CloudSlashIcon,
   DownloadSimpleIcon,
+  InfoIcon,
   TextAaIcon,
 } from 'phosphor-react-native';
 
@@ -44,11 +45,13 @@ import {
 import { TafseerAya } from '@/types';
 import { persistTafseerBytes, readTafseerFromDisk } from '@/utils/downloads';
 
+import { SurahInfoContent } from './SurahInfoSheet';
 import { ThemedButton } from './ThemedButton';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
 type TafseerPayloadData = TafseerAya[] | WordTafseerMap;
+type PanelTab = TafseerMode | 'surah';
 
 type Props = {
   aya: number;
@@ -86,13 +89,22 @@ export function Tafseer({
   const [ayahBookRaw, setAyahBookRaw] = useAtom(tafseerTab);
   const [wordBookRaw, setWordBookRaw] = useAtom(wordTafseerTab);
 
-  const [modeOverride, setModeOverride] = useState<TafseerMode | null>(null);
+  const [modeOverride, setModeOverride] = useState<PanelTab | null>(null);
   const [booksExpanded, setBooksExpanded] = useState(false);
 
   const canShowWordMode = Boolean(wordText && charType !== 'end');
-  const activeMode: TafseerMode = canShowWordMode
-    ? (modeOverride ?? persistedMode)
-    : 'ayah';
+  const activeTab: PanelTab = (() => {
+    if (modeOverride === 'surah') return 'surah';
+    if (canShowWordMode) {
+      return modeOverride ?? persistedMode;
+    }
+    return 'ayah';
+  })();
+  const isSurahTab = activeTab === 'surah';
+  const activeMode: TafseerMode = activeTab === 'word' ? 'word' : 'ayah';
+  const visibleTabs: readonly PanelTab[] = canShowWordMode
+    ? ['word', 'ayah', 'surah']
+    : ['ayah', 'surah'];
 
   const bookList =
     activeMode === 'word' ? WORD_TAFSEERS_LIST : AYAH_TAFSEERS_LIST;
@@ -237,9 +249,11 @@ export function Tafseer({
     setBooksExpanded(false);
   };
 
-  const handleModeChange = (nextMode: TafseerMode) => {
-    setModeOverride(nextMode);
-    setPersistedMode(nextMode);
+  const handleTabChange = (nextTab: PanelTab) => {
+    setModeOverride(nextTab);
+    if (nextTab === 'word' || nextTab === 'ayah') {
+      setPersistedMode(nextTab);
+    }
     setBooksExpanded(false);
   };
 
@@ -258,274 +272,295 @@ export function Tafseer({
         </View>
       </View>
 
-      {canShowWordMode ? (
-        <View
-          style={[
-            styles.modeRow,
-            {
-              backgroundColor: isDark
-                ? 'rgba(255,255,255,0.07)'
-                : 'rgba(0,0,0,0.05)',
-            },
-          ]}
-          accessibilityRole="tablist"
-        >
-          {(['word', 'ayah'] as const).map((modeOption) => {
-            const active = activeMode === modeOption;
-            const TabIcon =
-              modeOption === 'word' ? TextAaIcon : BookOpenTextIcon;
-            return (
-              <Pressable
-                key={modeOption}
-                onPress={() => handleModeChange(modeOption)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                style={({ pressed }) => [
-                  styles.modeBtn,
-                  active && [
-                    styles.modeBtnActive,
-                    {
-                      backgroundColor: cardColor,
-                      borderColor: isDark
-                        ? 'rgba(255,255,255,0.10)'
-                        : 'rgba(0,0,0,0.05)',
-                      shadowOpacity: isDark ? 0.25 : 0.08,
-                    },
-                  ],
-                  pressed && !active && { opacity: 0.72 },
-                ]}
-              >
-                <TabIcon
-                  size={17}
-                  weight={
-                    active
-                      ? modeOption === 'word'
-                        ? 'bold'
-                        : 'fill'
-                      : 'regular'
-                  }
-                  color={active ? primaryColor : iconColor}
-                />
-                <ThemedText
-                  style={[
-                    styles.modeLabel,
-                    active ? styles.modeLabelActive : styles.modeLabelInactive,
-                    { color: active ? primaryColor : iconColor },
-                  ]}
-                >
-                  {modeOption === 'word' ? 'تفسير الكلمة' : 'تفسير الآية'}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </View>
-      ) : null}
-
-      <View style={styles.bookSelectorWrap}>
-        <Pressable
-          onPress={() => setBooksExpanded((prev) => !prev)}
-          accessibilityRole="button"
-          accessibilityState={{ expanded: booksExpanded }}
-          accessibilityLabel={`كتاب التفسير الحالي: ${TAFSEER_ARABIC_LABEL[selectedBook]}`}
-          style={({ pressed }) => [
-            styles.bookTrigger,
-            {
-              backgroundColor: cardColor,
-              borderColor: hairlineColor,
-              opacity: pressed ? 0.75 : 1,
-            },
-          ]}
-        >
-          <View style={styles.bookTriggerLeading}>
-            <View
-              style={[
-                styles.bookIconBadge,
-                { backgroundColor: primaryColor + '14' },
+      <View
+        style={[
+          styles.modeRow,
+          {
+            backgroundColor: isDark
+              ? 'rgba(255,255,255,0.07)'
+              : 'rgba(0,0,0,0.05)',
+          },
+        ]}
+        accessibilityRole="tablist"
+      >
+        {visibleTabs.map((tabOption) => {
+          const active = activeTab === tabOption;
+          const TabIcon =
+            tabOption === 'word'
+              ? TextAaIcon
+              : tabOption === 'surah'
+                ? InfoIcon
+                : BookOpenTextIcon;
+          const label =
+            tabOption === 'word'
+              ? 'الكلمة'
+              : tabOption === 'surah'
+                ? 'عن السورة'
+                : 'الآية';
+          return (
+            <Pressable
+              key={tabOption}
+              onPress={() => handleTabChange(tabOption)}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              style={({ pressed }) => [
+                styles.modeBtn,
+                active && [
+                  styles.modeBtnActive,
+                  {
+                    backgroundColor: cardColor,
+                    borderColor: isDark
+                      ? 'rgba(255,255,255,0.10)'
+                      : 'rgba(0,0,0,0.05)',
+                    shadowOpacity: isDark ? 0.25 : 0.08,
+                  },
+                ],
+                pressed && !active && { opacity: 0.72 },
               ]}
             >
-              <BookBookmarkIcon size={18} color={primaryColor} />
-            </View>
-            <ThemedText
-              style={[styles.bookTriggerLabel, { color: textColor }]}
-              numberOfLines={1}
-            >
-              {TAFSEER_ARABIC_LABEL[selectedBook]}
-            </ThemedText>
-            {tafseerIsDownloaded(selectedBook) ? (
-              <CheckCircleIcon size={14} weight="fill" color={primaryColor} />
-            ) : null}
-          </View>
-          <View
-            style={[
-              styles.bookTriggerPill,
-              {
-                backgroundColor: isDark
-                  ? 'rgba(255,255,255,0.06)'
-                  : 'rgba(0,0,0,0.045)',
-              },
-            ]}
-          >
-            <ThemedText style={[styles.bookTriggerHint, { color: iconColor }]}>
-              تغيير
-            </ThemedText>
-            {booksExpanded ? (
-              <CaretUpIcon size={14} color={iconColor} />
-            ) : (
-              <CaretDownIcon size={14} color={iconColor} />
-            )}
-          </View>
-        </Pressable>
-
-        {booksExpanded ? (
-          <View style={styles.bookWrapGrid}>
-            {bookList.map((bookKey) => {
-              const isSelected = bookKey === selectedBook;
-              const cachedData = cacheRef.current[bookKey];
-              const isDisabled =
-                Array.isArray(cachedData) &&
-                hasNoTafseerContent({
-                  tafseerData: cachedData,
-                  surah,
-                  aya,
-                });
-              const isDownloaded = tafseerIsDownloaded(bookKey);
-
-              return (
-                <Pressable
-                  key={bookKey}
-                  disabled={isDisabled}
-                  onPress={() => handleSelectBook(bookKey)}
-                  accessibilityRole="button"
-                  accessibilityState={{
-                    selected: isSelected,
-                    disabled: isDisabled,
-                  }}
-                  style={({ pressed }) => [
-                    styles.bookOption,
-                    {
-                      borderColor: isSelected ? primaryColor : hairlineColor,
-                      borderWidth: isSelected ? 1.5 : 1,
-                      backgroundColor: isSelected
-                        ? primaryColor + '14'
-                        : 'transparent',
-                      opacity: isDisabled ? 0.45 : pressed ? 0.72 : 1,
-                    },
-                  ]}
-                >
-                  <ThemedText
-                    style={[
-                      styles.bookOptionLabel,
-                      { color: isSelected ? primaryColor : textColor },
-                      isDisabled && styles.disabledBookText,
-                    ]}
-                  >
-                    {TAFSEER_ARABIC_LABEL[bookKey]}
-                  </ThemedText>
-                  {isDownloaded ? (
-                    <CheckCircleIcon
-                      size={12}
-                      weight="fill"
-                      color={primaryColor}
-                    />
-                  ) : null}
-                </Pressable>
-              );
-            })}
-          </View>
-        ) : null}
+              <TabIcon
+                size={16}
+                weight={
+                  active ? (tabOption === 'word' ? 'bold' : 'fill') : 'regular'
+                }
+                color={active ? primaryColor : iconColor}
+              />
+              <ThemedText
+                numberOfLines={1}
+                style={[
+                  styles.modeLabel,
+                  active ? styles.modeLabelActive : styles.modeLabelInactive,
+                  { color: active ? primaryColor : iconColor },
+                ]}
+              >
+                {label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
       </View>
 
-      {activeMode === 'word' && wordText ? (
-        <View
-          style={[
-            styles.wordHeaderBox,
-            {
-              backgroundColor: isDark
-                ? primaryColor + '14'
-                : primaryColor + '0A',
-              borderColor: primaryColor + '28',
-            },
-          ]}
-        >
-          <ThemedText style={[styles.wordEyebrow, { color: primaryColor }]}>
-            الكلمة المختارة
-          </ThemedText>
-          <ThemedText style={[styles.selectedWordText, { color: textColor }]}>
-            {wordText}
-          </ThemedText>
-        </View>
-      ) : null}
-
-      {loading ? (
-        <View style={styles.loadingState}>
-          <ActivityIndicator size="large" color={tintColor} />
-          <ThemedText style={[styles.loadingHint, { color: iconColor }]}>
-            جارٍ تحميل {TAFSEER_ARABIC_LABEL[selectedBook]}...
-          </ThemedText>
-        </View>
-      ) : error && !tafseerData ? (
-        <ThemedView
-          style={[
-            styles.notDownloadedCard,
-            {
-              backgroundColor: cardColor,
-              borderColor: hairlineColor,
-            },
-          ]}
-        >
-          <CloudSlashIcon size={28} color={primaryColor} />
-          <ThemedText type="defaultSemiBold" style={styles.errorTitle}>
-            تعذّر تحميل التفسير
-          </ThemedText>
-          <ThemedText style={[styles.errorSubtitle, { color: iconColor }]}>
-            تحقق من اتصال الإنترنت أو افتح التنزيلات لحفظ الكتاب دون اتصال.
-          </ThemedText>
-          <ThemedText style={[styles.errorDetail, { color: iconColor }]}>
-            {error}
-          </ThemedText>
-
-          <View style={styles.errorActionsRow}>
-            <ThemedButton
-              inline
-              variant="primary"
-              style={styles.errorActionBtn}
-              onPress={() => setRetryTick((t) => t + 1)}
-              accessibilityLabel="إعادة المحاولة"
-            >
-              <ArrowClockwiseIcon size={16} color="#ffffff" />
-              {'إعادة المحاولة'}
-            </ThemedButton>
-
-            <ThemedButton
-              inline
-              variant="outlined-primary"
-              style={styles.errorActionBtn}
-              onPress={() => {
-                onRequestClose?.();
-                router.push('/downloads');
-              }}
-              accessibilityLabel="التنزيلات"
-            >
-              <DownloadSimpleIcon size={16} color={primaryColor} />
-              {'التنزيلات'}
-            </ThemedButton>
-          </View>
-        </ThemedView>
-      ) : tafseerData ? (
-        <View style={styles.tafseerBody}>
-          {displayedParagraphs.map((paragraph, idx) => (
-            <ThemedText
-              key={idx}
-              style={[styles.tafseerParagraph, { color: textColor }]}
-            >
-              {paragraph}
-            </ThemedText>
-          ))}
-        </View>
+      {isSurahTab ? (
+        <SurahInfoContent surahNumber={surah} embedded />
       ) : (
-        <ThemedText style={{ textAlign: 'center', padding: 20 }}>
-          لا يوجد تفسير لهذه الآية
-        </ThemedText>
+        <>
+          <View style={styles.bookSelectorWrap}>
+            <Pressable
+              onPress={() => setBooksExpanded((prev) => !prev)}
+              accessibilityRole="button"
+              accessibilityState={{ expanded: booksExpanded }}
+              accessibilityLabel={`كتاب التفسير الحالي: ${TAFSEER_ARABIC_LABEL[selectedBook]}`}
+              style={({ pressed }) => [
+                styles.bookTrigger,
+                {
+                  backgroundColor: cardColor,
+                  borderColor: hairlineColor,
+                  opacity: pressed ? 0.75 : 1,
+                },
+              ]}
+            >
+              <View style={styles.bookTriggerLeading}>
+                <View
+                  style={[
+                    styles.bookIconBadge,
+                    { backgroundColor: primaryColor + '14' },
+                  ]}
+                >
+                  <BookBookmarkIcon size={18} color={primaryColor} />
+                </View>
+                <ThemedText
+                  style={[styles.bookTriggerLabel, { color: textColor }]}
+                  numberOfLines={1}
+                >
+                  {TAFSEER_ARABIC_LABEL[selectedBook]}
+                </ThemedText>
+                {tafseerIsDownloaded(selectedBook) ? (
+                  <CheckCircleIcon
+                    size={14}
+                    weight="fill"
+                    color={primaryColor}
+                  />
+                ) : null}
+              </View>
+              <View
+                style={[
+                  styles.bookTriggerPill,
+                  {
+                    backgroundColor: isDark
+                      ? 'rgba(255,255,255,0.06)'
+                      : 'rgba(0,0,0,0.045)',
+                  },
+                ]}
+              >
+                <ThemedText
+                  style={[styles.bookTriggerHint, { color: iconColor }]}
+                >
+                  تغيير
+                </ThemedText>
+                {booksExpanded ? (
+                  <CaretUpIcon size={14} color={iconColor} />
+                ) : (
+                  <CaretDownIcon size={14} color={iconColor} />
+                )}
+              </View>
+            </Pressable>
+
+            {booksExpanded ? (
+              <View style={styles.bookWrapGrid}>
+                {bookList.map((bookKey) => {
+                  const isSelected = bookKey === selectedBook;
+                  const cachedData = cacheRef.current[bookKey];
+                  const isDisabled =
+                    Array.isArray(cachedData) &&
+                    hasNoTafseerContent({
+                      tafseerData: cachedData,
+                      surah,
+                      aya,
+                    });
+                  const isDownloaded = tafseerIsDownloaded(bookKey);
+
+                  return (
+                    <Pressable
+                      key={bookKey}
+                      disabled={isDisabled}
+                      onPress={() => handleSelectBook(bookKey)}
+                      accessibilityRole="button"
+                      accessibilityState={{
+                        selected: isSelected,
+                        disabled: isDisabled,
+                      }}
+                      style={({ pressed }) => [
+                        styles.bookOption,
+                        {
+                          borderColor: isSelected
+                            ? primaryColor
+                            : hairlineColor,
+                          borderWidth: isSelected ? 1.5 : 1,
+                          backgroundColor: isSelected
+                            ? primaryColor + '14'
+                            : 'transparent',
+                          opacity: isDisabled ? 0.45 : pressed ? 0.72 : 1,
+                        },
+                      ]}
+                    >
+                      <ThemedText
+                        style={[
+                          styles.bookOptionLabel,
+                          { color: isSelected ? primaryColor : textColor },
+                          isDisabled && styles.disabledBookText,
+                        ]}
+                      >
+                        {TAFSEER_ARABIC_LABEL[bookKey]}
+                      </ThemedText>
+                      {isDownloaded ? (
+                        <CheckCircleIcon
+                          size={12}
+                          weight="fill"
+                          color={primaryColor}
+                        />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            ) : null}
+          </View>
+
+          {activeMode === 'word' && wordText ? (
+            <View
+              style={[
+                styles.wordHeaderBox,
+                {
+                  backgroundColor: isDark
+                    ? primaryColor + '14'
+                    : primaryColor + '0A',
+                  borderColor: primaryColor + '28',
+                },
+              ]}
+            >
+              <ThemedText style={[styles.wordEyebrow, { color: primaryColor }]}>
+                الكلمة المختارة
+              </ThemedText>
+              <ThemedText
+                style={[styles.selectedWordText, { color: textColor }]}
+              >
+                {wordText}
+              </ThemedText>
+            </View>
+          ) : null}
+
+          {loading ? (
+            <View style={styles.loadingState}>
+              <ActivityIndicator size="large" color={tintColor} />
+              <ThemedText style={[styles.loadingHint, { color: iconColor }]}>
+                جارٍ تحميل {TAFSEER_ARABIC_LABEL[selectedBook]}...
+              </ThemedText>
+            </View>
+          ) : error && !tafseerData ? (
+            <ThemedView
+              style={[
+                styles.notDownloadedCard,
+                {
+                  backgroundColor: cardColor,
+                  borderColor: hairlineColor,
+                },
+              ]}
+            >
+              <CloudSlashIcon size={28} color={primaryColor} />
+              <ThemedText type="defaultSemiBold" style={styles.errorTitle}>
+                تعذّر تحميل التفسير
+              </ThemedText>
+              <ThemedText style={[styles.errorSubtitle, { color: iconColor }]}>
+                تحقق من اتصال الإنترنت أو افتح التنزيلات لحفظ الكتاب دون اتصال.
+              </ThemedText>
+              <ThemedText style={[styles.errorDetail, { color: iconColor }]}>
+                {error}
+              </ThemedText>
+
+              <View style={styles.errorActionsRow}>
+                <ThemedButton
+                  inline
+                  variant="primary"
+                  style={styles.errorActionBtn}
+                  onPress={() => setRetryTick((t) => t + 1)}
+                  accessibilityLabel="إعادة المحاولة"
+                >
+                  <ArrowClockwiseIcon size={16} color="#ffffff" />
+                  {'إعادة المحاولة'}
+                </ThemedButton>
+
+                <ThemedButton
+                  inline
+                  variant="outlined-primary"
+                  style={styles.errorActionBtn}
+                  onPress={() => {
+                    onRequestClose?.();
+                    router.push('/downloads');
+                  }}
+                  accessibilityLabel="التنزيلات"
+                >
+                  <DownloadSimpleIcon size={16} color={primaryColor} />
+                  {'التنزيلات'}
+                </ThemedButton>
+              </View>
+            </ThemedView>
+          ) : tafseerData ? (
+            <View style={styles.tafseerBody}>
+              {displayedParagraphs.map((paragraph, idx) => (
+                <ThemedText
+                  key={idx}
+                  style={[styles.tafseerParagraph, { color: textColor }]}
+                >
+                  {paragraph}
+                </ThemedText>
+              ))}
+            </View>
+          ) : (
+            <ThemedText style={{ textAlign: 'center', padding: 20 }}>
+              لا يوجد تفسير لهذه الآية
+            </ThemedText>
+          )}
+        </>
       )}
     </ThemedView>
   );
