@@ -16,20 +16,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Widget artwork pipeline that copies shared icons and surah glyphs into `widgetsDirectory`, plus app-rendered multi-ring PNGs for an exact cross-platform ring design
 - Branded widget-picker preview images for all three Android widgets via a local config plugin
 - Widget snapshot tests and PNG ring-renderer tests
+- **3-mode Book View (`bookViewMode`)** for wide/landscape/tablet/foldable screens: `صفحة واحدة` (`single`), `صفحتان` (`double` open-book spread), and `مصحف + تفسير` (`tafseer` — Mushaf page on the left with a scrollable companion Tafseer pane on the right), switchable from both Settings (`وضع عرض الكتاب`) and the reader `المزيد` bottom sheet (`عرض الكتاب`)
+- **Arabic Surah Info for all 114 Surahs** (`assets/quran-metadata/shared/surah-info-ar.json`, sourced from QUL chapters metadata and Al-Bitaqat), accessible from both the `(i)` info button on every Surah card (`SurahInfoSheet`) and the `عن السورة` tab inside Tafseer and the split pane
+- Shared Arabic singular/dual/plural formatting helper (`utils/arabicPlural.ts`) applied across `SurahInfoSheet`, `SurahCard`, downloads, and daily tracker
 
 ### Changed
 
 - Replaced the legacy `react-native-android-widget` implementation with `expo-widgets` 58.x, including an SDK 58 config plugin setup
 - Reworked widget layouts for RTL alignment, light/dark palettes, and the new ivory/emerald card design
 - Redesigned the Android reading notification as a compact RTL ongoing notification on a silent, lock-screen-visible channel, with a dedicated tight white notification icon and trimmed widget app-icon badges
-- Upgraded `open-quran-view` to `1.0.0-rc.5` from npm and removed the local patch script
+- Upgraded `open-quran-view` to `1.0.0-rc.6` from npm (incorporates the upstream React Native `baseFontSize` divisor fix `1.7 -> 1.42`) and removed the local font-size patch from `scripts/patch-open-quran-view.mjs`
 - Foldable spreads now fill the available height and centre the two pages as an open book; multi-surah pages no longer clip glyphs
-- Refreshed all documentation screenshots, widget design assets, docs pages, and README
+- Refined the Surah Info sheet header with a calm editorial header and 3-column metadata strip, and removed the top ayah tag strip from the companion Tafseer split pane
+- Refreshed documentation pages (`README.md`, `CHANGELOG.md`, `mushaf_interface.md`, `tafseer.md`, `lists.md`, `settings.md`, `top_menu.md`) and screenshots for double-page spread, Mushaf + Tafseer split view, Arabic Surah Info sheet, and Settings
 - Widget updates now sync automatically from page, riwaya, wird, theme, and live-layer changes
 
 ### Fixed
 
 - Corrected the surah calligraphy glyph to match the current surah (for example, page 57 now shows the Surah 3 / آل عمران glyph instead of the Surah 57 glyph)
+- Fixed Settings selector rows where the selected value overlapped the row title (`app/(tabs)/(more)/settings.tsx`)
 - Removed the obsolete Khatm widget, which had no corresponding in-app feature
 - Fixed stale copied widget artwork by using versioned filenames for the new bare icon assets
 

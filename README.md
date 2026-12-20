@@ -62,12 +62,12 @@ It emphasizes performance, offline access, and a distraction-free experience, po
 ### Key Features
 
 - **Swipeable Navigation** – Move between pages smoothly with gestures.
-- **Offline Access** – Cache Quran pages and Tafseer data for full offline use.
-- **Dynamic Tafseer Popups** – Resize Tafseer sections with drag gestures.
+- **Offline Access** – Cache Quran pages and **12 Tafseer books** for full offline use.
+- **Dynamic Tafseer & Surah Info** – Long-press any word or ayah for word/ayah Tafseer and **Surah Info**, or explore **Arabic Surah Info for all 114 Surahs** directly from the Surah index.
 - **Optimized Image Loading** – Uses `expo-image` for efficient memory handling.
 - **Home-screen Widgets** – Continue reading, reading position, and a quiet-emerald daily Wird widget (hero today ring with month and 90-day bars) on Android and iOS.
 - **Live Lock Layer** – iOS Live Activity and a silent Android ongoing notification with RTL layouts and lock-screen visibility.
-- **Foldable & Tablet Ready** – Full-height phone pages, and centered two-page book spreads on wide and foldable screens.
+- **3-Mode Book View (Tablet & Foldable Ready)** – Switch seamlessly between **Single Page**, **Double Page** (open-book spread), and **Mushaf + Tafseer** companion split view on wide, landscape, tablet, and foldable screens.
 - **Lightweight State Management** – Powered by **Jotai** atoms.
 - **Cross-Platform Ready** – One codebase for Android, iOS, Web, and macOS.
 
@@ -102,10 +102,19 @@ It emphasizes performance, offline access, and a distraction-free experience, po
 ## App Screenshots
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/main-screen.png" alt="Main reading interface" width="250" />
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/dark-mode.png" alt="Dark mode" width="250" />
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/tafseer-popup.png" alt="Tafseer popup" width="250" />
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/sura-index.png" alt="Surah index" width="250" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/main-screen.png" alt="Main reading interface" width="220" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/dark-mode.png" alt="Dark mode" width="220" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/tafseer-popup.png" alt="Tafseer popup" width="220" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/surah-info-sheet.png" alt="Arabic Surah Info sheet" width="220" />
+</div>
+
+### Book View & Split Tafseer (Tablet / Foldable)
+
+On wide, landscape, tablet, and foldable screens, choose between **Single Page**, **Double Page** (open-book spread), and **Mushaf + Tafseer** (page on the left with a scrollable companion Tafseer pane on the right).
+
+<div align="center">
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/book-double-page.png" alt="Double-page open-book spread" width="460" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/book-split-tafseer.png" alt="Mushaf + Tafseer companion split view" width="460" />
 </div>
 
 ### Home-screen Widgets
