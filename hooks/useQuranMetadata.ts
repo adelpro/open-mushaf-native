@@ -31,15 +31,98 @@ type FamilyMetadata = {
 
 const metadataCacheByFamily: Partial<Record<'hafs' | 'warsh', FamilyMetadata>> =
   {};
+const familyMetadataPromises: Partial<
+  Record<'hafs' | 'warsh', Promise<FamilyMetadata>>
+> = {};
 let cachedQuranData: QuranText[] | null = null;
+let quranDataPromise: Promise<QuranText[]> | null = null;
+
+function loadFamilyMetadata(family: 'hafs' | 'warsh'): Promise<FamilyMetadata> {
+  const cached = metadataCacheByFamily[family];
+  if (cached) return Promise.resolve(cached);
+
+  const inFlight = familyMetadataPromises[family];
+  if (inFlight) return inFlight;
+
+  const promise = (
+    family === 'hafs'
+      ? Promise.all([
+          import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/thumn.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/hizb.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/surah.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/aya.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/specs.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/chapter.json'),
+        ])
+      : Promise.all([
+          import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/thumn.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/hizb.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/surah.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/aya.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/specs.json'),
+          import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/chapter.json'),
+        ])
+  )
+    .then(
+      ([
+        thumnModule,
+        hizbModule,
+        surahModule,
+        ayaModule,
+        specsModule,
+        chapterModule,
+      ]) => {
+        const familyMeta: FamilyMetadata = {
+          thumnData: thumnModule.default,
+          hizbData: hizbModule.default,
+          surahData: surahModule.default as Surah[],
+          ayaData: ayaModule.default.coordinates as Page[],
+          specsData: specsModule.default,
+          chapterData: chapterModule.default,
+        };
+        metadataCacheByFamily[family] = familyMeta;
+        return familyMeta;
+      },
+    )
+    .catch((err) => {
+      delete familyMetadataPromises[family];
+      throw err;
+    });
+
+  familyMetadataPromises[family] = promise;
+  return promise;
+}
+
+function loadQuranTextData(): Promise<QuranText[]> {
+  if (cachedQuranData) return Promise.resolve(cachedQuranData);
+  if (quranDataPromise) return quranDataPromise;
+
+  const promise = loadCompressedJsonAsset<QuranText[]>(QURAN_TEXT_GZ_ASSET)
+    .then((data) => {
+      cachedQuranData = data;
+      return data;
+    })
+    .catch((err) => {
+      quranDataPromise = null;
+      throw err;
+    });
+
+  quranDataPromise = promise;
+  return promise;
+}
 
 /**
  * Hook to load and manage various Quranic metadata securely from local JSON assets.
  * Evaluates the active `mushafRiwaya` (Hafs/Warsh) atom and loads the respective data dynamically.
+ * Pass `{ includeQuranText: true }` only on screens that need full verse text (search/navigation)
+ * so the reader avoids decompressing and retaining `quran.json.gz` in memory on startup.
  *
  * @returns An object loaded with typed metadata payloads (`thumnData`, `hizbData`, `surahData`, etc.) alongside loading/error states.
  */
-export function useQuranMetadata(): QuranMetadata {
+export function useQuranMetadata(options?: {
+  includeQuranText?: boolean;
+}): QuranMetadata {
+  const includeQuranText = options?.includeQuranText ?? false;
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const family: 'hafs' | 'warsh' =
     mushafRiwayaValue === 'warsh' || mushafRiwayaValue === 'warsh-madani'
@@ -47,7 +130,9 @@ export function useQuranMetadata(): QuranMetadata {
       : 'hafs';
 
   const initialFamilyCache = metadataCacheByFamily[family];
-  const initialReady = Boolean(initialFamilyCache && cachedQuranData);
+  const initialReady = Boolean(
+    initialFamilyCache && (!includeQuranText || cachedQuranData),
+  );
 
   const [thumnData, setThumnData] = useState<Thumn[]>(
     () => initialFamilyCache?.thumnData ?? [],
@@ -75,14 +160,16 @@ export function useQuranMetadata(): QuranMetadata {
 
   useEffect(() => {
     const cachedFamily = metadataCacheByFamily[family];
-    if (cachedFamily && cachedQuranData) {
+    if (cachedFamily && (!includeQuranText || cachedQuranData)) {
       setThumnData(cachedFamily.thumnData);
       setHizbData(cachedFamily.hizbData);
       setSurahData(cachedFamily.surahData);
       setAyaData(cachedFamily.ayaData);
       setSpecsData(cachedFamily.specsData);
       setChapterData(cachedFamily.chapterData);
-      setQuranData(cachedQuranData);
+      if (cachedQuranData) {
+        setQuranData(cachedQuranData);
+      }
       setError(null);
       setIsLoading(false);
       return;
@@ -95,64 +182,12 @@ export function useQuranMetadata(): QuranMetadata {
         setIsLoading(true);
         setError(null);
 
-        let familyMeta = metadataCacheByFamily[family];
-        if (!familyMeta) {
-          if (family === 'hafs') {
-            const [
-              thumnModule,
-              hizbModule,
-              surahModule,
-              ayaModule,
-              specsModule,
-              chapterModule,
-            ] = await Promise.all([
-              import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/thumn.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/hizb.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/surah.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/aya.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/specs.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-hafs-assim/chapter.json'),
-            ]);
-            familyMeta = {
-              thumnData: thumnModule.default,
-              hizbData: hizbModule.default,
-              surahData: surahModule.default as Surah[],
-              ayaData: ayaModule.default.coordinates as Page[],
-              specsData: specsModule.default,
-              chapterData: chapterModule.default,
-            };
-          } else {
-            const [
-              thumnModule,
-              hizbModule,
-              surahModule,
-              ayaModule,
-              specsModule,
-              chapterModule,
-            ] = await Promise.all([
-              import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/thumn.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/hizb.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/surah.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/aya.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/specs.json'),
-              import('@/assets/quran-metadata/mushaf-elmadina-warsh-azrak/chapter.json'),
-            ]);
-            familyMeta = {
-              thumnData: thumnModule.default,
-              hizbData: hizbModule.default,
-              surahData: surahModule.default as Surah[],
-              ayaData: ayaModule.default.coordinates as Page[],
-              specsData: specsModule.default,
-              chapterData: chapterModule.default,
-            };
-          }
-          metadataCacheByFamily[family] = familyMeta;
-        }
-
-        if (!cachedQuranData) {
-          cachedQuranData =
-            await loadCompressedJsonAsset<QuranText[]>(QURAN_TEXT_GZ_ASSET);
-        }
+        const [familyMeta, loadedQuranData] = await Promise.all([
+          loadFamilyMetadata(family),
+          includeQuranText
+            ? loadQuranTextData()
+            : Promise.resolve(cachedQuranData),
+        ]);
 
         if (!active) return;
 
@@ -162,7 +197,9 @@ export function useQuranMetadata(): QuranMetadata {
         setAyaData(familyMeta.ayaData);
         setSpecsData(familyMeta.specsData);
         setChapterData(familyMeta.chapterData);
-        setQuranData(cachedQuranData);
+        if (loadedQuranData) {
+          setQuranData(loadedQuranData);
+        }
       } catch (err) {
         if (!active) return;
         console.error(err);
@@ -179,7 +216,7 @@ export function useQuranMetadata(): QuranMetadata {
     return () => {
       active = false;
     };
-  }, [family]);
+  }, [family, includeQuranText]);
 
   return {
     thumnData,

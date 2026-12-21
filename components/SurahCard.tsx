@@ -2,9 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { InfoIcon } from 'phosphor-react-native';
 
 import IslamicMarkSVG from '@/assets/svgs/islamic-mark.svg';
+import { InfoIcon } from '@/components/icons';
 import { useColors, useResponsiveLayout } from '@/hooks';
 import { Surah } from '@/types';
 import { ARABIC_NOUNS, formatArabicCount } from '@/utils/arabicPlural';

@@ -1,0 +1,69 @@
+/**
+ * Centralized re-exports for the Phosphor icons used by this app.
+ * Importing directly from `phosphor-react-native/src/icons/*` keeps Metro from
+ * loading all 1,500+ icons from the root barrel (avoiding EMFILE on Windows and
+ * drastically shrinking dev bundles) while remaining fully TypeScript-checked.
+ */
+export { ArrowClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowClockwise';
+export { ArrowLeftIcon } from 'phosphor-react-native/src/icons/ArrowLeft';
+export { ArrowRightIcon } from 'phosphor-react-native/src/icons/ArrowRight';
+export { ArrowsClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowsClockwise';
+export { ArrowsDownUpIcon } from 'phosphor-react-native/src/icons/ArrowsDownUp';
+export { ArrowsInSimpleIcon } from 'phosphor-react-native/src/icons/ArrowsInSimple';
+export { ArrowsLeftRightIcon } from 'phosphor-react-native/src/icons/ArrowsLeftRight';
+export { ArrowsOutSimpleIcon } from 'phosphor-react-native/src/icons/ArrowsOutSimple';
+export { ArrowUpRightIcon } from 'phosphor-react-native/src/icons/ArrowUpRight';
+export { BellIcon } from 'phosphor-react-native/src/icons/Bell';
+export { BookBookmarkIcon } from 'phosphor-react-native/src/icons/BookBookmark';
+export { BookmarkSimpleIcon } from 'phosphor-react-native/src/icons/BookmarkSimple';
+export { BookOpenIcon } from 'phosphor-react-native/src/icons/BookOpen';
+export { BookOpenTextIcon } from 'phosphor-react-native/src/icons/BookOpenText';
+export { BroadcastIcon } from 'phosphor-react-native/src/icons/Broadcast';
+export { CalendarIcon } from 'phosphor-react-native/src/icons/Calendar';
+export { CaretDownIcon } from 'phosphor-react-native/src/icons/CaretDown';
+export { CaretLeftIcon } from 'phosphor-react-native/src/icons/CaretLeft';
+export { CaretUpIcon } from 'phosphor-react-native/src/icons/CaretUp';
+export { CheckCircleIcon } from 'phosphor-react-native/src/icons/CheckCircle';
+export { CheckIcon } from 'phosphor-react-native/src/icons/Check';
+export { ClockIcon } from 'phosphor-react-native/src/icons/Clock';
+export { CloudSlashIcon } from 'phosphor-react-native/src/icons/CloudSlash';
+export { CodeIcon } from 'phosphor-react-native/src/icons/Code';
+export { ColumnsIcon } from 'phosphor-react-native/src/icons/Columns';
+export { CompassIcon } from 'phosphor-react-native/src/icons/Compass';
+export { DotsThreeIcon } from 'phosphor-react-native/src/icons/DotsThree';
+export { DotsThreeOutlineIcon } from 'phosphor-react-native/src/icons/DotsThreeOutline';
+export { DownloadSimpleIcon } from 'phosphor-react-native/src/icons/DownloadSimple';
+export { EyeIcon } from 'phosphor-react-native/src/icons/Eye';
+export { FileTextIcon } from 'phosphor-react-native/src/icons/FileText';
+export { GaugeIcon } from 'phosphor-react-native/src/icons/Gauge';
+export { GitBranchIcon } from 'phosphor-react-native/src/icons/GitBranch';
+export { HashIcon } from 'phosphor-react-native/src/icons/Hash';
+export { HeadphonesIcon } from 'phosphor-react-native/src/icons/Headphones';
+export { InfoIcon } from 'phosphor-react-native/src/icons/Info';
+export { ListBulletsIcon } from 'phosphor-react-native/src/icons/ListBullets';
+export { MagnifyingGlassIcon } from 'phosphor-react-native/src/icons/MagnifyingGlass';
+export { MinusIcon } from 'phosphor-react-native/src/icons/Minus';
+export { MoonIcon } from 'phosphor-react-native/src/icons/Moon';
+export { PaintBrushIcon } from 'phosphor-react-native/src/icons/PaintBrush';
+export { PaletteIcon } from 'phosphor-react-native/src/icons/Palette';
+export { PaperPlaneTiltIcon } from 'phosphor-react-native/src/icons/PaperPlaneTilt';
+export { PauseIcon } from 'phosphor-react-native/src/icons/Pause';
+export { PencilSimpleIcon } from 'phosphor-react-native/src/icons/PencilSimple';
+export { PlayIcon } from 'phosphor-react-native/src/icons/Play';
+export { PlusIcon } from 'phosphor-react-native/src/icons/Plus';
+export { PushPinIcon } from 'phosphor-react-native/src/icons/PushPin';
+export { QuestionIcon } from 'phosphor-react-native/src/icons/Question';
+export { RepeatIcon } from 'phosphor-react-native/src/icons/Repeat';
+export { ShareNetworkIcon } from 'phosphor-react-native/src/icons/ShareNetwork';
+export { SkipBackIcon } from 'phosphor-react-native/src/icons/SkipBack';
+export { SkipForwardIcon } from 'phosphor-react-native/src/icons/SkipForward';
+export { SlidersHorizontalIcon } from 'phosphor-react-native/src/icons/SlidersHorizontal';
+export { SparkleIcon } from 'phosphor-react-native/src/icons/Sparkle';
+export { SpeakerHighIcon } from 'phosphor-react-native/src/icons/SpeakerHigh';
+export { SunIcon } from 'phosphor-react-native/src/icons/Sun';
+export { TextAaIcon } from 'phosphor-react-native/src/icons/TextAa';
+export { TextTIcon } from 'phosphor-react-native/src/icons/TextT';
+export { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
+export { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
+export { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
+export { XIcon } from 'phosphor-react-native/src/icons/X';

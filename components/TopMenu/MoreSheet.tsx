@@ -6,8 +6,8 @@ import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 import { useAtom, useSetAtom } from 'jotai/react';
-import { PushPinIcon } from 'phosphor-react-native';
 
+import { PushPinIcon } from '@/components/icons';
 import { ThemedText } from '@/components/ThemedText';
 import { NativeBottomSheet } from '@/components/ui';
 import { useResponsiveLayout } from '@/hooks';

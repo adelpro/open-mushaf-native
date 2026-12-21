@@ -1,8 +1,7 @@
 import React from 'react';
 import { StyleSheet } from 'react-native';
 
-import { BookOpenIcon, WarningCircleIcon } from 'phosphor-react-native';
-
+import { BookOpenIcon, WarningCircleIcon } from '@/components/icons';
 import { useColors } from '@/hooks';
 
 import { ThemedText } from './ThemedText';

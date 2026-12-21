@@ -12,15 +12,6 @@ import {
 
 import * as Linking from 'expo-linking';
 import { router } from 'expo-router';
-import {
-  BellIcon,
-  BookOpenIcon,
-  FileTextIcon,
-  QuestionIcon,
-  ShareNetworkIcon,
-  SlidersHorizontalIcon,
-  XIcon,
-} from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import BookmarkSVG from '@/assets/svgs/bookmark.svg';
@@ -33,6 +24,15 @@ import SettingsSVG from '@/assets/svgs/settings.svg';
 import ShareSVG from '@/assets/svgs/share.svg';
 import WelcomeSVG from '@/assets/svgs/welcome.svg';
 import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
+import {
+  BellIcon,
+  BookOpenIcon,
+  FileTextIcon,
+  QuestionIcon,
+  ShareNetworkIcon,
+  SlidersHorizontalIcon,
+  XIcon,
+} from '@/components/icons';
 import { useColors, useResponsiveLayout } from '@/hooks';
 import { isWeb } from '@/utils/isWeb';
 

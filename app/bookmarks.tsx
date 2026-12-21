@@ -9,14 +9,14 @@ import {
 
 import { Stack, useRouter } from 'expo-router';
 import { useAtom } from 'jotai/react';
+
+import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
 import {
   BookmarkSimpleIcon,
   PlusIcon,
   TrashIcon,
   XIcon,
-} from 'phosphor-react-native';
-
-import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
+} from '@/components/icons';
 import { useColors, useCurrentPage, useResponsiveLayout } from '@/hooks';
 import { Bookmark, bookmarks as bookmarksAtom } from '@/jotai/atoms';
 

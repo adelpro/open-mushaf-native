@@ -2,6 +2,8 @@ import React from 'react';
 import { View } from 'react-native';
 
 import { router } from 'expo-router';
+import * as Progress from 'react-native-progress';
+
 import {
   ArrowsInSimpleIcon,
   ArrowsOutSimpleIcon,
@@ -10,8 +12,7 @@ import {
   CompassIcon,
   HeadphonesIcon,
   MagnifyingGlassIcon,
-} from 'phosphor-react-native';
-import * as Progress from 'react-native-progress';
+} from '@/components/icons';
 
 import type { TopMenuActionId } from './actionsRegistry';
 import { styles } from './styles';

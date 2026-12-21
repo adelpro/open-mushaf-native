@@ -3,13 +3,13 @@ import { StyleSheet } from 'react-native';
 
 import { Tabs } from 'expo-router';
 import { useAtomValue } from 'jotai/react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import {
   BookOpenIcon,
   DotsThreeOutlineIcon,
   ListBulletsIcon,
-} from 'phosphor-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+} from '@/components/icons';
 import { useColors } from '@/hooks';
 import { bottomMenuState } from '@/jotai/atoms';
 

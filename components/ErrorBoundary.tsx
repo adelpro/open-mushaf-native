@@ -10,8 +10,8 @@ import {
 
 import * as Updates from 'expo-updates';
 import { getDefaultStore } from 'jotai';
-import { BookOpenIcon } from 'phosphor-react-native';
 
+import { BookOpenIcon } from '@/components/icons';
 import {
   DEFAULT_PAPER,
   resolveAppPalette,

@@ -4,6 +4,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 import { OpenQuranViewRN } from 'open-quran-view/view/rn';
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -17,10 +20,7 @@ import {
   MagnifyingGlassIcon,
   PaletteIcon,
   SparkleIcon,
-} from 'phosphor-react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+} from '@/components/icons';
 import { ThemedText } from '@/components/ThemedText';
 import { ThemedView } from '@/components/ThemedView';
 import {

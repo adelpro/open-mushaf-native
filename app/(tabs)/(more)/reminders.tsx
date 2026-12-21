@@ -15,18 +15,6 @@ import uuid from 'expo-modules-core/src/uuid';
 import { Stack } from 'expo-router';
 import { useAtom } from 'jotai';
 import {
-  BellIcon,
-  BookOpenIcon,
-  CalendarIcon,
-  ClockIcon,
-  MoonIcon,
-  PencilSimpleIcon,
-  PlusIcon,
-  TrashIcon,
-  WarningCircleIcon,
-  XIcon,
-} from 'phosphor-react-native';
-import {
   checkPermission as checkExactAlarmPermission,
   getPermission as openExactAlarmPermissionSettings,
 } from 'react-native-schedule-exact-alarm-permission';
@@ -39,6 +27,18 @@ import {
   ThemedView,
   TimePicker,
 } from '@/components';
+import {
+  BellIcon,
+  BookOpenIcon,
+  CalendarIcon,
+  ClockIcon,
+  MoonIcon,
+  PencilSimpleIcon,
+  PlusIcon,
+  TrashIcon,
+  WarningCircleIcon,
+  XIcon,
+} from '@/components/icons';
 import { ERROR_MESSAGES } from '@/constants/errorMessages';
 import { useColors } from '@/hooks';
 import { remindersAtom } from '@/jotai/atoms';

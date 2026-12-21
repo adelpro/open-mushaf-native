@@ -2,10 +2,10 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { useAtom } from 'jotai/react';
-import { CaretDownIcon, CaretUpIcon } from 'phosphor-react-native';
 
 import datasetsMetadata from '@/assets/datasets-metadata.json';
 import { ExternalLink, Seo, ThemedText, ThemedView } from '@/components';
+import { CaretDownIcon, CaretUpIcon } from '@/components/icons';
 import { useColors, useResponsiveLayout } from '@/hooks';
 import { aboutExpandedSections } from '@/jotai/atoms';
 import { ExternalLinkType } from '@/types';

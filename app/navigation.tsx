@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { ActivityIndicator, StyleSheet } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { BookOpenIcon, FileTextIcon } from 'phosphor-react-native';
 
 import {
   PageNavigator,
@@ -11,6 +10,7 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
+import { BookOpenIcon, FileTextIcon } from '@/components/icons';
 import {
   useColors,
   useCurrentPage,
@@ -29,7 +29,7 @@ export default function Navigation() {
   const { iconColor, cardColor, primaryColor, tintColor } = useColors();
   const { contentMaxWidth } = useResponsiveLayout();
   const { surahData, specsData, quranData, isLoading, error } =
-    useQuranMetadata();
+    useQuranMetadata({ includeQuranText: true });
   const { defaultNumberOfPages } = specsData;
   useEffect(() => {
     if (isLoading || error) return;

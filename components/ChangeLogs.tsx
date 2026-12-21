@@ -1,9 +1,8 @@
 import { useEffect, useMemo } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { CheckCircleIcon, SparkleIcon } from 'phosphor-react-native';
-
 import changeLogsJSON from '@/assets/changelogs.json';
+import { CheckCircleIcon, SparkleIcon } from '@/components/icons';
 import { ThemedButton } from '@/components/ThemedButton';
 import { ThemedText } from '@/components/ThemedText';
 import { NativeBottomSheet } from '@/components/ui';

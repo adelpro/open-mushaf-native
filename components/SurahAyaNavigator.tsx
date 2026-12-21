@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { FlatList, Modal, StyleSheet, TouchableOpacity } from 'react-native';
 
-import { CaretDownIcon, XIcon } from 'phosphor-react-native';
-
+import { CaretDownIcon, XIcon } from '@/components/icons';
 import { useQuranMetadata, useResponsiveLayout } from '@/hooks';
 import { Surah } from '@/types';
 import { isWeb } from '@/utils';

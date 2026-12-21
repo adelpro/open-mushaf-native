@@ -1,8 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { CheckCircleIcon, CheckIcon } from 'phosphor-react-native';
-
+import { CheckCircleIcon, CheckIcon } from '@/components/icons';
 import {
   getMushafEdition,
   MUSHAF_EDITIONS,

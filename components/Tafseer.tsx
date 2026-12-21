@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { useAtom } from 'jotai/react';
+
 import {
   ArrowClockwiseIcon,
   BookBookmarkIcon,
@@ -14,8 +15,7 @@ import {
   DownloadSimpleIcon,
   InfoIcon,
   TextAaIcon,
-} from 'phosphor-react-native';
-
+} from '@/components/icons';
 import {
   AYAH_TAFSEERS_LIST,
   DEFAULT_TAFSEER,

@@ -15,9 +15,9 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 import { getFirstVerseOfPage } from 'open-quran-view/view/rn';
-import { XIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { XIcon } from '@/components/icons';
 import { type PaletteMode, resolveMushafSurface } from '@/constants';
 import {
   useAppColorScheme,

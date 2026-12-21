@@ -11,6 +11,18 @@ import {
 
 import * as StoreReview from 'expo-store-review';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
+import { ScrollView } from 'react-native-gesture-handler';
+
+import {
+  AwesomeSlider,
+  RiwayaSelector,
+  SegmentedControl,
+  SegmentedControlWithDisabled,
+  Seo,
+  ThemedButton,
+  ThemedText,
+  ThemedView,
+} from '@/components';
 import {
   BellIcon,
   BookOpenIcon,
@@ -29,19 +41,7 @@ import {
   SunIcon,
   TextAaIcon,
   XIcon,
-} from 'phosphor-react-native';
-import { ScrollView } from 'react-native-gesture-handler';
-
-import {
-  AwesomeSlider,
-  RiwayaSelector,
-  SegmentedControl,
-  SegmentedControlWithDisabled,
-  Seo,
-  ThemedButton,
-  ThemedText,
-  ThemedView,
-} from '@/components';
+} from '@/components/icons';
 import { NativeBottomSheet, NativeSwitch } from '@/components/ui';
 import {
   type AppearanceColorScheme,

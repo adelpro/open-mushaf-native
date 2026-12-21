@@ -2,9 +2,9 @@ import React from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { ArrowRightIcon, BookOpenIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArrowRightIcon, BookOpenIcon } from '@/components/icons';
 import { useAppColorScheme, useColors, useResponsiveLayout } from '@/hooks';
 
 import { ThemedText } from './ThemedText';

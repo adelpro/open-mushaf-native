@@ -4,14 +4,6 @@ import { Modal, ScrollView, StyleSheet, TouchableOpacity } from 'react-native';
 
 import { Stack } from 'expo-router';
 import { useAtom, useSetAtom } from 'jotai/react';
-import {
-  ArrowsClockwiseIcon,
-  BookOpenIcon,
-  InfoIcon,
-  MinusIcon,
-  PlusIcon,
-  XIcon,
-} from 'phosphor-react-native';
 
 import {
   ReadingChart,
@@ -20,6 +12,14 @@ import {
   ThemedText,
   ThemedView,
 } from '@/components';
+import {
+  ArrowsClockwiseIcon,
+  BookOpenIcon,
+  InfoIcon,
+  MinusIcon,
+  PlusIcon,
+  XIcon,
+} from '@/components/icons';
 import {
   useColors,
   useCurrentPage,

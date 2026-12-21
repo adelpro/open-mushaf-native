@@ -1,10 +1,7 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 
-import {
-  MagnifyingGlassIcon,
-  SlidersHorizontalIcon,
-} from 'phosphor-react-native';
+import { MagnifyingGlassIcon, SlidersHorizontalIcon } from '@/components/icons';
 
 import { ThemedTextInput } from './ThemedTextInput';
 import { ThemedView } from './ThemedView';

@@ -36,7 +36,7 @@ export default function Search() {
     quranData,
     isLoading: metadataLoading,
     error: metadataError,
-  } = useQuranMetadata();
+  } = useQuranMetadata({ includeQuranText: true });
   const { tintColor, primaryColor, secondaryColor, dangerColor } = useColors();
 
   const [morphologyData, setMorphologyData] = useState<MorphologyAya[] | null>(

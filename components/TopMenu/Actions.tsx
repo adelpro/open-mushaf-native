@@ -6,8 +6,8 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
-import { DotsThreeIcon } from 'phosphor-react-native';
 
+import { DotsThreeIcon } from '@/components/icons';
 import {
   audioPlayerVisible,
   bottomMenuState,

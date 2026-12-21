@@ -9,8 +9,7 @@ import {
   InfoIcon,
   MagnifyingGlassIcon,
   TextTIcon,
-} from 'phosphor-react-native';
-
+} from '@/components/icons';
 import { useColors } from '@/hooks';
 import { SearchOptions } from '@/types';
 

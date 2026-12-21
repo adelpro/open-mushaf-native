@@ -11,6 +11,8 @@ import {
 
 import { useAtom, useAtomValue } from 'jotai/react';
 import { getFirstVerseOfPage } from 'open-quran-view/view/rn';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import {
   CheckIcon,
   DotsThreeIcon,
@@ -22,9 +24,7 @@ import {
   SkipBackIcon,
   SkipForwardIcon,
   XIcon,
-} from 'phosphor-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+} from '@/components/icons';
 import { NativeBottomSheet } from '@/components/ui';
 import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
 import { useQuranAudioPlayer } from '@/hooks/useQuranAudioPlayer';

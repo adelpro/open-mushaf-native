@@ -233,9 +233,13 @@ export function HorizontalMushafPage({
     () => buildSpreadSlots(currentPage, doublePageMode, totalPages),
     [currentPage, doublePageMode, totalPages],
   );
-  const activeSpreadPages = useMemo(
-    () => spreadSlots.find((slot) => slot.isActive)?.pages ?? [],
+  const activeSpreadSlot = useMemo(
+    () => spreadSlots.find((slot) => slot.isActive) ?? spreadSlots[0],
     [spreadSlots],
+  );
+  const activeSpreadPages = useMemo(
+    () => activeSpreadSlot?.pages ?? [],
+    [activeSpreadSlot],
   );
 
   useEffect(() => {
@@ -426,91 +430,55 @@ export function HorizontalMushafPage({
               requiredPages={activeSpreadPages}
               resetKey={`${layout}:${fontVariant ?? 'default'}`}
             >
-              {(getScaleProps) =>
-                spreadSlots.map((slot) => {
-                  const rightPage = slot.pages[0];
-                  const leftPage =
-                    slot.pages.length === 2 ? slot.pages[1] : undefined;
+              {(getScaleProps) => {
+                if (!activeSpreadSlot) return null;
+                const rightPage = activeSpreadSlot.pages[0];
+                const leftPage =
+                  activeSpreadSlot.pages.length === 2
+                    ? activeSpreadSlot.pages[1]
+                    : undefined;
 
-                  return (
-                    <View
-                      key={slot.key}
-                      pointerEvents={slot.isActive ? 'auto' : 'none'}
-                      importantForAccessibility={
-                        slot.isActive ? 'yes' : 'no-hide-descendants'
-                      }
-                      accessibilityElementsHidden={!slot.isActive}
-                      style={[
-                        styles.spreadLayer,
-                        slot.isActive ? styles.activeLayer : styles.hiddenLayer,
-                      ]}
-                    >
-                      {doublePageMode && leftPage !== undefined ? (
-                        <View style={styles.spreadRow}>
-                          <View style={styles.spreadPane}>
-                            <MushafTextScaler fillHeight>
-                              <OpenQuranViewRN
-                                page={leftPage}
-                                mushafLayout={layout}
-                                theme={readerTheme}
-                                backgroundColor={pageBackground}
-                                fit="height"
-                                highlightedWords={highlightedWords}
-                                wordHighlightColor={wordHighlightColor}
-                                highlightedVerse={effectiveHighlightedVerse}
-                                verseHighlightColor={verseHighlightColor}
-                                numberingSystem={numberingSystemValue}
-                                ornamentStyle={ornamentStyleValue}
-                                surahNameFont={surahNameFontValue}
-                                ahkam={ahkamEnabledValue}
-                                fontVariant={fontVariant}
-                                {...getPageSizingProps(leftPage, {
-                                  fillHeight: true,
-                                })}
-                                {...getScaleProps(leftPage)}
-                                onWordLongPress={handleWordLongPress}
-                                {...webWordPressProps}
-                              />
-                            </MushafTextScaler>
-                          </View>
-                          <View
-                            style={[
-                              styles.spineDivider,
-                              { backgroundColor: spineColor },
-                            ]}
-                          />
-                          <View style={styles.spreadPane}>
-                            <MushafTextScaler fillHeight>
-                              <OpenQuranViewRN
-                                page={rightPage}
-                                mushafLayout={layout}
-                                theme={readerTheme}
-                                backgroundColor={pageBackground}
-                                fit="height"
-                                highlightedWords={highlightedWords}
-                                wordHighlightColor={wordHighlightColor}
-                                highlightedVerse={effectiveHighlightedVerse}
-                                verseHighlightColor={verseHighlightColor}
-                                numberingSystem={numberingSystemValue}
-                                ornamentStyle={ornamentStyleValue}
-                                surahNameFont={surahNameFontValue}
-                                ahkam={ahkamEnabledValue}
-                                fontVariant={fontVariant}
-                                {...getPageSizingProps(rightPage, {
-                                  fillHeight: true,
-                                })}
-                                {...getScaleProps(rightPage)}
-                                onWordLongPress={handleWordLongPress}
-                                {...webWordPressProps}
-                              />
-                            </MushafTextScaler>
-                          </View>
+                return (
+                  <View
+                    key={activeSpreadSlot.key}
+                    style={[styles.spreadLayer, styles.activeLayer]}
+                  >
+                    {doublePageMode && leftPage !== undefined ? (
+                      <View style={styles.spreadRow}>
+                        <View style={styles.spreadPane}>
+                          <MushafTextScaler fillHeight>
+                            <OpenQuranViewRN
+                              page={leftPage}
+                              mushafLayout={layout}
+                              theme={readerTheme}
+                              backgroundColor={pageBackground}
+                              fit="height"
+                              highlightedWords={highlightedWords}
+                              wordHighlightColor={wordHighlightColor}
+                              highlightedVerse={effectiveHighlightedVerse}
+                              verseHighlightColor={verseHighlightColor}
+                              numberingSystem={numberingSystemValue}
+                              ornamentStyle={ornamentStyleValue}
+                              surahNameFont={surahNameFontValue}
+                              ahkam={ahkamEnabledValue}
+                              fontVariant={fontVariant}
+                              {...getPageSizingProps(leftPage, {
+                                fillHeight: true,
+                              })}
+                              {...getScaleProps(leftPage)}
+                              onWordLongPress={handleWordLongPress}
+                              {...webWordPressProps}
+                            />
+                          </MushafTextScaler>
                         </View>
-                      ) : (
-                        <View style={styles.singlePane}>
-                          <MushafTextScaler
-                            fillHeight={splitTafseerMode || fillMushafHeight}
-                          >
+                        <View
+                          style={[
+                            styles.spineDivider,
+                            { backgroundColor: spineColor },
+                          ]}
+                        />
+                        <View style={styles.spreadPane}>
+                          <MushafTextScaler fillHeight>
                             <OpenQuranViewRN
                               page={rightPage}
                               mushafLayout={layout}
@@ -527,19 +495,47 @@ export function HorizontalMushafPage({
                               ahkam={ahkamEnabledValue}
                               fontVariant={fontVariant}
                               {...getPageSizingProps(rightPage, {
-                                fillHeight:
-                                  splitTafseerMode || fillMushafHeight,
+                                fillHeight: true,
                               })}
+                              {...getScaleProps(rightPage)}
                               onWordLongPress={handleWordLongPress}
                               {...webWordPressProps}
                             />
                           </MushafTextScaler>
                         </View>
-                      )}
-                    </View>
-                  );
-                })
-              }
+                      </View>
+                    ) : (
+                      <View style={styles.singlePane}>
+                        <MushafTextScaler
+                          fillHeight={splitTafseerMode || fillMushafHeight}
+                        >
+                          <OpenQuranViewRN
+                            page={rightPage}
+                            mushafLayout={layout}
+                            theme={readerTheme}
+                            backgroundColor={pageBackground}
+                            fit="height"
+                            highlightedWords={highlightedWords}
+                            wordHighlightColor={wordHighlightColor}
+                            highlightedVerse={effectiveHighlightedVerse}
+                            verseHighlightColor={verseHighlightColor}
+                            numberingSystem={numberingSystemValue}
+                            ornamentStyle={ornamentStyleValue}
+                            surahNameFont={surahNameFontValue}
+                            ahkam={ahkamEnabledValue}
+                            fontVariant={fontVariant}
+                            {...getPageSizingProps(rightPage, {
+                              fillHeight: splitTafseerMode || fillMushafHeight,
+                            })}
+                            onWordLongPress={handleWordLongPress}
+                            {...webWordPressProps}
+                          />
+                        </MushafTextScaler>
+                      </View>
+                    )}
+                  </View>
+                );
+              }}
             </SharedFitScaleGroup>
           </View>
           {postureCueVisible ? (
@@ -630,10 +626,6 @@ const styles = StyleSheet.create({
   activeLayer: {
     opacity: 1,
     zIndex: 2,
-  },
-  hiddenLayer: {
-    opacity: 0,
-    zIndex: 1,
   },
   singlePane: {
     flex: 1,

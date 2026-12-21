@@ -7,8 +7,7 @@ import {
   useWindowDimensions,
 } from 'react-native';
 
-import { CheckIcon, PencilSimpleIcon } from 'phosphor-react-native';
-
+import { CheckIcon, PencilSimpleIcon } from '@/components/icons';
 import { useColors, useResponsiveLayout } from '@/hooks';
 import { getPaginationRange, isCompactView } from '@/utils/dimensionsUtils';
 

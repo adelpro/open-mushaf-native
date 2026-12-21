@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { Appearance, Platform } from 'react-native';
+import { Appearance, LogBox, Platform } from 'react-native';
 
 import {
   Amiri_400Regular,
@@ -39,6 +39,10 @@ import { configureOpenQuranDataSource } from '@/utils/mushafLayout';
 import { setupNotificationChannel } from '@/utils/notifications';
 
 configureOpenQuranDataSource();
+
+// Third-party dependency (@gorhom/bottom-sheet) passes dependency arrays to
+// Reanimated hooks, which triggers a noisy dev-only warning on native in Reanimated 4.
+LogBox.ignoreLogs(['[Reanimated] Dependencies should only be used on the web']);
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();

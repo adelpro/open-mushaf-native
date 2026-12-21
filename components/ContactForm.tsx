@@ -1,8 +1,7 @@
 import React, { useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
 
-import { PaperPlaneTiltIcon } from 'phosphor-react-native';
-
+import { PaperPlaneTiltIcon } from '@/components/icons';
 import { ERROR_MESSAGES } from '@/constants/errorMessages';
 import { CONTACT_FORM_RATE_LIMIT_CONFIG } from '@/constants/ratelimitConfig';
 import { useColors, useResponsiveLayout } from '@/hooks';

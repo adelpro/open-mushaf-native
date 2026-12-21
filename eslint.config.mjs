@@ -36,6 +36,18 @@ export default defineConfig([
     rules: {
       'prettier/prettier': 'error',
       'react-compiler/react-compiler': 'error',
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'phosphor-react-native',
+              message:
+                "Import icons from '@/components/icons' instead of the root barrel to avoid Metro EMFILE and bundle bloat.",
+            },
+          ],
+        },
+      ],
       'react-hooks/set-state-in-effect': 'off',
       'react-hooks/refs': 'off',
       'react-hooks/immutability': 'off',

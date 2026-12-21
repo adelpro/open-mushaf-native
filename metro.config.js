@@ -12,10 +12,24 @@ config.transformer = {
   babelTransformerPath: require.resolve('react-native-svg-transformer'),
 };
 
+const escapeRegExp = (str) => str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const rootDir = (relPath) =>
+  new RegExp(
+    `^${escapeRegExp(__dirname)}[/\\\\]${relPath.replace(/\//g, '[/\\\\]')}[/\\\\].*`,
+  );
+
 // Module resolution
 config.resolver = {
   ...config.resolver,
-  blockList: [/[/\\]cdn[/\\].*/],
+  blockList: [
+    /[/\\]cdn[/\\].*/,
+    rootDir('dist'),
+    rootDir('docs'),
+    rootDir('screenshots'),
+    rootDir('builds'),
+    rootDir('android/app/build'),
+    rootDir('android/.gradle'),
+  ],
   assetExts: [
     ...new Set([
       ...config.resolver.assetExts.filter((ext) => ext !== 'svg'),

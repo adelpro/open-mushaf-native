@@ -15,15 +15,15 @@ import {
   useRouter,
 } from 'expo-router';
 import { useAtom } from 'jotai/react';
+
+import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
 import {
   CaretDownIcon,
   CaretUpIcon,
   DownloadSimpleIcon,
   TrashIcon,
   XCircleIcon,
-} from 'phosphor-react-native';
-
-import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
+} from '@/components/icons';
 import { RIWAYA_ARABIC_LABEL, RIWAYAT_LIST } from '@/constants';
 import {
   TAFSEER_ARABIC_LABEL,

@@ -3,14 +3,14 @@ import { StyleSheet, TouchableOpacity } from 'react-native';
 
 import { useRouter } from 'expo-router';
 import { useAtom, useSetAtom } from 'jotai/react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
 import {
   ArrowUpRightIcon,
   BookmarkSimpleIcon,
   CaretDownIcon,
   CaretUpIcon,
-} from 'phosphor-react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-
+} from '@/components/icons';
 import {
   READING_BANNER_HEIGHT_CLOSED,
   READING_BANNER_HEIGHT_OPEN,

@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { BookOpenIcon } from 'phosphor-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
@@ -13,6 +12,7 @@ import {
   ThemedView,
   TopTabs,
 } from '@/components';
+import { BookOpenIcon } from '@/components/icons';
 import { useAppColorScheme, useColors, useResponsiveLayout } from '@/hooks';
 import { ListTabs } from '@/types';
 
