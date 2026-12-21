@@ -7,18 +7,22 @@ import { liveReadingEnabled } from '@/jotai/atoms';
 import { syncLiveReading } from '@/services/liveReading';
 import {
   ensureWidgetArtwork,
-  ensureWirdRingArtwork,
+  ensureWidgetRingArtwork,
 } from '@/utils/widgetAssets';
 import { getWidgetSnapshot } from '@/utils/widgetData';
 import ContinueReadingWidget from '@/widgets/ContinueReadingWidget';
 import DailyWirdWidget from '@/widgets/DailyWirdWidget';
+import MushafProgressWidget from '@/widgets/MushafProgressWidget';
 import {
   toContinueReadingProps,
   toDailyWirdProps,
   toLiveReadingProps,
+  toMushafProgressProps,
   toReadingPositionProps,
+  toWirdStatsProps,
 } from '@/widgets/props';
 import ReadingPositionWidget from '@/widgets/ReadingPositionWidget';
+import WirdStatsWidget from '@/widgets/WirdStatsWidget';
 
 export const useUpdateWidgets = () => {
   const updateWidgets = useCallback(async (): Promise<boolean> => {
@@ -26,20 +30,39 @@ export const useUpdateWidgets = () => {
     try {
       const snapshot = getWidgetSnapshot();
       const artwork = await ensureWidgetArtwork(snapshot.surahNumber);
-      const ringArtwork = await ensureWirdRingArtwork(snapshot);
+      const rings = await ensureWidgetRingArtwork(snapshot);
       ReadingPositionWidget.updateSnapshot(
-        toReadingPositionProps(snapshot, artwork),
+        toReadingPositionProps(
+          snapshot,
+          artwork,
+          rings.readingRingLightUri,
+          rings.readingRingDarkUri,
+        ),
       );
       DailyWirdWidget.updateSnapshot(
         toDailyWirdProps(
           snapshot,
           artwork,
-          ringArtwork.lightUri,
-          ringArtwork.darkUri,
+          rings.dailyRingLightUri,
+          rings.dailyRingDarkUri,
         ),
       );
       ContinueReadingWidget.updateSnapshot(
-        toContinueReadingProps(snapshot, artwork),
+        toContinueReadingProps(
+          snapshot,
+          artwork,
+          rings.pageBadgeLightUri,
+          rings.pageBadgeDarkUri,
+        ),
+      );
+      WirdStatsWidget.updateSnapshot(toWirdStatsProps(snapshot, artwork));
+      MushafProgressWidget.updateSnapshot(
+        toMushafProgressProps(
+          snapshot,
+          artwork,
+          rings.mushafRingLightUri,
+          rings.mushafRingDarkUri,
+        ),
       );
 
       const store = getDefaultStore();

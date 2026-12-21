@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { renderWirdRingPng } from '@/utils/wirdRingPng';
+import { renderRingPng, renderWirdRingPng } from '@/utils/wirdRingPng';
 
 const PALETTE = {
   accent: '#1E5243',
@@ -40,5 +40,49 @@ describe('renderWirdRingPng', () => {
       palette: PALETTE,
     });
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(false);
+  });
+});
+
+describe('renderRingPng', () => {
+  const base = {
+    progress: 50,
+    trackColor: '#346c5f',
+    arcColor: '#C2B280',
+    text: '50%',
+    textColor: '#FFFFFF',
+  };
+
+  it('renders a page badge with a centre disc and page number', () => {
+    const png = renderRingPng({
+      ...base,
+      progress: 8.8,
+      disc: { color: '#1E5243', radius: 35.5 },
+      text: '53',
+      textColor: '#FFFFFF',
+    });
+    const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+    expect(view.getUint32(16)).toBe(256);
+    expect(view.getUint32(20)).toBe(256);
+    expect(png.length).toBeGreaterThan(1000);
+  });
+
+  it('supports decimal percentage text for the mushaf ring', () => {
+    const png = renderRingPng({
+      ...base,
+      progress: 8.8,
+      text: '8.8%',
+      textColor: '#1E5243',
+    });
+    expect(Array.from(png.slice(0, 8))).toEqual([
+      137, 80, 78, 71, 13, 10, 26, 10,
+    ]);
+  });
+
+  it('changes output when colours or text change', () => {
+    const a = renderRingPng(base);
+    const b = renderRingPng({ ...base, arcColor: '#9C7C45' });
+    const c = renderRingPng({ ...base, text: '53' });
+    expect(Buffer.from(a).equals(Buffer.from(b))).toBe(false);
+    expect(Buffer.from(a).equals(Buffer.from(c))).toBe(false);
   });
 });

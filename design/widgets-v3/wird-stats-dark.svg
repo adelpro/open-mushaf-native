@@ -3,8 +3,8 @@
 <rect width="360" height="170" rx="28" fill="#2E2E2E"/>
 <g transform="translate(330 14) scale(0.0546875)"><path d="M232 208a8 8 0 0 1-8 8H32a8 8 0 0 1-8-8V48a8 8 0 0 1 16 0v108.69l50.34-50.35a8 8 0 0 1 11.32 0L128 132.69 180.69 80H160a8 8 0 0 1 0-16h40a8 8 0 0 1 8 8v40a8 8 0 0 1-16 0V91.31l-58.34 58.35a8 8 0 0 1-11.32 0L96 123.31l-56 56V200h184a8 8 0 0 1 8 8" fill="#62A49B"/></g>
 <text x="324" y="26" font-family="'TajawalEmbed', 'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="12" font-weight="700" fill="#62A49B" text-anchor="start" direction="rtl">إحصاءات الورد</text>
-<rect x="128" y="12" width="112" height="21" rx="10.5" fill="#252524"/>
-<text x="184" y="25.92" font-family="'TajawalEmbed', 'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="9.5" font-weight="700" fill="#62A49B" text-anchor="middle" direction="rtl">آخر 30 و90 يومًا</text>
+<rect x="108" y="12" width="132" height="21" rx="10.5" fill="#252524"/>
+<text x="174" y="25.74" font-family="'TajawalEmbed', 'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="9" font-weight="700" fill="#62A49B" text-anchor="middle" direction="rtl">آخر 30 يومًا و90 يومًا</text>
 <rect x="186" y="44" width="158" height="110" rx="22" fill="#35312A"/>
 <text x="330" y="68" font-family="'TajawalEmbed', 'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#B9B6AE" text-anchor="start" direction="rtl">آخر 30 يومًا</text>
 <text x="330" y="106" font-family="'TajawalEmbed', 'Tajawal', 'Segoe UI', sans-serif" font-size="28" font-weight="700" fill="#C3BA97" text-anchor="end" direction="ltr">37%</text>

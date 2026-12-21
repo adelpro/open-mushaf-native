@@ -8,7 +8,7 @@
 <circle cx="264" cy="84" r="36" fill="none" stroke="#45443D" stroke-width="7"/>
 <circle cx="264" cy="84" r="36" fill="none" stroke="#62A49B" stroke-width="7" stroke-linecap="round" stroke-dasharray="19.91 226.19" transform="rotate(-90 264 84)"/>
 <text x="264" y="90" font-family="'TajawalEmbed', 'Tajawal', 'Segoe UI', sans-serif" font-size="19" font-weight="700" fill="#62A49B" text-anchor="middle" direction="ltr">8.8%</text>
-<text x="264" y="144" font-family="'TajawalEmbed', 'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#EDEDED" text-anchor="middle" direction="rtl">53 من 604 صفحات</text>
+<text x="264" y="144" font-family="'TajawalEmbed', 'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#EDEDED" text-anchor="middle" direction="rtl">53 صفحة من 604 صفحات</text>
 <text x="166" y="54" font-family="'TajawalEmbed', 'Tajawal', 'Noto Naskh Arabic', 'Segoe UI', sans-serif" font-size="10.5" font-weight="700" fill="#EDEDED" text-anchor="start" direction="rtl">الجزء 3 من 30</text>
 <text x="22" y="54" font-family="'TajawalEmbed', 'Tajawal', 'Segoe UI', sans-serif" font-size="10" font-weight="700" fill="#C3BA97" text-anchor="start" direction="ltr">10%</text>
 <rect x="22" y="64" width="144" height="8" rx="4" fill="#45443D"/>

@@ -41,10 +41,6 @@ const ReadingLiveActivity = (
   ) : (
     <Image systemName="book.fill" size={14} color={theme.accent} />
   );
-  const glyphUri =
-    environment?.colorScheme === 'dark'
-      ? props.artwork.surahGlyphDarkUri
-      : props.artwork.surahGlyphLightUri;
   return {
     banner: (
       <VStack
@@ -72,25 +68,14 @@ const ReadingLiveActivity = (
           </Text>
           {icon}
         </HStack>
-        <HStack
-          spacing={8}
-          modifiers={[frame({ maxWidth: Infinity, alignment: 'trailing' })]}
+        <Text
+          modifiers={[
+            font({ size: 18, weight: 'bold' }),
+            foregroundStyle(theme.accent),
+          ]}
         >
-          <Text
-            modifiers={[
-              font({ size: 18, weight: 'bold' }),
-              foregroundStyle(theme.accent),
-            ]}
-          >
-            {props.surahName}
-          </Text>
-          {glyphUri ? (
-            <Image
-              uiImage={glyphUri}
-              modifiers={[resizable(), frame({ width: 28, height: 28 })]}
-            />
-          ) : null}
-        </HStack>
+          {props.surahName}
+        </Text>
         <Text
           modifiers={[
             font({ size: 13, weight: 'medium' }),

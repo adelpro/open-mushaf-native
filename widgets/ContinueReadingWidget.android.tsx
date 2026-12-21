@@ -1,9 +1,8 @@
-import { Box, Column, Image, Row, Text } from '@expo/ui/jetpack-compose';
+import { Box, Column, Image, Spacer, Text } from '@expo/ui/jetpack-compose';
 import {
   background,
   cornerRadius,
   fillMaxSize,
-  fillMaxWidth,
   height,
   openURL,
   padding,
@@ -12,51 +11,15 @@ import {
 } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-import type { WidgetPalette } from '@/utils/widgetSnapshot';
-
-import type { ContinueReadingWidgetProps, WidgetArtwork } from './types';
-
-const INITIAL_PALETTE: WidgetPalette = {
-  light: {
-    background: '#F9F6EF',
-    card: '#FFFFFF',
-    accent: '#1E5243',
-    secondary: '#C2B280',
-    gold: '#B59B63',
-    goldText: '#8C7350',
-    sage: '#62A49B',
-    muted: '#726D60',
-    text: '#2B2925',
-    hairline: '#E5DFD2',
-  },
-  dark: {
-    background: '#2E2E2E',
-    card: '#1E1E1E',
-    accent: '#62A49B',
-    secondary: '#A0A07E',
-    gold: '#A0A07E',
-    goldText: '#C3BA97',
-    sage: '#7FBDB1',
-    muted: '#B9B6AE',
-    text: '#EDEDED',
-    hairline: '#3F3F3F',
-  },
-};
-
-const INITIAL_ARTWORK: WidgetArtwork = {
-  bookBookmarkUri: '',
-  dropUri: '',
-  arrowLeftUri: '',
-  appIconLightUri: '',
-  appIconDarkUri: '',
-  surahGlyphLightUri: '',
-  surahGlyphDarkUri: '',
-};
+import { INITIAL_ARTWORK, INITIAL_PALETTE } from './initialProps';
+import type { ContinueReadingWidgetProps } from './types';
 
 const INITIAL_PROPS: ContinueReadingWidgetProps = {
   page: 1,
   surahName: 'سورة الفاتحة',
   surahNumber: 1,
+  pageBadgeLightUri: '',
+  pageBadgeDarkUri: '',
   deepLink: 'myapp:///',
   palette: INITIAL_PALETTE,
   artwork: INITIAL_ARTWORK,
@@ -72,90 +35,70 @@ const ContinueReadingWidget = (
   const glyphUri = isDark
     ? props.artwork.surahGlyphDarkUri
     : props.artwork.surahGlyphLightUri;
-  const appIconUri = isDark
-    ? props.artwork.appIconDarkUri
-    : props.artwork.appIconLightUri;
+  const badgeUri = isDark ? props.pageBadgeDarkUri : props.pageBadgeLightUri;
   return (
     <Column
-      horizontalAlignment="end"
+      horizontalAlignment="center"
       verticalAlignment="center"
       modifiers={[
         fillMaxSize(),
         background(theme.background),
         cornerRadius(28),
-        paddingAll(14),
+        paddingAll(12),
         openURL(props.deepLink),
       ]}
     >
-      <Row
-        horizontalAlignment="end"
-        verticalAlignment="center"
-        modifiers={[fillMaxWidth()]}
+      {glyphUri ? (
+        <Image
+          source={{ uri: glyphUri }}
+          contentScale="fit"
+          modifiers={[size(76, 43)]}
+        />
+      ) : (
+        <Text
+          color={theme.accent}
+          maxLines={1}
+          style={{ fontSize: 10.5, fontWeight: '700', textAlign: 'center' }}
+        >
+          {props.surahName}
+        </Text>
+      )}
+      <Spacer modifiers={[height(4)]} />
+      {badgeUri ? (
+        <Image
+          source={{ uri: badgeUri }}
+          contentScale="fit"
+          modifiers={[size(68, 68)]}
+        />
+      ) : (
+        <Box
+          contentAlignment="center"
+          modifiers={[size(60, 60), background(theme.panel), cornerRadius(30)]}
+        >
+          <Text
+            color={theme.onPanel}
+            style={{ fontSize: 30, fontWeight: '700' }}
+          >
+            {props.page}
+          </Text>
+        </Box>
+      )}
+      <Spacer modifiers={[height(6)]} />
+      <Box
+        contentAlignment="center"
+        modifiers={[
+          background(theme.soft),
+          cornerRadius(12),
+          padding(12, 4, 12, 4),
+        ]}
       >
         <Text
           color={theme.accent}
-          style={{ fontSize: 10.5, fontWeight: '600' }}
-          modifiers={[padding(0, 0, 6, 0)]}
-        >
-          المصحف المفتوح
-        </Text>
-        {appIconUri ? (
-          <Image
-            source={{ uri: appIconUri }}
-            contentScale="fit"
-            modifiers={[size(20, 20)]}
-          />
-        ) : null}
-      </Row>
-      {glyphUri ? (
-        <Row
-          horizontalAlignment="end"
-          modifiers={[fillMaxWidth(), padding(0, 6, 0, 2)]}
-        >
-          <Image
-            source={{ uri: glyphUri }}
-            contentScale="fit"
-            modifiers={[size(68, 35)]}
-          />
-        </Row>
-      ) : null}
-      <Text
-        color={theme.accent}
-        style={{ fontSize: 49, fontWeight: '700', textAlign: 'right' }}
-        modifiers={[fillMaxWidth()]}
-      >
-        {props.page}
-      </Text>
-      <Text
-        color={theme.text}
-        style={{ fontSize: 11.5, fontWeight: '600', textAlign: 'right' }}
-        modifiers={[fillMaxWidth(), padding(0, 0, 0, 5)]}
-      >
-        {props.surahName}
-      </Text>
-      <Box
-        modifiers={[fillMaxWidth(), height(1), background(theme.hairline)]}
-      />
-      <Row
-        horizontalAlignment="end"
-        verticalAlignment="center"
-        modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
-      >
-        {props.artwork.arrowLeftUri ? (
-          <Image
-            source={{ uri: props.artwork.arrowLeftUri }}
-            contentScale="fit"
-            modifiers={[size(13, 13)]}
-          />
-        ) : null}
-        <Text
-          color={theme.goldText}
-          style={{ fontSize: 9.5, fontWeight: '600' }}
-          modifiers={[padding(6, 0, 0, 0)]}
+          style={{ fontSize: 10, fontWeight: '700', textAlign: 'center' }}
         >
           متابعة القراءة
         </Text>
-      </Row>
+      </Box>
     </Column>
   );
 };

@@ -91,6 +91,27 @@ function blendPixel(
   buffer[idx + 3] = Math.round(outA * 255);
 }
 
+function drawDisc(
+  buffer: Uint8Array,
+  size: number,
+  cx: number,
+  cy: number,
+  radius: number,
+  rgb: RGB,
+) {
+  const minX = Math.max(0, Math.floor(cx - radius - 1));
+  const maxX = Math.min(size - 1, Math.ceil(cx + radius + 1));
+  const minY = Math.max(0, Math.floor(cy - radius - 1));
+  const maxY = Math.min(size - 1, Math.ceil(cy + radius + 1));
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+      const coverage = clamp01(radius + 0.5 - dist);
+      if (coverage > 0) blendPixel(buffer, size, x, y, rgb, coverage);
+    }
+  }
+}
+
 function drawArc(
   buffer: Uint8Array,
   size: number,
@@ -156,6 +177,7 @@ function drawCenteredText(
   rgb: RGB,
   maxWidth = 94,
   maxHeight = 48,
+  maxScale = 1.5,
 ) {
   const glyphs = [...label]
     .map((char) => ({ char, glyph: getGlyph(char) }))
@@ -167,7 +189,11 @@ function drawCenteredText(
   for (const item of glyphs) totalWidth += item.glyph.w + spacing;
   totalWidth -= spacing;
   const baseHeight = glyphs[0].glyph.h;
-  const scale = Math.min(1.5, maxWidth / totalWidth, maxHeight / baseHeight);
+  const scale = Math.min(
+    maxScale,
+    maxWidth / totalWidth,
+    maxHeight / baseHeight,
+  );
   const width = totalWidth * scale;
   const height = baseHeight * scale;
   const startX = cx - width / 2;
@@ -242,43 +268,7 @@ function pngChunk(type: string, data: Uint8Array): Uint8Array {
   return out;
 }
 
-export function renderWirdRingPng(
-  input: WirdRingInput,
-  size = 256,
-): Uint8Array {
-  const buffer = new Uint8Array(size * size * 4);
-  const scale = size / 96;
-  const cx = size / 2;
-  const cy = size / 2;
-  const track = hexToRgb(input.palette.hairline);
-  const safeDaily = Number.isFinite(input.dailyProgress)
-    ? Math.max(0, Math.min(100, Math.round(input.dailyProgress)))
-    : 0;
-
-  // One hero ring for today's wird; month and ninety-day progress are shown
-  // as quiet capsule bars next to the ring on the widget itself.
-  drawArc(
-    buffer,
-    size,
-    cx,
-    cy,
-    40 * scale,
-    8 * scale,
-    safeDaily / 100,
-    hexToRgb(input.palette.accent),
-    track,
-  );
-  drawCenteredText(
-    buffer,
-    size,
-    cx,
-    cy + 1,
-    safeDaily + '%',
-    hexToRgb(input.palette.accent),
-    58,
-    38,
-  );
-
+function encodeRgbaPng(buffer: Uint8Array, size: number): Uint8Array {
   const ihdr = new Uint8Array(13);
   ihdr.set(u32(size), 0);
   ihdr.set(u32(size), 4);
@@ -311,4 +301,97 @@ export function renderWirdRingPng(
     offset += chunk.length;
   }
   return png;
+}
+
+export type RingPngOptions = {
+  size?: number;
+  /** 0..100 */
+  progress: number;
+  /** Ring radius in the 96-unit design grid. */
+  radius?: number;
+  /** Ring stroke in the 96-unit design grid. */
+  stroke?: number;
+  trackColor: string;
+  arcColor: string;
+  /** Optional filled centre disc, radius in the 96-unit design grid. */
+  disc?: { color: string; radius: number };
+  text?: string;
+  textColor?: string;
+  maxTextWidth?: number;
+  maxTextHeight?: number;
+  maxTextScale?: number;
+};
+
+/**
+ * Renders a transparent PNG progress ring with optional centre disc and
+ * baked-in digits (Western) using the shared ring glyph masks.
+ */
+export function renderRingPng(options: RingPngOptions): Uint8Array {
+  const size = options.size ?? 256;
+  const buffer = new Uint8Array(size * size * 4);
+  const scale = size / 96;
+  const cx = size / 2;
+  const cy = size / 2;
+  const progress = Number.isFinite(options.progress)
+    ? Math.max(0, Math.min(100, options.progress))
+    : 0;
+  if (options.disc) {
+    drawDisc(
+      buffer,
+      size,
+      cx,
+      cy,
+      options.disc.radius * scale,
+      hexToRgb(options.disc.color),
+    );
+  }
+  drawArc(
+    buffer,
+    size,
+    cx,
+    cy,
+    (options.radius ?? 40) * scale,
+    (options.stroke ?? 8) * scale,
+    progress / 100,
+    hexToRgb(options.arcColor),
+    hexToRgb(options.trackColor),
+  );
+  if (options.text) {
+    drawCenteredText(
+      buffer,
+      size,
+      cx,
+      cy + 1,
+      options.text,
+      hexToRgb(options.textColor ?? options.arcColor),
+      options.maxTextWidth ?? 58,
+      options.maxTextHeight ?? 38,
+      options.maxTextScale ?? 1.5,
+    );
+  }
+  return encodeRgbaPng(buffer, size);
+}
+
+export function renderWirdRingPng(
+  input: WirdRingInput,
+  size = 256,
+): Uint8Array {
+  const safeDaily = Number.isFinite(input.dailyProgress)
+    ? Math.max(0, Math.min(100, Math.round(input.dailyProgress)))
+    : 0;
+
+  // One hero ring for today's wird; month and ninety-day progress are shown
+  // as quiet capsule bars next to the ring on the widget itself.
+  return renderRingPng({
+    size,
+    progress: safeDaily,
+    radius: 40,
+    stroke: 8,
+    trackColor: input.palette.hairline,
+    arcColor: input.palette.accent,
+    text: safeDaily + '%',
+    textColor: input.palette.accent,
+    maxTextWidth: 58,
+    maxTextHeight: 38,
+  });
 }

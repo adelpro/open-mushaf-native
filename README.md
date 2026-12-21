@@ -120,11 +120,18 @@ On wide, landscape, tablet, and foldable screens, choose between **Single Page**
 ### Home-screen Widgets
 
 <div align="center">
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/home-page1-continue-wird.png" alt="Continue reading and daily Wird widgets" width="260" />
-  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/home-page2-reading-position.png" alt="Reading position widget" width="260" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/widget-continue-reading.png" alt="Continue reading widget" width="200" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/widget-daily-wird.png" alt="Daily Wird widget" width="360" />
+</div>
+<div align="center">
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/widget-reading-position.png" alt="Reading position widget" width="360" />
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/widget-wird-stats.png" alt="Wird statistics widget" width="360" />
+</div>
+<div align="center">
+  <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/widget-mushaf-progress.png" alt="Mushaf progress widget" width="360" />
 </div>
 
-Available on Android and iOS: a continue-reading card, a reading-position card, and a daily Wird card with one emerald today ring plus quiet month and 90-day progress rows. The reading notification also appears in the Android shade and on the lock screen.
+Available on Android and iOS in the paper palette: continue-reading, reading-position, daily Wird (today's ring with week dots), Wird statistics (30-day and 90-day bars), and Mushaf progress (page ring with juz and hizb bars). The reading notification also appears in the Android shade and on the lock screen.
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/adelpro/open-mushaf-native/main/screenshots/widgets/live-notification-shade.png" alt="Reading notification in the Android shade" width="220" />

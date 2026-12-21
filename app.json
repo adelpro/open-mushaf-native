@@ -122,7 +122,7 @@
               },
               "android": {
                 "initialLayout": "./widgets/ReadingPositionWidget.android.tsx",
-                "minWidth": 250,
+                "minWidth": 270,
                 "minHeight": 110,
                 "targetCellWidth": 4,
                 "targetCellHeight": 2,
@@ -140,7 +140,43 @@
               },
               "android": {
                 "initialLayout": "./widgets/DailyWirdWidget.android.tsx",
-                "minWidth": 250,
+                "minWidth": 270,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            },
+            {
+              "name": "WirdStatsWidget",
+              "displayName": "إحصاءات الورد",
+              "description": "نسبة الالتزام وآخر 30 و90 يومًا من الورد",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./widgets/WirdStatsWidget.ios.tsx"
+              },
+              "android": {
+                "initialLayout": "./widgets/WirdStatsWidget.android.tsx",
+                "minWidth": 270,
+                "minHeight": 110,
+                "targetCellWidth": 4,
+                "targetCellHeight": 2,
+                "resizeMode": "both"
+              }
+            },
+            {
+              "name": "MushafProgressWidget",
+              "displayName": "تقدّم المصحف",
+              "description": "تقدّمك في المصحف: الصفحة والجزء والحزب",
+              "ios": {
+                "supportedFamilies": ["systemMedium"],
+                "contentMarginsDisabled": true,
+                "initialLayout": "./widgets/MushafProgressWidget.ios.tsx"
+              },
+              "android": {
+                "initialLayout": "./widgets/MushafProgressWidget.android.tsx",
+                "minWidth": 270,
                 "minHeight": 110,
                 "targetCellWidth": 4,
                 "targetCellHeight": 2,

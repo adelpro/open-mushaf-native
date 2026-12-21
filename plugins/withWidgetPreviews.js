@@ -6,6 +6,8 @@ const PREVIEWS = {
   continue_reading_widget_info: 'widget_preview_continue_reading',
   daily_wird_widget_info: 'widget_preview_daily_wird',
   reading_position_widget_info: 'widget_preview_reading_position',
+  wird_stats_widget_info: 'widget_preview_wird_stats',
+  mushaf_progress_widget_info: 'widget_preview_mushaf_progress',
 };
 
 /**

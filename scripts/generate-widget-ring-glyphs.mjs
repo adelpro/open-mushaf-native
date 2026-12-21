@@ -21,7 +21,7 @@ const font = toPosix(
   ),
 );
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'ring-glyphs-'));
-const CHARS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '%'];
+const CHARS = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '%'];
 
 const glyphs = {};
 for (const ch of CHARS) {

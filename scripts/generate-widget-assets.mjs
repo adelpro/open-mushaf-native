@@ -18,6 +18,8 @@ const BARE_ICONS = {
   bookBookmark: 'BookBookmark',
   drop: 'Drop',
   arrowLeft: 'ArrowLeft',
+  chartLineUp: 'ChartLineUp',
+  bookOpen: 'BookOpen',
 };
 
 function weightPath(iconName, weight) {
@@ -167,6 +169,8 @@ export const WIDGET_ICON_SOURCES = {
   bookBookmark: require('../assets/widgets/icons/ic-book-bookmark.png'),
   drop: require('../assets/widgets/icons/ic-drop.png'),
   arrowLeft: require('../assets/widgets/icons/ic-arrow-left.png'),
+  chartLineUp: require('../assets/widgets/icons/ic-chart-line-up.png'),
+  bookOpen: require('../assets/widgets/icons/ic-book-open.png'),
   appIconLight: require('../assets/widgets/icons/app-icon-light.png'),
   appIconDark: require('../assets/widgets/icons/app-icon-dark.png'),
 } as const;

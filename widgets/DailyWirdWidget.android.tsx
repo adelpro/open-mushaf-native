@@ -1,7 +1,10 @@
+import { Fragment } from 'react';
+
 import {
   Box,
   Column,
   Image,
+  LinearProgressIndicator,
   Row,
   Spacer,
   Text,
@@ -9,6 +12,7 @@ import {
 import {
   background,
   cornerRadius,
+  fillMaxHeight,
   fillMaxSize,
   fillMaxWidth,
   height,
@@ -20,59 +24,26 @@ import {
 } from '@expo/ui/jetpack-compose/modifiers';
 import { createWidget, type WidgetEnvironment } from 'expo-widgets';
 
-import type { WidgetPalette } from '@/utils/widgetSnapshot';
-
-import type { DailyWirdWidgetProps, WidgetArtwork } from './types';
-
-const INITIAL_PALETTE: WidgetPalette = {
-  light: {
-    background: '#F9F6EF',
-    card: '#FFFFFF',
-    accent: '#1E5243',
-    secondary: '#C2B280',
-    gold: '#B59B63',
-    goldText: '#8C7350',
-    sage: '#62A49B',
-    muted: '#726D60',
-    text: '#2B2925',
-    hairline: '#E5DFD2',
-  },
-  dark: {
-    background: '#2E2E2E',
-    card: '#1E1E1E',
-    accent: '#62A49B',
-    secondary: '#A0A07E',
-    gold: '#A0A07E',
-    goldText: '#C3BA97',
-    sage: '#7FBDB1',
-    muted: '#B9B6AE',
-    text: '#EDEDED',
-    hairline: '#3F3F3F',
-  },
-};
-
-const INITIAL_ARTWORK: WidgetArtwork = {
-  bookBookmarkUri: '',
-  dropUri: '',
-  arrowLeftUri: '',
-  appIconLightUri: '',
-  appIconDarkUri: '',
-  surahGlyphLightUri: '',
-  surahGlyphDarkUri: '',
-};
+import { INITIAL_ARTWORK, INITIAL_PALETTE } from './initialProps';
+import type { DailyWirdWidgetProps } from './types';
 
 const INITIAL_PROPS: DailyWirdWidgetProps = {
   dailyGoal: 1,
   dailyCompleted: 0,
   dailyProgress: 0,
-  monthProgress: 0,
-  ninetyDayProgress: 0,
+  weekDays: [false, false, false, false, false, false, false],
+  weekCompletedDays: 0,
+  todayLabel: 'أنجزت: 0 أحزاب',
+  goalLabel: 'الهدف: حزب واحد',
+  weekLabel: '0 أيام هذا الأسبوع',
   ringLightUri: '',
   ringDarkUri: '',
   deepLink: 'myapp:///tracker',
   palette: INITIAL_PALETTE,
   artwork: INITIAL_ARTWORK,
 };
+
+const EMPTY_WEEK = [false, false, false, false, false, false, false];
 
 const DailyWirdWidget = (
   props: DailyWirdWidgetProps,
@@ -81,167 +52,170 @@ const DailyWirdWidget = (
   'widget';
   const isDark = environment?.colorScheme === 'dark';
   const theme = isDark ? props.palette.dark : props.palette.light;
-  const dailyProgress = Number.isFinite(props.dailyProgress)
+  const ringUri = isDark ? props.ringDarkUri : props.ringLightUri;
+  const dropUri = props.artwork.dropUri;
+  const weekDays =
+    Array.isArray(props.weekDays) && props.weekDays.length === 7
+      ? props.weekDays
+      : EMPTY_WEEK;
+  const weekFraction = Math.max(
+    0,
+    Math.min(1, (props.weekCompletedDays || 0) / 7),
+  );
+  const dailyPercent = Number.isFinite(props.dailyProgress)
     ? Math.max(0, Math.min(100, Math.round(props.dailyProgress)))
     : 0;
-  const monthProgress = Number.isFinite(props.monthProgress)
-    ? Math.max(0, Math.min(100, Math.round(props.monthProgress)))
-    : 0;
-  const ninetyDayProgress = Number.isFinite(props.ninetyDayProgress)
-    ? Math.max(0, Math.min(100, Math.round(props.ninetyDayProgress)))
-    : 0;
-  const monthBarWidth = Math.round((124 * monthProgress) / 100);
-  const ninetyBarWidth = Math.round((124 * ninetyDayProgress) / 100);
-  const ringUri = isDark ? props.ringDarkUri : props.ringLightUri;
   return (
-    <Column
-      horizontalAlignment="end"
+    <Row
+      horizontalAlignment="center"
       verticalAlignment="center"
       modifiers={[
         fillMaxSize(),
         background(theme.background),
         cornerRadius(28),
-        paddingAll(14),
+        paddingAll(8),
         openURL(props.deepLink),
       ]}
     >
-      <Row
+      <Column
         horizontalAlignment="end"
         verticalAlignment="center"
-        modifiers={[fillMaxWidth()]}
+        modifiers={[width(118), padding(4, 0, 8, 0)]}
       >
         <Text
-          color={theme.accent}
-          style={{ fontSize: 12, fontWeight: '700' }}
-          modifiers={[padding(0, 0, 6, 0)]}
+          color={theme.text}
+          maxLines={1}
+          style={{ fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}
+          modifiers={[width(110)]}
         >
-          الورد اليومي
+          هذا الأسبوع
         </Text>
-        {props.artwork.dropUri ? (
-          <Image
-            source={{ uri: props.artwork.dropUri }}
-            contentScale="fit"
-            modifiers={[size(16, 16)]}
-          />
-        ) : null}
-      </Row>
-      <Row
+        <Spacer modifiers={[height(10)]} />
+        <Row
+          horizontalAlignment="center"
+          verticalAlignment="center"
+          modifiers={[width(118)]}
+        >
+          {weekDays.map((read, index) => (
+            <Fragment key={index}>
+              {index > 0 ? <Spacer modifiers={[width(5)]} /> : null}
+              {read ? (
+                <Box
+                  modifiers={[
+                    size(12, 12),
+                    background(theme.accent),
+                    cornerRadius(6),
+                  ]}
+                />
+              ) : (
+                <Box
+                  contentAlignment="center"
+                  modifiers={[
+                    size(12, 12),
+                    background(theme.weekEmptyStroke),
+                    cornerRadius(6),
+                  ]}
+                >
+                  <Box
+                    modifiers={[
+                      size(8, 8),
+                      background(theme.background),
+                      cornerRadius(4),
+                    ]}
+                  />
+                </Box>
+              )}
+            </Fragment>
+          ))}
+        </Row>
+        <Spacer modifiers={[height(8)]} />
+        <Text
+          color={theme.accent}
+          maxLines={1}
+          style={{ fontSize: 10.5, fontWeight: '700', textAlign: 'center' }}
+          modifiers={[width(118)]}
+        >
+          {props.weekLabel}
+        </Text>
+        <Spacer modifiers={[height(4)]} />
+        <LinearProgressIndicator
+          progress={weekFraction}
+          color={theme.accent}
+          trackColor={theme.weekTrack}
+          modifiers={[width(112), height(6)]}
+        />
+      </Column>
+      <Spacer modifiers={[width(8)]} />
+      <Column
         horizontalAlignment="center"
         verticalAlignment="center"
-        modifiers={[fillMaxWidth(), padding(0, 6, 0, 0)]}
+        modifiers={[
+          width(104),
+          fillMaxHeight(),
+          background(theme.panel),
+          cornerRadius(24),
+          padding(8, 8, 8, 8),
+        ]}
       >
-        <Column horizontalAlignment="start" verticalAlignment="center">
-          <Row horizontalAlignment="start" verticalAlignment="center">
-            <Text
-              color={theme.gold}
-              style={{ fontSize: 16, fontWeight: '700', textAlign: 'left' }}
-              modifiers={[width(42)]}
-            >
-              {monthProgress + '٪'}
-            </Text>
-            <Text
-              color={theme.muted}
-              style={{ fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}
-              modifiers={[width(82)]}
-            >
-              الشهر
-            </Text>
-          </Row>
-          <Spacer modifiers={[height(4)]} />
-          <Box
-            modifiers={[
-              width(124),
-              height(4),
-              background(theme.hairline),
-              cornerRadius(2),
-            ]}
+        <Row
+          horizontalAlignment="end"
+          verticalAlignment="center"
+          modifiers={[fillMaxWidth()]}
+        >
+          <Text
+            color={theme.onPanel}
+            maxLines={1}
+            style={{ fontSize: 10.5, fontWeight: '700', textAlign: 'right' }}
           >
-            {monthBarWidth > 0 ? (
-              <Box
-                modifiers={[
-                  width(monthBarWidth),
-                  height(4),
-                  background(theme.gold),
-                  cornerRadius(2),
-                ]}
-              />
-            ) : null}
-          </Box>
-          <Spacer modifiers={[height(12)]} />
-          <Row horizontalAlignment="start" verticalAlignment="center">
-            <Text
-              color={theme.sage}
-              style={{ fontSize: 16, fontWeight: '700', textAlign: 'left' }}
-              modifiers={[width(42)]}
-            >
-              {ninetyDayProgress + '٪'}
-            </Text>
-            <Text
-              color={theme.muted}
-              style={{ fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}
-              modifiers={[width(82)]}
-            >
-              90 يوم
-            </Text>
-          </Row>
-          <Spacer modifiers={[height(4)]} />
-          <Box
-            modifiers={[
-              width(124),
-              height(4),
-              background(theme.hairline),
-              cornerRadius(2),
-            ]}
-          >
-            {ninetyBarWidth > 0 ? (
-              <Box
-                modifiers={[
-                  width(ninetyBarWidth),
-                  height(4),
-                  background(theme.sage),
-                  cornerRadius(2),
-                ]}
-              />
-            ) : null}
-          </Box>
-        </Column>
-        <Spacer modifiers={[width(20)]} />
-        <Column horizontalAlignment="center" verticalAlignment="center">
-          {ringUri ? (
+            الورد اليومي
+          </Text>
+          <Spacer modifiers={[width(4)]} />
+          {dropUri ? (
             <Image
-              source={{ uri: ringUri }}
+              source={{ uri: dropUri }}
               contentScale="fit"
-              modifiers={[size(104, 104)]}
+              tint={theme.arc}
+              modifiers={[size(12, 12)]}
             />
-          ) : (
-            <Box contentAlignment="center" modifiers={[size(104, 104)]}>
-              <Text
-                color={theme.accent}
-                style={{ fontSize: 28, fontWeight: '700' }}
-              >
-                {dailyProgress + '٪'}
-              </Text>
-            </Box>
-          )}
-          <Spacer modifiers={[height(2)]} />
-          <Row horizontalAlignment="center" verticalAlignment="center">
+          ) : null}
+        </Row>
+        <Spacer modifiers={[height(6)]} />
+        {ringUri ? (
+          <Image
+            source={{ uri: ringUri }}
+            contentScale="fit"
+            modifiers={[size(72, 72)]}
+          />
+        ) : (
+          <Box contentAlignment="center" modifiers={[size(72, 72)]}>
             <Text
-              color={theme.accent}
-              style={{ fontSize: 12.5, fontWeight: '700' }}
+              color={theme.onPanel}
+              style={{ fontSize: 20, fontWeight: '700' }}
             >
-              {props.dailyCompleted + '/' + props.dailyGoal}
+              {dailyPercent + '%'}
             </Text>
-            <Text
-              color={theme.muted}
-              style={{ fontSize: 10.5, fontWeight: '700' }}
-              modifiers={[padding(4, 0, 0, 0)]}
-            >
-              ورد اليوم
-            </Text>
-          </Row>
-        </Column>
-      </Row>
-    </Column>
+          </Box>
+        )}
+        <Spacer modifiers={[height(4)]} />
+        <Text
+          color={theme.onPanel}
+          maxLines={1}
+          style={{ fontSize: 9.5, fontWeight: '700', textAlign: 'center' }}
+          modifiers={[width(88)]}
+        >
+          {props.todayLabel}
+        </Text>
+        <Spacer modifiers={[height(2)]} />
+        <Text
+          color={theme.onPanelMuted}
+          maxLines={1}
+          style={{ fontSize: 8.5, fontWeight: '500', textAlign: 'center' }}
+          modifiers={[width(88)]}
+        >
+          {props.goalLabel}
+        </Text>
+      </Column>
+    </Row>
   );
 };
 
