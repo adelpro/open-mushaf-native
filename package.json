@@ -7,7 +7,6 @@
   "main": "index.ts",
   "packageManager": "yarn@1.22.22",
   "scripts": {
-    "postinstall": "node scripts/patch-open-quran-view.mjs",
     "start": "expo start",
     "start:atlas": "cross-env EXPO_UNSTABLE_ATLAS=true expo start",
     "start:prod": "expo start --no-dev --minify",
@@ -106,7 +105,7 @@
     "fuse.js": "^7.1.0",
     "jotai": "^2.12.4",
     "jotai-effect": "^2.0.2",
-    "open-quran-view": "1.0.0-rc.6",
+    "open-quran-view": "1.0.0-rc.7",
     "phosphor-react-native": "3.0.6",
     "quran-search-engine": "0.4.0",
     "react": "19.3.0",
