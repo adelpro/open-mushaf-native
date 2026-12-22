@@ -43,6 +43,7 @@
     "type-check": "tsc --noEmit",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
+    "postinstall": "node scripts/patch-open-quran-view.mjs",
     "prepare": "husky || true",
     "test": "vitest run --passWithNoTests",
     "test:ui": "vitest --ui",

@@ -33,6 +33,8 @@ const EMPTY_RINGS: WidgetRingArtwork = {
   readingRingDarkUri: '',
   mushafRingLightUri: '',
   mushafRingDarkUri: '',
+  notificationRingLightUri: '',
+  notificationRingDarkUri: '',
 };
 
 const copiedFiles = new Set<string>();
@@ -63,6 +65,7 @@ function clampPercent(value: number): number {
 
 type RenderedRings = {
   daily: Uint8Array;
+  notification: Uint8Array;
   pageBadge: Uint8Array;
   reading: Uint8Array;
   mushaf: Uint8Array;
@@ -87,6 +90,18 @@ function renderRingFiles(
       textColor: theme.onPanel,
       maxTextWidth: 78,
       maxTextHeight: 50,
+    }),
+    notification: renderRingPng({
+      progress: daily,
+      radius: 40,
+      stroke: 9,
+      trackColor: theme.ringTrack,
+      arcColor: theme.accent,
+      text: `${roundedDaily}%`,
+      textColor: theme.accent,
+      maxTextWidth: 112,
+      maxTextHeight: 68,
+      maxTextScale: 1.8,
     }),
     pageBadge: renderRingPng({
       progress: pageProgress,
@@ -168,6 +183,10 @@ export async function ensureWidgetRingArtwork(
           'widget-daily-ring-light.png',
           rendered.daily,
         );
+        files.notificationRingLightUri = await write(
+          'widget-notification-ring-light.png',
+          rendered.notification,
+        );
         files.pageBadgeLightUri = await write(
           'widget-page-badge-light.png',
           rendered.pageBadge,
@@ -184,6 +203,10 @@ export async function ensureWidgetRingArtwork(
         files.dailyRingDarkUri = await write(
           'widget-daily-ring-dark.png',
           rendered.daily,
+        );
+        files.notificationRingDarkUri = await write(
+          'widget-notification-ring-dark.png',
+          rendered.notification,
         );
         files.pageBadgeDarkUri = await write(
           'widget-page-badge-dark.png',

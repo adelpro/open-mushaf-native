@@ -1,5 +1,10 @@
 import { Directory, File, Paths } from 'expo-file-system';
 
+import {
+  AUDIO_QUALITY_FILE_SUFFIX,
+  type AudioStreamQuality,
+} from '../audioQuality';
+
 function audioRootDir(): Directory {
   return new Directory(Paths.document, 'audio');
 }
@@ -12,21 +17,32 @@ function recitationDir(recitationId: string | number): Directory {
   return new Directory(audioRootDir(), normalizeRecitationId(recitationId));
 }
 
-function trackFile(recitationId: string | number, surahNumber: number): File {
+function trackFileName(
+  surahNumber: number,
+  quality: AudioStreamQuality,
+): string {
+  return `${String(surahNumber).padStart(3, '0')}${AUDIO_QUALITY_FILE_SUFFIX[quality]}`;
+}
+
+function trackFile(
+  recitationId: string | number,
+  surahNumber: number,
+  quality: AudioStreamQuality,
+): File {
   const dir = recitationDir(recitationId);
   if (!dir.exists) dir.create({ intermediates: true });
-  const name = `${String(surahNumber).padStart(3, '0')}.mp3`;
-  return new File(dir, name);
+  return new File(dir, trackFileName(surahNumber, quality));
 }
 
 export async function getCachedAudioUri(
   recitationId: string | number,
   surahNumber: number,
+  quality: AudioStreamQuality = 'original',
 ): Promise<string | null> {
   try {
     const dir = recitationDir(recitationId);
     if (!dir.exists) return null;
-    const file = new File(dir, `${String(surahNumber).padStart(3, '0')}.mp3`);
+    const file = new File(dir, trackFileName(surahNumber, quality));
     return file.info().exists ? file.uri : null;
   } catch {
     return null;
@@ -39,16 +55,17 @@ export async function cacheSurahAudio(
   recitationId: string | number,
   surahNumber: number,
   remoteUrl: string,
+  quality: AudioStreamQuality = 'original',
 ): Promise<string> {
-  const existing = await getCachedAudioUri(recitationId, surahNumber);
+  const existing = await getCachedAudioUri(recitationId, surahNumber, quality);
   if (existing) return existing;
 
-  const downloadKey = `${normalizeRecitationId(recitationId)}:${surahNumber}`;
+  const downloadKey = `${normalizeRecitationId(recitationId)}:${surahNumber}:${quality}`;
   const inFlight = inFlightDownloads.get(downloadKey);
   if (inFlight) return inFlight;
 
   const promise = (async () => {
-    const destination = trackFile(recitationId, surahNumber);
+    const destination = trackFile(recitationId, surahNumber, quality);
     const tmp = new File(
       destination.parentDirectory,
       `${destination.name}.tmp`,

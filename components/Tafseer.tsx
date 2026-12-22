@@ -46,6 +46,7 @@ import { TafseerAya } from '@/types';
 import { persistTafseerBytes, readTafseerFromDisk } from '@/utils/downloads';
 
 import { SurahInfoContent } from './SurahInfoSheet';
+import { Tag } from './Tag';
 import { ThemedButton } from './ThemedButton';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -263,13 +264,7 @@ export function Tafseer({
         <ThemedText style={styles.title} numberOfLines={1}>
           {surahName}
         </ThemedText>
-        <View
-          style={[styles.ayahBadge, { backgroundColor: primaryColor + '16' }]}
-        >
-          <ThemedText style={[styles.ayahBadgeText, { color: primaryColor }]}>
-            الآية {logicalAya}
-          </ThemedText>
-        </View>
+        <Tag label={`الآية ${logicalAya}`} tone="accent" size="sm" />
       </View>
 
       <View
@@ -382,27 +377,19 @@ export function Tafseer({
                   />
                 ) : null}
               </View>
-              <View
-                style={[
-                  styles.bookTriggerPill,
-                  {
-                    backgroundColor: isDark
-                      ? 'rgba(255,255,255,0.06)'
-                      : 'rgba(0,0,0,0.045)',
-                  },
-                ]}
-              >
-                <ThemedText
-                  style={[styles.bookTriggerHint, { color: iconColor }]}
-                >
-                  تغيير
-                </ThemedText>
-                {booksExpanded ? (
-                  <CaretUpIcon size={14} color={iconColor} />
-                ) : (
-                  <CaretDownIcon size={14} color={iconColor} />
-                )}
-              </View>
+              <Tag
+                label="تغيير"
+                tone="quiet"
+                size="sm"
+                trailing={
+                  booksExpanded ? (
+                    <CaretUpIcon size={14} color={iconColor} />
+                  ) : (
+                    <CaretDownIcon size={14} color={iconColor} />
+                  )
+                }
+                style={styles.bookTriggerTag}
+              />
             </Pressable>
 
             {booksExpanded ? (
@@ -591,19 +578,6 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     flex: 1,
   },
-  ayahBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 5,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  ayahBadgeText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-  },
   modeRow: {
     flexDirection: 'row',
     borderRadius: 16,
@@ -673,18 +647,9 @@ const styles = StyleSheet.create({
     includeFontPadding: false,
     flexShrink: 1,
   },
-  bookTriggerPill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-  },
-  bookTriggerHint: {
-    fontSize: 12,
-    fontFamily: 'Tajawal_500Medium',
-    includeFontPadding: false,
+  bookTriggerTag: {
+    paddingHorizontal: 8,
+    gap: 3,
   },
   bookWrapGrid: {
     flexDirection: 'row',

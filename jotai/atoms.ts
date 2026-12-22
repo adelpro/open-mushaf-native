@@ -15,6 +15,10 @@ import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { type ReadingMode } from '@/types/reading-mode';
 import { type SelectedMushafRiwaya } from '@/types/riwaya';
+import {
+  type AudioStreamQuality,
+  DEFAULT_AUDIO_STREAM_QUALITY,
+} from '@/utils/audioQuality';
 import { type BookViewMode, DEFAULT_BOOK_VIEW_MODE } from '@/utils/bookView';
 
 import { createAtomWithStorage } from './createAtomWithStorage';
@@ -334,9 +338,17 @@ export const selectedRecitationCode =
       warsh: 'yassen-jazairi/r1',
     },
   );
+export const pinnedReciterCodes = createAtomWithStorage<string[]>(
+  'PinnedReciterCodes',
+  [],
+);
 export const audioPlaybackRate = createAtomWithStorage<AudioPlaybackRate>(
   'AudioPlaybackRate',
   1,
+);
+export const audioStreamQuality = createAtomWithStorage<AudioStreamQuality>(
+  'AudioStreamQuality',
+  DEFAULT_AUDIO_STREAM_QUALITY,
 );
 export const audioRepeatMode = createAtomWithStorage<AudioRepeatMode>(
   'AudioRepeatMode',

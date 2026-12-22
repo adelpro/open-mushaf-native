@@ -16,7 +16,7 @@ import {
 } from 'expo-router';
 import { useAtom } from 'jotai/react';
 
-import { Seo, ThemedButton, ThemedText, ThemedView } from '@/components';
+import { Seo, Tag, ThemedButton, ThemedText, ThemedView } from '@/components';
 import {
   CaretDownIcon,
   CaretUpIcon,
@@ -448,24 +448,22 @@ function ActionChip({
   disabled?: boolean;
 }) {
   return (
-    <Pressable
+    <Tag
+      label={label}
+      tone={iconName === 'download' ? 'accent' : 'danger'}
       onPress={onPress}
       disabled={disabled}
-      style={[styles.chip, disabled && { opacity: 0.4 }]}
-      accessibilityRole="button"
       accessibilityLabel={label}
-    >
-      {iconName === 'cancel' ? (
-        <XCircleIcon size={18} color={iconColor} />
-      ) : iconName === 'delete' ? (
-        <TrashIcon size={18} color={iconColor} />
-      ) : (
-        <DownloadSimpleIcon size={18} color={iconColor} />
-      )}
-      <ThemedText style={[styles.chipLabel, { color: iconColor }]}>
-        {label}
-      </ThemedText>
-    </Pressable>
+      leading={
+        iconName === 'cancel' ? (
+          <XCircleIcon size={16} color={iconColor} />
+        ) : iconName === 'delete' ? (
+          <TrashIcon size={16} color={iconColor} />
+        ) : (
+          <DownloadSimpleIcon size={16} color={iconColor} />
+        )
+      }
+    />
   );
 }
 
@@ -518,17 +516,11 @@ function TafseerCard({
           {TAFSEER_ARABIC_LABEL[row.key]}
         </ThemedText>
         {row.cached ? (
-          <ThemedText style={[styles.statusBadge, { color: primaryColor }]}>
-            ✓ جاهز
-          </ThemedText>
+          <Tag label="جاهز" tone="accent" size="sm" />
         ) : isDownloading ? (
-          <ThemedText style={[styles.statusBadge, { color: primaryColor }]}>
-            جارٍ التنزيل…
-          </ThemedText>
+          <Tag label="جارٍ التنزيل…" tone="accent" size="sm" />
         ) : (
-          <ThemedText style={[styles.statusBadge, { color: textColor + '66' }]}>
-            غير منزل
-          </ThemedText>
+          <Tag label="غير منزل" tone="quiet" size="sm" />
         )}
       </View>
 
@@ -668,10 +660,6 @@ const styles = StyleSheet.create({
   riwayaName: {
     fontSize: 18,
   },
-  statusBadge: {
-    fontSize: 12,
-    fontFamily: 'Tajawal_700Bold',
-  },
   cardMeta: {
     fontSize: 12,
     opacity: 0.6,
@@ -692,22 +680,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'flex-end',
     marginTop: 12,
-  },
-  chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(127,127,127,0.25)',
-  },
-  chipLabel: {
-    fontSize: 14,
-    fontFamily: 'Tajawal_500Medium',
-    includeFontPadding: false,
-    textAlignVertical: 'center',
   },
   footnote: {
     fontSize: 12,

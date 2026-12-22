@@ -5,6 +5,7 @@ import { useColors } from '@/hooks';
 import { layoutDirectionStyle } from '@/utils/layoutDirection';
 
 import { Tafseer } from './Tafseer';
+import { Tag } from './Tag';
 import { ThemedText } from './ThemedText';
 
 export interface SplitTafseerSelectedAya {
@@ -42,9 +43,7 @@ export function SplitTafseerPane({
           <ThemedText style={[styles.headerTitle, { color: textColor }]}>
             التفسير المصاحب
           </ThemedText>
-          <ThemedText style={[styles.headerPageBadge, { color: iconColor }]}>
-            {`صفحة ${currentPage}`}
-          </ThemedText>
+          <Tag label={`صفحة ${currentPage}`} tone="quiet" size="sm" />
         </View>
         <ThemedText style={[styles.headerHint, { color: iconColor }]}>
           اضغط مطوّلًا على كلمة في الصفحة لتفسيرها
@@ -92,12 +91,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     lineHeight: 22,
     fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-  },
-  headerPageBadge: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: 'Tajawal_500Medium',
     includeFontPadding: false,
   },
   headerHint: {

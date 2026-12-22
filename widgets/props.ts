@@ -139,9 +139,27 @@ export function toMushafProgressProps(
   };
 }
 
+const RTL_LOCALE_RE = /^(ar|fa|he|iw|ur|ps|sd|ug|yi|ckb)(?:$|[-_])/i;
+
+export function detectSystemRtl(locale?: string): boolean {
+  if (typeof locale === 'string' && locale.trim().length > 0) {
+    return RTL_LOCALE_RE.test(locale.trim());
+  }
+  try {
+    const resolved = Intl.DateTimeFormat().resolvedOptions().locale;
+    if (resolved) return RTL_LOCALE_RE.test(resolved);
+  } catch {
+    // Fall back to LTR if Intl is unavailable in the current runtime.
+  }
+  return false;
+}
+
 export function toLiveReadingProps(
   snapshot: WidgetSnapshot,
   artwork: WidgetArtwork,
+  wirdRingLightUri: string,
+  wirdRingDarkUri: string,
+  isSystemRtl = detectSystemRtl(),
 ): LiveReadingProps {
   return {
     page: snapshot.page,
@@ -152,6 +170,9 @@ export function toLiveReadingProps(
     dailyCompleted: snapshot.dailyCompleted,
     dailyProgress: snapshot.dailyProgress,
     riwayaLabel: snapshot.riwayaLabel,
+    wirdRingLightUri,
+    wirdRingDarkUri,
+    isSystemRtl,
     deepLink: snapshot.deepLink,
     palette: snapshot.palette,
     artwork,

@@ -2,8 +2,10 @@ import { describe, expect, it } from 'vitest';
 
 import { buildWidgetSnapshot } from '@/utils/widgetSnapshot';
 import {
+  detectSystemRtl,
   toContinueReadingProps,
   toDailyWirdProps,
+  toLiveReadingProps,
   toMushafProgressProps,
   toReadingPositionProps,
   toWirdStatsProps,
@@ -107,6 +109,37 @@ describe('widget props Arabic labels', () => {
     expect(props.hizbLabel).toBe('الحزب 6 من 60');
     expect(props.riwayaPillLabel).toBe('رواية حفص');
     expect(props.pageProgress).toBe(8.8);
+  });
+
+  it('passes wird ring URIs and RTL flag to the live reading notification props', () => {
+    const snapshot = buildWidgetSnapshot({
+      page: 53,
+      dailyGoal: 2,
+      dailyTracker: { value: 1, date: TODAY },
+      today: TODAY,
+    });
+    const props = toLiveReadingProps(
+      snapshot,
+      ARTWORK,
+      'light-ring',
+      'dark-ring',
+      true,
+    );
+    expect(props.page).toBe(53);
+    expect(props.surahName).toBe('سورة آل عمران');
+    expect(props.hizb).toBe(6);
+    expect(props.dailyCompleted).toBe(1);
+    expect(props.dailyGoal).toBe(2);
+    expect(props.dailyProgress).toBe(50);
+    expect(props.wirdRingLightUri).toBe('light-ring');
+    expect(props.wirdRingDarkUri).toBe('dark-ring');
+    expect(props.isSystemRtl).toBe(true);
+
+    expect(detectSystemRtl('ar-DZ')).toBe(true);
+    expect(detectSystemRtl('ar')).toBe(true);
+    expect(detectSystemRtl('fa-IR')).toBe(true);
+    expect(detectSystemRtl('en-US')).toBe(false);
+    expect(detectSystemRtl('fr-FR')).toBe(false);
   });
 
   it('passes page badge ring URIs to the continue-reading small widget', () => {

@@ -65,5 +65,6 @@ export { TextAaIcon } from 'phosphor-react-native/src/icons/TextAa';
 export { TextTIcon } from 'phosphor-react-native/src/icons/TextT';
 export { TrashIcon } from 'phosphor-react-native/src/icons/Trash';
 export { WarningCircleIcon } from 'phosphor-react-native/src/icons/WarningCircle';
+export { WaveformIcon } from 'phosphor-react-native/src/icons/Waveform';
 export { XCircleIcon } from 'phosphor-react-native/src/icons/XCircle';
 export { XIcon } from 'phosphor-react-native/src/icons/X';

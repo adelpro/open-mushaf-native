@@ -21,6 +21,7 @@ import {
 import Toggle from 'react-native-toggle-input';
 
 import {
+  Tag,
   ThemedButton,
   ThemedText,
   ThemedTextInput,
@@ -389,9 +390,12 @@ export default function RemindersScreen() {
           {formatTimeArabic(reminder.hour, reminder.minute)}
         </ThemedText>
         {reminder.type === 'weekly' && reminder.dayOfWeek && (
-          <ThemedText style={[styles.dayBadge, { color: primaryColor }]}>
-            {DAY_LABELS[reminder.dayOfWeek]}
-          </ThemedText>
+          <Tag
+            label={DAY_LABELS[reminder.dayOfWeek]}
+            tone="accent"
+            size="sm"
+            style={styles.dayBadge}
+          />
         )}
         <View style={styles.editIcon}>
           <PencilSimpleIcon size={14} color={iconColor} />
@@ -713,8 +717,6 @@ const styles = StyleSheet.create({
     fontFamily: 'Tajawal_400Regular',
   },
   dayBadge: {
-    fontSize: 14,
-    fontFamily: 'Tajawal_700Bold',
     marginStart: 8,
   },
   editIcon: {

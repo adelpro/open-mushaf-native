@@ -14,7 +14,7 @@ import {
 import { getAhkamAvailability } from '@/utils/ahkamCapability';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 
-import { ThemedText } from './ThemedText';
+import { Tag } from './Tag';
 import { ThemedView } from './ThemedView';
 
 /**
@@ -30,7 +30,7 @@ export function AhkamPanel() {
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const ahkamEnabled = useAtomValue(mushafAhkamEnabled);
   const isDark = useAppColorScheme() === 'dark';
-  const { cardColor, hairlineColor, textColor, iconColor } = useColors();
+  const { cardColor, hairlineColor, iconColor } = useColors();
 
   const layout = resolveMushafLayout(mushafRiwayaValue);
   const availability = getAhkamAvailability(layout, ahkamEnabled);
@@ -65,28 +65,25 @@ export function AhkamPanel() {
         contentContainerStyle={styles.scrollContent}
       >
         {classes.map((item) => (
-          <View
+          <Tag
             key={item.id}
-            style={styles.chip}
-            accessible
+            label={item.ar}
+            tone="quiet"
+            size="sm"
             accessibilityLabel={item.ar}
-          >
-            <View
-              style={[
-                styles.dot,
-                {
-                  backgroundColor: item.color,
-                  borderColor: swatchBorderColor,
-                },
-              ]}
-            />
-            <ThemedText
-              numberOfLines={1}
-              style={[styles.label, { color: textColor }]}
-            >
-              {item.ar}
-            </ThemedText>
-          </View>
+            leading={
+              <View
+                style={[
+                  styles.dot,
+                  {
+                    backgroundColor: item.color,
+                    borderColor: swatchBorderColor,
+                  },
+                ]}
+              />
+            }
+            style={styles.chip}
+          />
         ))}
       </ScrollView>
 
@@ -132,22 +129,15 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   chip: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    paddingHorizontal: 0,
+    borderWidth: 0,
     gap: 5,
-    flexShrink: 0,
   },
   dot: {
     width: 10,
     height: 10,
     borderRadius: 5,
     borderWidth: 1,
-  },
-  label: {
-    fontSize: 12,
-    lineHeight: 18,
-    fontFamily: 'Tajawal_500Medium',
-    includeFontPadding: false,
   },
   divider: {
     width: StyleSheet.hairlineWidth,

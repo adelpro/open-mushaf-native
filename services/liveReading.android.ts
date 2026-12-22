@@ -11,7 +11,7 @@ function buildOptions(props: LiveReadingProps) {
   return {
     channelId: LIVE_READING_CHANNEL_ID,
     title: 'المصحف المفتوح',
-    text: `${props.surahName} • صفحة ${props.page}`,
+    text: `${props.surahName} • صفحة ${props.page} • الحزب ${props.hizb}`,
     ongoing: true,
     autoCancel: false,
     alertOnlyOnce: true,

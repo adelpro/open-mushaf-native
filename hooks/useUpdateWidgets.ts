@@ -68,7 +68,12 @@ export const useUpdateWidgets = () => {
       const store = getDefaultStore();
       const liveEnabled = Boolean(store.get(liveReadingEnabled));
       return await syncLiveReading(
-        toLiveReadingProps(snapshot, artwork),
+        toLiveReadingProps(
+          snapshot,
+          artwork,
+          rings.notificationRingLightUri,
+          rings.notificationRingDarkUri,
+        ),
         liveEnabled,
       );
     } catch (error) {

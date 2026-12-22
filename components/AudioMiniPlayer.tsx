@@ -4,8 +4,8 @@ import {
   FlatList,
   Pressable,
   StyleSheet,
-  Switch,
   TextInput,
+  useWindowDimensions,
   View,
 } from 'react-native';
 
@@ -19,24 +19,33 @@ import {
   MagnifyingGlassIcon,
   PauseIcon,
   PlayIcon,
+  PushPinIcon,
   RepeatIcon,
   SkipBackIcon,
   SkipForwardIcon,
+  WaveformIcon,
   XIcon,
 } from '@/components/icons';
 import { NativeBottomSheet } from '@/components/ui';
 import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
 import { useQuranAudioPlayer } from '@/hooks/useQuranAudioPlayer';
-import { audioPlayerVisible, mushafRiwaya } from '@/jotai/atoms';
+import {
+  audioPlayerVisible,
+  mushafRiwaya,
+  pinnedReciterCodes,
+} from '@/jotai/atoms';
+import { formatArabicCount } from '@/utils/arabicPlural';
 import {
   consumeAutoTurnedPage,
   isVerseInPageBounds,
   PageVerseAnchor,
   PageVerseBounds,
 } from '@/utils/audioPageSync';
+import type { AudioStreamQuality } from '@/utils/audioQuality';
 import { Mp3QuranV4Recitation } from '@/utils/mp3quranV4Audio';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 
+import { Tag } from './Tag';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
 
@@ -44,6 +53,18 @@ const REPEAT_LABEL: Record<'off' | 'ayah' | 'page', string> = {
   off: 'دون تكرار',
   ayah: 'تكرار آية',
   page: 'تكرار سورة',
+};
+
+const STREAM_QUALITY_LABEL: Record<AudioStreamQuality, string> = {
+  original: 'عالية',
+  mp3_64: 'متوسطة',
+  opus_48: 'منخفضة',
+};
+
+const STREAM_QUALITY_A11Y_LABEL: Record<AudioStreamQuality, string> = {
+  original: 'عالية',
+  mp3_64: 'متوسطة 64 كيلوبت',
+  opus_48: 'منخفضة Opus 48',
 };
 
 /**
@@ -64,8 +85,13 @@ export function AudioMiniPlayer() {
     textColor,
     iconColor,
     hairlineColor,
-    dangerColor,
   } = useColors();
+  const { height: windowHeight } = useWindowDimensions();
+  const reciterListMaxHeight = Math.max(
+    180,
+    Math.min(340, Math.round(windowHeight * 0.36)),
+  );
+  const [pinnedCodes, setPinnedCodes] = useAtom(pinnedReciterCodes);
   const [moreOpen, setMoreOpen] = useState(false);
   const [reciterQuery, setReciterQuery] = useState('');
   const [resolvedPage, setResolvedPage] = useState<{
@@ -134,6 +160,7 @@ export function AudioMiniPlayer() {
     activeAyah,
     status,
     playbackRate,
+    streamQuality,
     repeatMode,
     autoPageTurn,
     continueNextSurah,
@@ -147,6 +174,7 @@ export function AudioMiniPlayer() {
     prevAyah,
     cyclePlaybackRate,
     cycleRepeatMode,
+    cycleStreamQuality,
     toggleAutoPageTurn,
     toggleContinueNextSurah,
     toggleAyahHighlight,
@@ -215,11 +243,32 @@ export function AudioMiniPlayer() {
 
   const filteredRecitations = useMemo(() => {
     const query = reciterQuery.trim();
-    if (!query) return recitations;
-    return recitations.filter(
-      (r) => r.reciterName.includes(query) || r.riwayahName.includes(query),
+    const list = query
+      ? recitations.filter(
+          (r) => r.reciterName.includes(query) || r.riwayahName.includes(query),
+        )
+      : recitations;
+    if (pinnedCodes.length === 0) return list;
+    const pinnedOrder = new Map(
+      pinnedCodes.map((code, index) => [code, index]),
     );
-  }, [recitations, reciterQuery]);
+    return [...list].sort((a, b) => {
+      const aOrder = pinnedOrder.get(a.code);
+      const bOrder = pinnedOrder.get(b.code);
+      if (aOrder != null && bOrder != null) return aOrder - bOrder;
+      if (aOrder != null) return -1;
+      if (bOrder != null) return 1;
+      return 0;
+    });
+  }, [pinnedCodes, recitations, reciterQuery]);
+
+  const togglePinnedReciter = (code: string) => {
+    setPinnedCodes((previous) =>
+      previous.includes(code)
+        ? previous.filter((item) => item !== code)
+        : [...previous, code],
+    );
+  };
 
   const pageSurahName = useMemo(
     () => surahData.find((s) => s.number === pageMeta.surah)?.name,
@@ -361,48 +410,52 @@ export function AudioMiniPlayer() {
             style={[styles.sheetHeader, { borderBottomColor: hairlineColor }]}
           >
             <View style={styles.sheetTitleGroup}>
-              <ThemedText type="defaultSemiBold" style={styles.sheetTitle}>
+              <ThemedText
+                type="defaultSemiBold"
+                numberOfLines={1}
+                style={styles.sheetTitle}
+              >
                 {titleText}
               </ThemedText>
-              <ThemedText style={[styles.sheetSubtitle, { color: iconColor }]}>
-                {selectedRecitation.reciterName} ·{' '}
-                {selectedRecitation.riwayahName}
+              <ThemedText
+                numberOfLines={1}
+                style={[styles.sheetSubtitle, { color: iconColor }]}
+              >
+                {selectedRecitation.reciterName}
               </ThemedText>
             </View>
 
             <Pressable
-              onPress={handleClosePlayer}
-              hitSlop={4}
+              onPress={() => setMoreOpen(false)}
+              hitSlop={6}
               style={({ pressed }) => [
-                styles.closeBtn,
+                styles.sheetCloseBtn,
                 { opacity: pressed ? 0.65 : 1 },
               ]}
               accessibilityRole="button"
-              accessibilityLabel="إغلاق مشغل التلاوة"
+              accessibilityLabel="إغلاق خيارات التلاوة"
             >
-              <XIcon size={18} color={dangerColor} />
+              <XIcon size={18} color={iconColor} />
             </Pressable>
           </View>
 
           <View style={styles.transportRow}>
             <Pressable
               onPress={prevAyah}
+              hitSlop={8}
               style={({ pressed }) => [
                 styles.transportBtn,
-                {
-                  borderColor: hairlineColor,
-                  opacity: pressed ? 0.65 : 1,
-                },
+                { opacity: pressed ? 0.55 : 1 },
               ]}
               accessibilityRole="button"
               accessibilityLabel="الآية السابقة"
             >
-              <SkipForwardIcon size={18} weight="fill" color={textColor} />
-              <ThemedText style={styles.transportLabel}>السابقة</ThemedText>
+              <SkipForwardIcon size={24} weight="fill" color={textColor} />
             </Pressable>
 
             <Pressable
               onPress={togglePlayPause}
+              hitSlop={4}
               style={({ pressed }) => [
                 styles.transportPlayBtn,
                 {
@@ -426,208 +479,194 @@ export function AudioMiniPlayer() {
 
             <Pressable
               onPress={nextAyah}
+              hitSlop={8}
               style={({ pressed }) => [
                 styles.transportBtn,
-                {
-                  borderColor: hairlineColor,
-                  opacity: pressed ? 0.65 : 1,
-                },
+                { opacity: pressed ? 0.55 : 1 },
               ]}
               accessibilityRole="button"
               accessibilityLabel="الآية التالية"
             >
-              <SkipBackIcon size={18} weight="fill" color={textColor} />
-              <ThemedText style={styles.transportLabel}>التالية</ThemedText>
+              <SkipBackIcon size={24} weight="fill" color={textColor} />
             </Pressable>
           </View>
 
           <View style={styles.optionsRow}>
-            <Pressable
+            <Tag
+              label={`السرعة ${playbackRate}x`}
               onPress={cyclePlaybackRate}
-              style={({ pressed }) => [
-                styles.optionBtn,
-                {
-                  borderColor: hairlineColor,
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
-              accessibilityRole="button"
               accessibilityLabel={`سرعة التلاوة ${playbackRate}x`}
-            >
-              <GaugeIcon size={16} color={primaryColor} />
-              <ThemedText style={[styles.optionText, { color: textColor }]}>
-                السرعة {playbackRate}x
-              </ThemedText>
-            </Pressable>
-
-            <Pressable
+              leading={
+                <GaugeIcon size={16} weight="regular" color={iconColor} />
+              }
+              style={styles.controlTag}
+            />
+            <Tag
+              label={REPEAT_LABEL[repeatMode]}
+              selected={repeatMode !== 'off'}
               onPress={cycleRepeatMode}
-              style={({ pressed }) => [
-                styles.optionBtn,
-                {
-                  borderColor:
-                    repeatMode === 'off' ? hairlineColor : primaryColor,
-                  backgroundColor:
-                    repeatMode === 'off' ? 'transparent' : primaryColor + '12',
-                  opacity: pressed ? 0.7 : 1,
-                },
-              ]}
-              accessibilityRole="button"
               accessibilityLabel={REPEAT_LABEL[repeatMode]}
-            >
-              <RepeatIcon
-                size={16}
-                weight={repeatMode === 'off' ? 'regular' : 'bold'}
-                color={repeatMode === 'off' ? iconColor : primaryColor}
-              />
-              <ThemedText
-                style={[
-                  styles.optionText,
-                  { color: repeatMode === 'off' ? textColor : primaryColor },
-                ]}
-              >
-                {REPEAT_LABEL[repeatMode]}
-              </ThemedText>
-            </Pressable>
+              leading={
+                <RepeatIcon
+                  size={16}
+                  weight={repeatMode === 'off' ? 'regular' : 'bold'}
+                  color={repeatMode === 'off' ? iconColor : primaryColor}
+                />
+              }
+              style={styles.controlTag}
+            />
+            <Tag
+              label={STREAM_QUALITY_LABEL[streamQuality]}
+              tone="accent"
+              onPress={cycleStreamQuality}
+              accessibilityLabel={`جودة البث: ${STREAM_QUALITY_A11Y_LABEL[streamQuality]}`}
+              leading={<WaveformIcon size={16} color={primaryColor} />}
+              style={styles.controlTag}
+            />
           </View>
 
-          <View style={[styles.togglesCard, { borderColor: hairlineColor }]}>
-            <Pressable
+          <View style={styles.toggleChipsRow}>
+            <Tag
+              label="تقليب الصفحة"
+              size="sm"
+              selected={autoPageTurn}
               onPress={toggleAutoPageTurn}
-              style={[styles.toggleRow, { borderBottomColor: hairlineColor }]}
               accessibilityRole="switch"
-              accessibilityState={{ checked: autoPageTurn }}
               accessibilityLabel="تقليب الصفحة تلقائيًا"
-            >
-              <View style={styles.toggleTextGroup}>
-                <ThemedText style={styles.toggleTitle}>
-                  تقليب الصفحة تلقائيًا
-                </ThemedText>
-                <ThemedText
-                  style={[styles.toggleSubtitle, { color: iconColor }]}
-                >
-                  الانتقال للصفحة التالية عند نهاية الصفحة
-                </ThemedText>
-              </View>
-              <Switch
-                value={autoPageTurn}
-                onValueChange={toggleAutoPageTurn}
-                trackColor={{ false: hairlineColor, true: primaryColor + '88' }}
-                thumbColor={autoPageTurn ? primaryColor : '#f4f3f4'}
-              />
-            </Pressable>
-
-            <Pressable
+              accessibilityState={{ checked: autoPageTurn }}
+              style={styles.toggleTag}
+            />
+            <Tag
+              label="السورة التالية"
+              size="sm"
+              selected={continueNextSurah}
               onPress={toggleContinueNextSurah}
-              style={[styles.toggleRow, { borderBottomColor: hairlineColor }]}
               accessibilityRole="switch"
-              accessibilityState={{ checked: continueNextSurah }}
               accessibilityLabel="متابعة السورة التالية"
-            >
-              <View style={styles.toggleTextGroup}>
-                <ThemedText style={styles.toggleTitle}>
-                  متابعة السورة التالية
-                </ThemedText>
-                <ThemedText
-                  style={[styles.toggleSubtitle, { color: iconColor }]}
-                >
-                  الاستمرار في السورة التالية تلقائيًا
-                </ThemedText>
-              </View>
-              <Switch
-                value={continueNextSurah}
-                onValueChange={toggleContinueNextSurah}
-                trackColor={{ false: hairlineColor, true: primaryColor + '88' }}
-                thumbColor={continueNextSurah ? primaryColor : '#f4f3f4'}
-              />
-            </Pressable>
-
-            <Pressable
+              accessibilityState={{ checked: continueNextSurah }}
+              style={styles.toggleTag}
+            />
+            <Tag
+              label="تمييز الآية"
+              size="sm"
+              selected={ayahHighlightEnabled}
               onPress={toggleAyahHighlight}
-              style={styles.toggleRowLast}
               accessibilityRole="switch"
-              accessibilityState={{ checked: ayahHighlightEnabled }}
               accessibilityLabel="تمييز الآية أثناء التشغيل"
-            >
-              <View style={styles.toggleTextGroup}>
-                <ThemedText style={styles.toggleTitle}>
-                  تمييز الآية أثناء التشغيل
-                </ThemedText>
-                <ThemedText
-                  style={[styles.toggleSubtitle, { color: iconColor }]}
-                >
-                  إبراز الآية والكلمة المقروءة أثناء التلاوة
-                </ThemedText>
-              </View>
-              <Switch
-                value={ayahHighlightEnabled}
-                onValueChange={toggleAyahHighlight}
-                trackColor={{ false: hairlineColor, true: primaryColor + '88' }}
-                thumbColor={ayahHighlightEnabled ? primaryColor : '#f4f3f4'}
-              />
-            </Pressable>
+              accessibilityState={{ checked: ayahHighlightEnabled }}
+              style={styles.toggleTag}
+            />
           </View>
 
-          <ThemedText
-            style={[styles.reciterSectionTitle, { color: iconColor }]}
-          >
-            القارئ (تتبّع بالكلمة · {recitations.length})
-          </ThemedText>
-
-          {recitations.length > 8 && (
-            <View
-              style={[
-                styles.searchBox,
-                { backgroundColor, borderColor: hairlineColor },
-              ]}
+          <View style={styles.reciterHeaderRow}>
+            <ThemedText
+              style={[styles.reciterSectionTitle, { color: textColor }]}
             >
-              <MagnifyingGlassIcon size={16} color={iconColor} />
-              <TextInput
-                value={reciterQuery}
-                onChangeText={setReciterQuery}
-                placeholder="ابحث عن قارئ..."
-                placeholderTextColor={iconColor}
-                style={[styles.searchInput, { color: textColor }]}
-                textAlign="right"
-              />
-            </View>
-          )}
+              القارئ
+            </ThemedText>
+            <ThemedText style={[styles.reciterCount, { color: iconColor }]}>
+              {formatArabicCount(
+                filteredRecitations.length === recitations.length
+                  ? recitations.length
+                  : filteredRecitations.length,
+                RECITER_NOUNS,
+              )}
+            </ThemedText>
+          </View>
+
+          <View
+            style={[
+              styles.searchBox,
+              { backgroundColor, borderColor: hairlineColor },
+            ]}
+          >
+            <MagnifyingGlassIcon size={16} color={iconColor} />
+            <TextInput
+              value={reciterQuery}
+              onChangeText={setReciterQuery}
+              placeholder="ابحث عن قارئ..."
+              placeholderTextColor={iconColor}
+              style={[styles.searchInput, { color: textColor }]}
+              textAlign="right"
+            />
+          </View>
 
           <FlatList
             data={filteredRecitations}
             keyExtractor={(item: Mp3QuranV4Recitation) => item.code}
             keyboardShouldPersistTaps="handled"
-            style={styles.reciterList}
+            keyboardDismissMode="on-drag"
+            showsVerticalScrollIndicator={false}
+            style={[styles.reciterList, { maxHeight: reciterListMaxHeight }]}
+            ListEmptyComponent={
+              <ThemedText style={[styles.emptyReciters, { color: iconColor }]}>
+                لا يوجد قارئ مطابق
+              </ThemedText>
+            }
             renderItem={({ item }) => {
               const selected = item.code === selectedRecitation.code;
+              const pinned = pinnedCodes.includes(item.code);
               return (
-                <Pressable
-                  onPress={() => {
-                    selectRecitation(item.code);
-                    setMoreOpen(false);
-                  }}
+                <View
                   style={[
                     styles.reciterRow,
-                    { borderBottomColor: hairlineColor },
                     selected && { backgroundColor: primaryColor + '12' },
                   ]}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected }}
                 >
-                  <View style={{ flex: 1 }}>
-                    <ThemedText type="defaultSemiBold">
+                  <Pressable
+                    onPress={() => {
+                      selectRecitation(item.code);
+                      setMoreOpen(false);
+                    }}
+                    style={({ pressed }) => [
+                      styles.reciterMain,
+                      { opacity: pressed ? 0.7 : 1 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.reciterName}
+                    accessibilityState={{ selected }}
+                  >
+                    <ThemedText
+                      numberOfLines={1}
+                      type="defaultSemiBold"
+                      style={styles.reciterName}
+                    >
                       {item.reciterName}
                     </ThemedText>
-                    <ThemedText
-                      style={[styles.reciterMeta, { color: iconColor }]}
-                    >
-                      {item.riwayahName}
-                    </ThemedText>
-                  </View>
-                  {selected ? (
-                    <CheckIcon size={18} weight="bold" color={primaryColor} />
-                  ) : null}
-                </Pressable>
+                    {selected ? (
+                      <CheckIcon size={18} weight="bold" color={primaryColor} />
+                    ) : null}
+                  </Pressable>
+                  <Pressable
+                    onPress={() => togglePinnedReciter(item.code)}
+                    hitSlop={6}
+                    style={({ pressed }) => [
+                      styles.pinReciterBtn,
+                      {
+                        backgroundColor: pinned
+                          ? primaryColor + '12'
+                          : 'transparent',
+                        borderColor: pinned
+                          ? primaryColor + '40'
+                          : hairlineColor,
+                        opacity: pressed ? 0.65 : 1,
+                      },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      pinned
+                        ? `إلغاء تثبيت ${item.reciterName}`
+                        : `تثبيت ${item.reciterName}`
+                    }
+                    accessibilityState={{ selected: pinned }}
+                  >
+                    <PushPinIcon
+                      size={16}
+                      weight={pinned ? 'fill' : 'regular'}
+                      color={pinned ? primaryColor : iconColor}
+                    />
+                  </Pressable>
+                </View>
               );
             }}
           />
@@ -636,6 +675,14 @@ export function AudioMiniPlayer() {
     </>
   );
 }
+
+const RECITER_NOUNS = {
+  one: 'قارئ واحد',
+  two: 'قارئان',
+  few: 'قرّاء',
+  many: 'قارئًا',
+  other: 'قارئ',
+};
 
 const styles = StyleSheet.create({
   container: {
@@ -692,7 +739,7 @@ const styles = StyleSheet.create({
   },
   sheetContainer: {
     paddingVertical: 4,
-    gap: 10,
+    gap: 12,
   },
   sheetHeader: {
     flexDirection: 'row',
@@ -709,16 +756,14 @@ const styles = StyleSheet.create({
   sheetTitle: {
     fontSize: 16,
     fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
   },
   sheetSubtitle: {
     fontSize: 12,
     fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
   },
-  closeBtn: {
-    width: 36,
-    height: 36,
+  sheetCloseBtn: {
+    width: 34,
+    height: 34,
     borderRadius: 10,
     alignItems: 'center',
     justifyContent: 'center',
@@ -726,89 +771,58 @@ const styles = StyleSheet.create({
   transportRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
+    justifyContent: 'center',
+    gap: 28,
+    paddingVertical: 2,
   },
   transportBtn: {
-    flex: 1,
+    width: 44,
     height: 44,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    flexDirection: 'row',
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 6,
-  },
-  transportLabel: {
-    fontSize: 13,
-    fontFamily: 'Tajawal_500Medium',
-    includeFontPadding: false,
   },
   transportPlayBtn: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: 'center',
     justifyContent: 'center',
   },
   optionsRow: {
     flexDirection: 'row',
-    gap: 10,
+    gap: 14,
   },
-  optionBtn: {
+  controlTag: {
     flex: 1,
-    height: 40,
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
+    alignSelf: 'stretch',
+    minHeight: 40,
+    paddingVertical: 8,
+  },
+  toggleChipsRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
+    gap: 12,
   },
-  optionText: {
-    fontSize: 13,
-    fontFamily: 'Tajawal_500Medium',
-    includeFontPadding: false,
+  toggleTag: {
+    flex: 1,
+    alignSelf: 'stretch',
+    minHeight: 36,
+    paddingHorizontal: 8,
+    paddingVertical: 7,
   },
-  togglesCard: {
-    borderRadius: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    paddingHorizontal: 12,
-  },
-  toggleRow: {
+  reciterHeaderRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 10,
-  },
-  toggleRowLast: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-    gap: 10,
-  },
-  toggleTextGroup: {
-    flex: 1,
-    gap: 1,
-  },
-  toggleTitle: {
-    fontSize: 13,
-    fontFamily: 'Tajawal_500Medium',
-    textAlign: 'left',
-  },
-  toggleSubtitle: {
-    fontSize: 11,
-    fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
+    marginTop: 2,
   },
   reciterSectionTitle: {
-    fontSize: 12,
+    fontSize: 13,
     fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
-    marginTop: 2,
+  },
+  reciterCount: {
+    fontSize: 12,
+    fontFamily: 'Tajawal_400Regular',
   },
   searchBox: {
     flexDirection: 'row',
@@ -826,19 +840,40 @@ const styles = StyleSheet.create({
     paddingVertical: 0,
   },
   reciterList: {
-    maxHeight: 200,
+    borderRadius: 10,
   },
   reciterRow: {
-    minHeight: 52,
+    minHeight: 46,
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: 12,
-    paddingHorizontal: 16,
+    paddingVertical: 5,
+    paddingHorizontal: 8,
     borderRadius: 10,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 4,
   },
-  reciterMeta: {
-    fontSize: 12,
+  reciterMain: {
+    flex: 1,
+    minHeight: 36,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 6,
+  },
+  reciterName: {
+    flex: 1,
+    fontSize: 15,
+  },
+  pinReciterBtn: {
+    width: 32,
+    height: 32,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  emptyReciters: {
+    fontSize: 13,
+    textAlign: 'center',
+    paddingVertical: 20,
   },
 });

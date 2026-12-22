@@ -1,7 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useColors } from '@/hooks';
+
+import { Tag } from './Tag';
 
 /**
  * Informational strip component describing the color-coded matching algorithms utilized
@@ -10,7 +12,7 @@ import { useColors } from '@/hooks';
  * @returns A statically built instructional horizontal legend mapping.
  */
 export function SearchColorLegend() {
-  const { directColor, relatedColor, fuzzyColor, textColor } = useColors();
+  const { directColor, relatedColor, fuzzyColor } = useColors();
 
   const items = [
     { color: directColor, label: 'مطابق' }, // Exact match
@@ -21,10 +23,16 @@ export function SearchColorLegend() {
   return (
     <View style={styles.container}>
       {items.map((item) => (
-        <View key={item.label} style={styles.item}>
-          <View style={[styles.circle, { backgroundColor: item.color }]} />
-          <Text style={[styles.label, { color: textColor }]}>{item.label}</Text>
-        </View>
+        <Tag
+          key={item.label}
+          label={item.label}
+          tone="quiet"
+          size="sm"
+          leading={
+            <View style={[styles.swatch, { backgroundColor: item.color }]} />
+          }
+          style={styles.item}
+        />
       ))}
     </View>
   );
@@ -39,17 +47,13 @@ const styles = StyleSheet.create({
     marginVertical: 6,
   },
   item: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    paddingHorizontal: 0,
+    borderWidth: 0,
+    gap: 5,
   },
-  circle: {
-    width: 10,
-    height: 10,
-    borderRadius: 5,
-  },
-  label: {
-    fontSize: 12,
-    opacity: 0.8,
+  swatch: {
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
   },
 });

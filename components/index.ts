@@ -36,6 +36,7 @@ export * from './SurahCard';
 export * from './SurahList';
 export * from './Tafseer';
 export * from './TafseerPopup';
+export * from './Tag';
 export * from './TermsContentArabic';
 export * from './TermsContentEnglish';
 export * from './ThemedButton';

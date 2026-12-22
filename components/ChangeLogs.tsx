@@ -3,6 +3,7 @@ import { Platform, StyleSheet, View } from 'react-native';
 
 import changeLogsJSON from '@/assets/changelogs.json';
 import { CheckCircleIcon, SparkleIcon } from '@/components/icons';
+import { Tag } from '@/components/Tag';
 import { ThemedButton } from '@/components/ThemedButton';
 import { ThemedText } from '@/components/ThemedText';
 import { NativeBottomSheet } from '@/components/ui';
@@ -54,14 +55,14 @@ export function ChangeLogs({ visible, onClose }: ChangeLogsProps) {
     >
       <View style={styles.sheetBody}>
         <View style={styles.headerRow}>
-          <View
-            style={[styles.badge, { backgroundColor: primaryColor + '1A' }]}
-          >
-            <SparkleIcon size={16} weight="fill" color={primaryColor} />
-            <ThemedText style={[styles.badgeText, { color: primaryColor }]}>
-              الإصدار {getAppVersion()}
-            </ThemedText>
-          </View>
+          <Tag
+            label={`الإصدار ${getAppVersion()}`}
+            tone="accent"
+            size="sm"
+            leading={
+              <SparkleIcon size={14} weight="fill" color={primaryColor} />
+            }
+          />
         </View>
 
         <ThemedText style={[styles.title, { color: textColor }]}>
@@ -110,18 +111,6 @@ const styles = StyleSheet.create({
   headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-  },
-  badge: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  badgeText: {
-    fontSize: 12,
-    fontFamily: 'Tajawal_700Bold',
   },
   title: {
     fontSize: 21,

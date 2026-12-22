@@ -9,6 +9,7 @@ import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 
 import type { AhkamUnavailableReason } from '@/components/AhkamUnavailableModal';
 import { PushPinIcon } from '@/components/icons';
+import { Tag } from '@/components/Tag';
 import { ThemedText } from '@/components/ThemedText';
 import { NativeBottomSheet } from '@/components/ui';
 import { useResponsiveLayout } from '@/hooks';
@@ -129,37 +130,19 @@ export function TopMenuMoreSheet({
               {BOOK_VIEW_MODES.map((mode, idx) => {
                 const active = bookViewModeValue === mode;
                 return (
-                  <Pressable
+                  <Tag
                     key={mode}
+                    label={BOOK_VIEW_LABELS[idx]}
+                    selected={active}
                     onPress={() => {
                       triggerSelectionHaptic();
                       setBookViewModeValue(mode);
                     }}
                     accessibilityRole="radio"
-                    accessibilityState={{ selected: active }}
-                    style={({ pressed }) => [
-                      styles.bookViewPill,
-                      {
-                        backgroundColor: active
-                          ? theme.accentColor
-                          : 'transparent',
-                        borderColor: active
-                          ? theme.accentColor
-                          : theme.hairlineColor,
-                        opacity: pressed ? 0.72 : 1,
-                      },
-                    ]}
-                  >
-                    <ThemedText
-                      numberOfLines={1}
-                      style={[
-                        styles.bookViewPillText,
-                        { color: active ? '#ffffff' : theme.primaryText },
-                      ]}
-                    >
-                      {BOOK_VIEW_LABELS[idx]}
-                    </ThemedText>
-                  </Pressable>
+                    accessibilityLabel={BOOK_VIEW_LABELS[idx]}
+                    accessibilityState={{ checked: active }}
+                    style={styles.bookViewPill}
+                  />
                 );
               })}
             </View>

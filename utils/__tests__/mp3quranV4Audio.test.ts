@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildMp3QuranCdnAudioUrl,
+  buildSurahAudioQualityUrl,
   buildSurahAudioUrl,
   FALLBACK_HAFS_RECITATIONS,
   FALLBACK_WARSH_RECITATIONS,
@@ -105,6 +107,22 @@ describe('mp3quranV4Audio helpers', () => {
     );
     expect(buildSurahAudioUrl(FALLBACK_WARSH_RECITATIONS[0], 114)).toBe(
       'https://server11.mp3quran.net/qari/114.mp3',
+    );
+  });
+
+  it('builds multi-quality URLs from the catalog base or canonical CDN', () => {
+    const recitation = FALLBACK_HAFS_RECITATIONS[0];
+    expect(buildSurahAudioQualityUrl(recitation, 2, 'original')).toBe(
+      'https://server8.mp3quran.net/afs/002.mp3',
+    );
+    expect(buildSurahAudioQualityUrl(recitation, 2, 'mp3_64')).toBe(
+      'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/002-64k.mp3',
+    );
+    expect(buildSurahAudioQualityUrl(recitation, 2, 'opus_48')).toBe(
+      'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/002.opus',
+    );
+    expect(buildMp3QuranCdnAudioUrl('omar-kazabri/r1', 114, 'mp3_64')).toBe(
+      'https://cdn.mp3quran.net/audio/omar-kazabri/r1/114-64k.mp3',
     );
   });
 });

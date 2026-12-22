@@ -21,6 +21,8 @@ export type WidgetRingArtwork = {
   readingRingDarkUri: string;
   mushafRingLightUri: string;
   mushafRingDarkUri: string;
+  notificationRingLightUri: string;
+  notificationRingDarkUri: string;
 };
 
 type WidgetBaseProps = {
@@ -101,4 +103,7 @@ export type LiveReadingProps = WidgetBaseProps & {
   dailyCompleted: number;
   dailyProgress: number;
   riwayaLabel: string;
+  wirdRingLightUri: string;
+  wirdRingDarkUri: string;
+  isSystemRtl: boolean;
 };

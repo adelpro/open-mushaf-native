@@ -1,4 +1,26 @@
-export const MP3QURAN_V4_BASE_URL = 'https://api.mp3quran.net/v4';
+import {
+  AUDIO_QUALITY_FILE_SUFFIX,
+  type AudioStreamQuality,
+} from './audioQuality';
+
+export const DEFAULT_MP3QURAN_V4_BASE_URL = 'https://api.mp3quran.net/v4';
+export const DEFAULT_MP3QURAN_AUDIO_CDN_URL = 'https://cdn.mp3quran.net/audio';
+
+const trimTrailingSlashes = (value: string) => value.replace(/\/+$/, '');
+
+/** Override with `EXPO_PUBLIC_MP3QURAN_V4_BASE_URL` in `.env`. */
+export const MP3QURAN_V4_BASE_URL = trimTrailingSlashes(
+  (typeof process !== 'undefined'
+    ? process.env?.EXPO_PUBLIC_MP3QURAN_V4_BASE_URL
+    : '') || DEFAULT_MP3QURAN_V4_BASE_URL,
+);
+
+/** Override with `EXPO_PUBLIC_MP3QURAN_AUDIO_CDN_URL` in `.env`. */
+export const MP3QURAN_AUDIO_CDN_URL = trimTrailingSlashes(
+  (typeof process !== 'undefined'
+    ? process.env?.EXPO_PUBLIC_MP3QURAN_AUDIO_CDN_URL
+    : '') || DEFAULT_MP3QURAN_AUDIO_CDN_URL,
+);
 
 export type RiwayaFamily = 'hafs' | 'warsh';
 
@@ -11,7 +33,17 @@ export interface Mp3QuranV4Recitation {
   riwayaFamily: RiwayaFamily;
   audioBase: string;
   audioFilePattern: string;
+  /** Quality tier patterns from `/v4/recitations` (`audio.files`). */
+  audioFilePatterns?: Partial<Record<AudioStreamQuality, string>>;
   hasWordTimings: boolean;
+}
+
+export interface Mp3QuranV4SurahAudioFile {
+  url: string;
+  bytes: number | null;
+  sha256: string | null;
+  bitrateKbps: number | null;
+  source: 'api' | 'legacy' | 'cdn';
 }
 
 export interface AyahTiming {
@@ -31,7 +63,11 @@ export interface Mp3QuranV4SurahTrack {
   recitationCode: string;
   surahNumber: number;
   surahName: string;
+  /** Resolved original-quality URL (kept for compatibility). */
   audioUrl: string;
+  /** Ready-to-play URLs per quality tier (`original`, `mp3_64`, `opus_48`). */
+  audioFiles: Record<AudioStreamQuality, Mp3QuranV4SurahAudioFile>;
+  durationMs?: number | null;
   ayahTimings: AyahTiming[];
   wordTimings: WordTiming[];
   wordsByAyah: Map<number, WordTiming[]>;
@@ -563,6 +599,71 @@ export function buildSurahAudioUrl(
   return `${base}${file}`;
 }
 
+export function buildMp3QuranCdnAudioUrl(
+  recitationCode: string,
+  surahNumber: number,
+  quality: AudioStreamQuality,
+): string {
+  const codePath = recitationCode
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  const padded = String(surahNumber).padStart(3, '0');
+  return `${MP3QURAN_AUDIO_CDN_URL}/${codePath}/${padded}${AUDIO_QUALITY_FILE_SUFFIX[quality]}`;
+}
+
+/**
+ * Synchronous quality-tier URL resolver. Uses the recitation's catalog pattern
+ * when present and falls back to the canonical MP3Quran CDN folder pattern
+ * documented at https://docs.mp3quran.net (quality tiers: original, mp3_64,
+ * opus_48).
+ */
+export function buildSurahAudioQualityUrl(
+  recitation: Pick<
+    Mp3QuranV4Recitation,
+    'code' | 'audioBase' | 'audioFilePattern' | 'audioFilePatterns'
+  >,
+  surahNumber: number,
+  quality: AudioStreamQuality,
+): string {
+  const pattern =
+    recitation.audioFilePatterns?.[quality] ??
+    (quality === 'original'
+      ? recitation.audioFilePattern || '{surah:03d}.mp3'
+      : undefined);
+  if (pattern && recitation.audioBase) {
+    const file = pattern.replace(
+      '{surah:03d}',
+      String(surahNumber).padStart(3, '0'),
+    );
+    const base = recitation.audioBase.endsWith('/')
+      ? recitation.audioBase
+      : `${recitation.audioBase}/`;
+    return `${base}${file}`;
+  }
+  return buildMp3QuranCdnAudioUrl(recitation.code, surahNumber, quality);
+}
+
+const AUDIO_QUALITY_FALLBACK_ORDER: Record<
+  AudioStreamQuality,
+  AudioStreamQuality[]
+> = {
+  original: ['original', 'mp3_64', 'opus_48'],
+  mp3_64: ['mp3_64', 'original', 'opus_48'],
+  opus_48: ['opus_48', 'original', 'mp3_64'],
+};
+
+export function resolveSurahAudioFileUrl(
+  track: Pick<Mp3QuranV4SurahTrack, 'audioFiles' | 'audioUrl'>,
+  quality: AudioStreamQuality = 'original',
+): string {
+  for (const tier of AUDIO_QUALITY_FALLBACK_ORDER[quality]) {
+    const file = track.audioFiles?.[tier];
+    if (file?.url) return file.url;
+  }
+  return track.audioUrl;
+}
+
 type RawRecitationItem = {
   id: number;
   code?: string;
@@ -570,7 +671,10 @@ type RawRecitationItem = {
   riwayahs?: { code?: string; name?: string }[];
   tariq?: { code?: string; name?: string } | null;
   coverage?: { complete?: boolean; surahs?: number[] };
-  audio?: { base?: string; files?: { original?: string } };
+  audio?: {
+    base?: string;
+    files?: Partial<Record<AudioStreamQuality, string>>;
+  };
 };
 
 let cachedRawCatalog: RawRecitationItem[] | null = null;
@@ -665,6 +769,7 @@ export async function fetchMp3QuranV4Recitations(
         riwayaFamily: family,
         audioBase: item.audio.base,
         audioFilePattern: item.audio.files?.original ?? '{surah:03d}.mp3',
+        audioFilePatterns: item.audio.files,
         hasWordTimings: true,
       });
     }
@@ -701,6 +806,59 @@ function synthesizeAyahTimingsFromWords(
     }));
 }
 
+type RawSurahFile = {
+  url?: string;
+  bytes?: number | null;
+  sha256?: string | null;
+  bitrate_kbps?: number | null;
+};
+
+type RawSurahMetadata = {
+  duration_ms?: number | null;
+  files?: Partial<Record<AudioStreamQuality, RawSurahFile>>;
+};
+
+function buildSurahAudioFiles(
+  recitation: Mp3QuranV4Recitation,
+  surahNumber: number,
+  apiFiles?: RawSurahMetadata['files'],
+): Record<AudioStreamQuality, Mp3QuranV4SurahAudioFile> {
+  const makeFile = (quality: AudioStreamQuality): Mp3QuranV4SurahAudioFile => {
+    const apiFile = apiFiles?.[quality];
+    const apiUrl = typeof apiFile?.url === 'string' ? apiFile.url.trim() : '';
+    if (apiUrl) {
+      return {
+        url: apiUrl,
+        bytes: apiFile?.bytes ?? null,
+        sha256: apiFile?.sha256 ?? null,
+        bitrateKbps: apiFile?.bitrate_kbps ?? null,
+        source: 'api',
+      };
+    }
+    const pattern =
+      recitation.audioFilePatterns?.[quality] ??
+      (quality === 'original' ? recitation.audioFilePattern : undefined);
+    const usesCatalogBase = Boolean(pattern && recitation.audioBase);
+    return {
+      url: buildSurahAudioQualityUrl(recitation, surahNumber, quality),
+      bytes: null,
+      sha256: null,
+      bitrateKbps: null,
+      source: usesCatalogBase
+        ? quality === 'original'
+          ? 'legacy'
+          : 'api'
+        : 'cdn',
+    };
+  };
+
+  return {
+    original: makeFile('original'),
+    mp3_64: makeFile('mp3_64'),
+    opus_48: makeFile('opus_48'),
+  };
+}
+
 export async function fetchMp3QuranV4SurahTrack(
   recitation: Mp3QuranV4Recitation,
   surahNumber: number,
@@ -710,18 +868,35 @@ export async function fetchMp3QuranV4SurahTrack(
   const cached = surahTrackCache.get(cacheKey);
   if (cached) return cached;
 
-  const baseTrackPath = `${MP3QURAN_V4_BASE_URL}/recitations/${recitation.code}/surahs/${surahNumber}`;
-  const [ayahRes, wordRes] = await Promise.allSettled([
+  // Folder address documented at https://docs.mp3quran.net:
+  // /v4/recitations/{reciter}/r{n}/surahs/{surah}
+  const recitationPath = recitation.code
+    .split('/')
+    .map((segment) => encodeURIComponent(segment))
+    .join('/');
+  const baseTrackPath = `${MP3QURAN_V4_BASE_URL}/recitations/${recitationPath}/surahs/${surahNumber}`;
+  const [surahRes, ayahRes, wordRes] = await Promise.allSettled([
+    fetch(baseTrackPath),
     fetch(`${baseTrackPath}/ayah-timings`),
     fetch(`${baseTrackPath}/word-timings`),
   ]);
 
   let ayahTimings: AyahTiming[] = [];
   let wordTimings: WordTiming[] = [];
-  let networkSucceeded = false;
+  let timingNetworkSucceeded = false;
+  let surahMetadata: RawSurahMetadata | undefined;
+  let durationMs: number | null | undefined;
+
+  if (surahRes.status === 'fulfilled' && surahRes.value.ok) {
+    const body = (await surahRes.value.json()) as {
+      data?: RawSurahMetadata;
+    };
+    surahMetadata = body.data;
+    durationMs = body.data?.duration_ms ?? null;
+  }
 
   if (ayahRes.status === 'fulfilled' && ayahRes.value.ok) {
-    networkSucceeded = true;
+    timingNetworkSucceeded = true;
     const body = (await ayahRes.value.json()) as {
       data?: { ayahs?: [number, number, number][] };
     };
@@ -732,14 +907,14 @@ export async function fetchMp3QuranV4SurahTrack(
   }
 
   if (wordRes.status === 'fulfilled' && wordRes.value.ok) {
-    networkSucceeded = true;
+    timingNetworkSucceeded = true;
     const body = (await wordRes.value.json()) as {
       data?: { words?: unknown };
     };
     wordTimings = parseMp3quranV4Words(body.data?.words);
   }
 
-  if (!networkSucceeded) {
+  if (!timingNetworkSucceeded) {
     throw new Error(`تعذر تحميل توقيتات التلاوة للسورة ${surahNumber}`);
   }
 
@@ -747,11 +922,19 @@ export async function fetchMp3QuranV4SurahTrack(
     ayahTimings = synthesizeAyahTimingsFromWords(wordTimings);
   }
 
+  const audioFiles = buildSurahAudioFiles(
+    recitation,
+    surahNumber,
+    surahMetadata?.files,
+  );
+
   const track: Mp3QuranV4SurahTrack = {
     recitationCode: recitation.code,
     surahNumber,
     surahName: surahName ?? `سورة ${surahNumber}`,
-    audioUrl: buildSurahAudioUrl(recitation, surahNumber),
+    audioUrl: audioFiles.original.url,
+    audioFiles,
+    durationMs,
     ayahTimings,
     wordTimings,
     wordsByAyah: groupWordsByAyah(wordTimings),

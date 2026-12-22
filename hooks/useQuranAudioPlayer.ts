@@ -19,11 +19,16 @@ import {
   AudioPlaybackRate,
   audioRepeatMode,
   AudioRepeatMode,
+  audioStreamQuality,
   audioTargetAyah,
   mushafRiwaya,
   selectedRecitationCode,
 } from '@/jotai/atoms';
 import { isVerseInPageBounds, PageVerseBounds } from '@/utils/audioPageSync';
+import {
+  type AudioStreamQuality,
+  getNextStreamQuality,
+} from '@/utils/audioQuality';
 import {
   cacheSurahAudio,
   getCachedAudioUri,
@@ -31,6 +36,7 @@ import {
 import {
   ActiveAyahMatch,
   ActiveWordMatch,
+  buildSurahAudioQualityUrl,
   FALLBACK_HAFS_RECITATIONS,
   FALLBACK_WARSH_RECITATIONS,
   fetchMp3QuranV4Recitations,
@@ -40,6 +46,7 @@ import {
   findStartMsForTarget,
   Mp3QuranV4Recitation,
   Mp3QuranV4SurahTrack,
+  resolveSurahAudioFileUrl,
   RiwayaFamily,
 } from '@/utils/mp3quranV4Audio';
 
@@ -66,6 +73,7 @@ export function useQuranAudioPlayer(
   const { surahData } = useQuranMetadata();
   const [recitationCodes, setRecitationCodes] = useAtom(selectedRecitationCode);
   const [playbackRate, setPlaybackRate] = useAtom(audioPlaybackRate);
+  const [streamQuality, setStreamQuality] = useAtom(audioStreamQuality);
   const [repeatMode, setRepeatMode] = useAtom(audioRepeatMode);
   const [autoPageTurn, setAutoPageTurn] = useAtom(audioAutoPageTurn);
   const [continueNextSurah, setContinueNextSurah] = useAtom(
@@ -102,31 +110,12 @@ export function useQuranAudioPlayer(
   const loadedFamilyRef = useRef<RiwayaFamily>(riwayaFamily);
   const pendingSeekMsRef = useRef<number | null>(null);
   const pendingPlayAfterSeekRef = useRef(false);
-  const needsFreshLoadRef = useRef(false);
-  const replaceFallbackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(
-    null,
-  );
   const playRequestSeqRef = useRef(0);
   const audioModeConfiguredRef = useRef(false);
   const loopCooldownRef = useRef(false);
   const finishedHandledRef = useRef(false);
-  const isLoadedRef = useRef(status.isLoaded);
-  isLoadedRef.current = status.isLoaded;
   const playbackRateRef = useRef(playbackRate);
   playbackRateRef.current = playbackRate;
-
-  const clearReplaceFallbackTimer = useCallback(() => {
-    if (replaceFallbackTimerRef.current !== null) {
-      clearTimeout(replaceFallbackTimerRef.current);
-      replaceFallbackTimerRef.current = null;
-    }
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      clearReplaceFallbackTimer();
-    };
-  }, [clearReplaceFallbackTimer]);
 
   // Configure background playback on native platforms.
   useEffect(() => {
@@ -135,7 +124,7 @@ export function useQuranAudioPlayer(
     setAudioModeAsync({
       playsInSilentMode: true,
       shouldPlayInBackground: true,
-      interruptionMode: 'doNotMix',
+      interruptionMode: 'doNotMixPersistent',
     }).catch(() => {
       audioModeConfiguredRef.current = false;
     });
@@ -168,16 +157,21 @@ export function useQuranAudioPlayer(
     }
   }, [status.playing]);
 
+  useEffect(() => {
+    if (!status.error) return;
+    setLoading(false);
+    setIsPendingPlay(false);
+    setError(status.error);
+  }, [status.error]);
+
   // Reset active playback if user switches between Hafs and Warsh mushaf.
   useEffect(() => {
     if (loadedFamilyRef.current === riwayaFamily) return;
     loadedFamilyRef.current = riwayaFamily;
     playRequestSeqRef.current += 1;
-    clearReplaceFallbackTimer();
     loadedTrackKeyRef.current = null;
     pendingSeekMsRef.current = null;
     pendingPlayAfterSeekRef.current = false;
-    needsFreshLoadRef.current = false;
     setIsPendingPlay(false);
     setPendingSeekMs(null);
     setCurrentTrack(null);
@@ -188,13 +182,7 @@ export function useQuranAudioPlayer(
     } catch {
       // Ignore if player wasn't loaded.
     }
-  }, [
-    clearReplaceFallbackTimer,
-    player,
-    riwayaFamily,
-    setAudioActiveAyah,
-    setAudioActiveWord,
-  ]);
+  }, [player, riwayaFamily, setAudioActiveAyah, setAudioActiveWord]);
 
   const positionMs = (status.currentTime ?? 0) * 1000;
   const effectivePositionMs =
@@ -306,22 +294,56 @@ export function useQuranAudioPlayer(
       ayaNumber = 1,
       wordPosition = 1,
       overrideRecitation?: Mp3QuranV4Recitation,
+      qualityOverride?: AudioStreamQuality,
     ) => {
       const requestSeq = ++playRequestSeqRef.current;
-      clearReplaceFallbackTimer();
       const reciter = overrideRecitation ?? selectedRecitation;
-      const trackKey = `${reciter.code}:${surahNumber}`;
+      const quality = qualityOverride ?? streamQuality;
+      const trackKey = `${reciter.code}:${surahNumber}:${quality}`;
+      const isWeb = Platform.OS === 'web';
       setError(null);
       setLoading(true);
       setIsPendingPlay(true);
       finishedHandledRef.current = false;
 
       try {
-        const track = await fetchMp3QuranV4SurahTrack(
+        const trackPromise = fetchMp3QuranV4SurahTrack(
           reciter,
           surahNumber,
           resolveSurahName(surahNumber),
         );
+
+        const isNewTrack = loadedTrackKeyRef.current !== trackKey;
+        if (isNewTrack) {
+          loadedTrackKeyRef.current = trackKey;
+          pendingSeekMsRef.current = null;
+          pendingPlayAfterSeekRef.current = true;
+          try {
+            player.pause();
+          } catch {
+            // Ignore if player wasn't playing.
+          }
+
+          if (isWeb) {
+            // Browsers only allow audible playback when play() runs inside the
+            // original user gesture, so start the CDN/legacy source before any await.
+            player.replace({
+              uri: buildSurahAudioQualityUrl(reciter, surahNumber, quality),
+            });
+            try {
+              player.setPlaybackRate(playbackRateRef.current);
+            } catch {
+              // Ignore rate setup before the source is ready.
+            }
+            try {
+              player.play();
+            } catch {
+              // Playback failures are surfaced through status.error.
+            }
+          }
+        }
+
+        const track = await trackPromise;
         if (playRequestSeqRef.current !== requestSeq) return;
 
         const seekMs = findStartMsForTarget(
@@ -333,68 +355,78 @@ export function useQuranAudioPlayer(
 
         setPendingSeekMs(seekMs);
         setCurrentTrack(track);
+        applyLockScreen(track, reciter);
 
-        if (loadedTrackKeyRef.current !== trackKey) {
-          const wasLoaded = isLoadedRef.current;
-          loadedTrackKeyRef.current = trackKey;
-          pendingSeekMsRef.current = seekMs;
-          pendingPlayAfterSeekRef.current = true;
-          needsFreshLoadRef.current = wasLoaded;
-
-          const cachedUri = await getCachedAudioUri(reciter.code, surahNumber);
-          if (playRequestSeqRef.current !== requestSeq) return;
-
-          const sourceUri = cachedUri ?? track.audioUrl;
+        if (isWeb) {
           try {
-            player.pause();
+            await player.seekTo(seekMs / 1000);
+            pendingSeekMsRef.current = null;
           } catch {
-            // Ignore if player wasn't playing.
+            pendingSeekMsRef.current = seekMs;
           }
-          player.replace({ uri: sourceUri });
-          applyLockScreen(track, reciter);
+          if (playRequestSeqRef.current !== requestSeq) return;
+          pendingPlayAfterSeekRef.current = false;
+          try {
+            player.setPlaybackRate(playbackRateRef.current);
+            player.play();
+          } catch {
+            // Ignore transient playback setup errors.
+          }
+          return;
+        }
 
-          if (wasLoaded) {
-            replaceFallbackTimerRef.current = setTimeout(() => {
-              replaceFallbackTimerRef.current = null;
-              if (playRequestSeqRef.current !== requestSeq) return;
-              if (
-                needsFreshLoadRef.current &&
-                pendingSeekMsRef.current !== null &&
-                isLoadedRef.current
-              ) {
-                needsFreshLoadRef.current = false;
-                const fallbackSeekMs = pendingSeekMsRef.current;
-                const shouldPlay = pendingPlayAfterSeekRef.current;
-                pendingSeekMsRef.current = null;
-                pendingPlayAfterSeekRef.current = false;
-                executeSeekAndMaybePlay(fallbackSeekMs, shouldPlay, requestSeq);
-              }
-            }, 350);
-          }
+        if (isNewTrack) {
+          const cachedUri = await getCachedAudioUri(
+            reciter.code,
+            surahNumber,
+            quality,
+          );
+          if (playRequestSeqRef.current !== requestSeq) return;
 
-          if (!cachedUri) {
-            void cacheSurahAudio(reciter.code, surahNumber, track.audioUrl);
-          }
-        } else if (!isLoadedRef.current) {
+          const remoteUri = resolveSurahAudioFileUrl(track, quality);
           pendingSeekMsRef.current = seekMs;
           pendingPlayAfterSeekRef.current = true;
-          needsFreshLoadRef.current = false;
-        } else {
+          player.replace({ uri: cachedUri ?? remoteUri });
+          try {
+            player.setPlaybackRate(playbackRateRef.current);
+          } catch {
+            // Ignore rate setup before the source is ready.
+          }
+          if (!cachedUri) {
+            void cacheSurahAudio(reciter.code, surahNumber, remoteUri, quality);
+          }
+          if (player.isLoaded) {
+            pendingSeekMsRef.current = null;
+            pendingPlayAfterSeekRef.current = false;
+            executeSeekAndMaybePlay(seekMs, true, requestSeq);
+          }
+          return;
+        }
+
+        if (!player.isLoaded) {
           pendingSeekMsRef.current = seekMs;
-          pendingPlayAfterSeekRef.current = false;
-          needsFreshLoadRef.current = false;
+          pendingPlayAfterSeekRef.current = true;
+          return;
+        }
+        try {
           await player.seekTo(seekMs / 1000);
-          if (playRequestSeqRef.current !== requestSeq) return;
           pendingSeekMsRef.current = null;
+        } catch {
+          pendingSeekMsRef.current = seekMs;
+        }
+        if (playRequestSeqRef.current !== requestSeq) return;
+        pendingPlayAfterSeekRef.current = false;
+        try {
           player.setPlaybackRate(playbackRateRef.current);
           player.play();
+        } catch {
+          // Ignore transient playback setup errors.
         }
       } catch (err) {
         if (playRequestSeqRef.current !== requestSeq) return;
         loadedTrackKeyRef.current = null;
         pendingSeekMsRef.current = null;
         pendingPlayAfterSeekRef.current = false;
-        needsFreshLoadRef.current = false;
         setIsPendingPlay(false);
         setPendingSeekMs(null);
         setError(
@@ -408,36 +440,28 @@ export function useQuranAudioPlayer(
     },
     [
       applyLockScreen,
-      clearReplaceFallbackTimer,
       executeSeekAndMaybePlay,
       player,
       resolveSurahName,
       selectedRecitation,
+      streamQuality,
     ],
   );
 
-  // Seek and start playback once the replaced track reports loaded.
+  // Apply the pending seek and start playback once the new track is ready.
   useEffect(() => {
-    if (needsFreshLoadRef.current) {
-      if (!status.isLoaded) {
-        needsFreshLoadRef.current = false;
-      }
-      return;
-    }
-
-    if (status.isLoaded && pendingSeekMsRef.current !== null) {
-      clearReplaceFallbackTimer();
-      const targetSeekMs = pendingSeekMsRef.current;
-      const shouldPlay = pendingPlayAfterSeekRef.current;
-      pendingSeekMsRef.current = null;
-      pendingPlayAfterSeekRef.current = false;
-      executeSeekAndMaybePlay(
-        targetSeekMs,
-        shouldPlay,
-        playRequestSeqRef.current,
-      );
-    }
-  }, [clearReplaceFallbackTimer, executeSeekAndMaybePlay, status.isLoaded]);
+    if (pendingSeekMsRef.current === null) return;
+    if (!player.isLoaded) return;
+    const targetSeekMs = pendingSeekMsRef.current;
+    const shouldPlay = pendingPlayAfterSeekRef.current;
+    pendingSeekMsRef.current = null;
+    pendingPlayAfterSeekRef.current = false;
+    executeSeekAndMaybePlay(
+      targetSeekMs,
+      shouldPlay,
+      playRequestSeqRef.current,
+    );
+  }, [executeSeekAndMaybePlay, player, status]);
 
   // Release the pending seek lock once reported playback position catches up.
   useEffect(() => {
@@ -637,6 +661,29 @@ export function useQuranAudioPlayer(
     setRepeatMode(next);
   }, [repeatMode, setRepeatMode]);
 
+  const cycleStreamQuality = useCallback(() => {
+    const next = getNextStreamQuality(streamQuality, Platform.OS);
+    if (next === streamQuality) return;
+    setStreamQuality(next);
+    if (currentTrack) {
+      loadedTrackKeyRef.current = null;
+      void playSurahAyah(
+        currentTrack.surahNumber,
+        activeAyah?.aya ?? 1,
+        activeWord?.position ?? 1,
+        undefined,
+        next,
+      );
+    }
+  }, [
+    activeAyah?.aya,
+    activeWord?.position,
+    currentTrack,
+    playSurahAyah,
+    setStreamQuality,
+    streamQuality,
+  ]);
+
   const toggleAutoPageTurn = useCallback(() => {
     setAutoPageTurn((prev) => !prev);
   }, [setAutoPageTurn]);
@@ -679,11 +726,9 @@ export function useQuranAudioPlayer(
 
   const resetTrack = useCallback(() => {
     playRequestSeqRef.current += 1;
-    clearReplaceFallbackTimer();
     loadedTrackKeyRef.current = null;
     pendingSeekMsRef.current = null;
     pendingPlayAfterSeekRef.current = false;
-    needsFreshLoadRef.current = false;
     finishedHandledRef.current = false;
     setPendingSeekMs(null);
     setIsPendingPlay(false);
@@ -697,12 +742,7 @@ export function useQuranAudioPlayer(
     } catch {
       // Ignore cleanup errors.
     }
-  }, [
-    clearReplaceFallbackTimer,
-    player,
-    setAudioActiveAyah,
-    setAudioActiveWord,
-  ]);
+  }, [player, setAudioActiveAyah, setAudioActiveWord]);
 
   const stop = useCallback(() => {
     resetTrack();
@@ -725,6 +765,7 @@ export function useQuranAudioPlayer(
     activeWord,
     status,
     playbackRate,
+    streamQuality,
     repeatMode,
     autoPageTurn,
     continueNextSurah,
@@ -738,6 +779,7 @@ export function useQuranAudioPlayer(
     prevAyah,
     cyclePlaybackRate,
     cycleRepeatMode,
+    cycleStreamQuality,
     toggleAutoPageTurn,
     toggleContinueNextSurah,
     toggleAyahHighlight,

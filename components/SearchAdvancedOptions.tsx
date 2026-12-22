@@ -13,6 +13,7 @@ import {
 import { useColors } from '@/hooks';
 import { SearchOptions } from '@/types';
 
+import { Tag } from './Tag';
 import { ThemedButton } from './ThemedButton';
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -36,13 +37,6 @@ export function SearchAdvancedOptions({
     dangerColor,
     hairlineColor,
   } = useColors();
-
-  // The pill surface must follow the theme; a hardcoded white background left the
-  // themed label text invisible in dark mode.
-  const themedOption = {
-    backgroundColor: cardColor,
-    borderColor: hairlineColor,
-  };
 
   return (
     <ThemedView
@@ -227,113 +221,50 @@ export function SearchAdvancedOptions({
 
       <View style={styles.section}>
         <View style={styles.optionsRow}>
-          <Pressable
-            style={[
-              styles.optionButton,
-              themedOption,
-              advancedOptions.lemma && {
-                backgroundColor: primaryColor + '16',
-                borderColor: primaryColor,
-              },
-              advancedOptions.isRegex && styles.optionDisabled,
-            ]}
+          <Tag
+            label="الصيغة"
+            selected={advancedOptions.lemma}
             onPress={() => !advancedOptions.isRegex && toggleOption('lemma')}
             disabled={advancedOptions.isRegex}
-          >
-            <ThemedText
-              style={[
-                styles.optionLabel,
-                advancedOptions.lemma && {
-                  color: primaryColor,
-                  fontFamily: 'Tajawal_700Bold',
-                },
-                advancedOptions.isRegex && styles.optionDisabledText,
-              ]}
-            >
-              الصيغة
-            </ThemedText>
-          </Pressable>
-
-          <Pressable
-            style={[
-              styles.optionButton,
-              themedOption,
-              advancedOptions.root && {
-                backgroundColor: primaryColor + '16',
-                borderColor: primaryColor,
-              },
-              advancedOptions.isRegex && styles.optionDisabled,
-            ]}
+            accessibilityRole="switch"
+            accessibilityLabel="الصيغة"
+            accessibilityState={{ checked: advancedOptions.lemma }}
+            style={styles.optionTag}
+            textStyle={styles.optionTagText}
+          />
+          <Tag
+            label="الجذر"
+            selected={advancedOptions.root}
             onPress={() => !advancedOptions.isRegex && toggleOption('root')}
             disabled={advancedOptions.isRegex}
-          >
-            <ThemedText
-              style={[
-                styles.optionLabel,
-                advancedOptions.root && {
-                  color: primaryColor,
-                  fontFamily: 'Tajawal_700Bold',
-                },
-                advancedOptions.isRegex && styles.optionDisabledText,
-              ]}
-            >
-              الجذر
-            </ThemedText>
-          </Pressable>
-
-          <Pressable
-            style={[
-              styles.optionButton,
-              themedOption,
-              advancedOptions.fuzzy && {
-                backgroundColor: primaryColor + '16',
-                borderColor: primaryColor,
-              },
-              advancedOptions.isRegex && styles.optionDisabled,
-            ]}
+            accessibilityRole="switch"
+            accessibilityLabel="الجذر"
+            accessibilityState={{ checked: advancedOptions.root }}
+            style={styles.optionTag}
+            textStyle={styles.optionTagText}
+          />
+          <Tag
+            label="التقريب"
+            selected={advancedOptions.fuzzy}
             onPress={() => !advancedOptions.isRegex && toggleOption('fuzzy')}
             disabled={advancedOptions.isRegex}
-          >
-            <ThemedText
-              style={[
-                styles.optionLabel,
-                advancedOptions.fuzzy && {
-                  color: primaryColor,
-                  fontFamily: 'Tajawal_700Bold',
-                },
-                advancedOptions.isRegex && styles.optionDisabledText,
-              ]}
-            >
-              التقريب
-            </ThemedText>
-          </Pressable>
-
-          <Pressable
-            style={[
-              styles.optionButton,
-              themedOption,
-              advancedOptions.semantic && {
-                backgroundColor: primaryColor + '16',
-                borderColor: primaryColor,
-              },
-              advancedOptions.isRegex && styles.optionDisabled,
-            ]}
+            accessibilityRole="switch"
+            accessibilityLabel="التقريب"
+            accessibilityState={{ checked: advancedOptions.fuzzy }}
+            style={styles.optionTag}
+            textStyle={styles.optionTagText}
+          />
+          <Tag
+            label="دلالي"
+            selected={advancedOptions.semantic}
             onPress={() => !advancedOptions.isRegex && toggleOption('semantic')}
             disabled={advancedOptions.isRegex}
-          >
-            <ThemedText
-              style={[
-                styles.optionLabel,
-                advancedOptions.semantic && {
-                  color: primaryColor,
-                  fontFamily: 'Tajawal_700Bold',
-                },
-                advancedOptions.isRegex && styles.optionDisabledText,
-              ]}
-            >
-              دلالي
-            </ThemedText>
-          </Pressable>
+            accessibilityRole="switch"
+            accessibilityLabel="دلالي"
+            accessibilityState={{ checked: advancedOptions.semantic }}
+            style={styles.optionTag}
+            textStyle={styles.optionTagText}
+          />
         </View>
 
         <View style={[styles.divider, { backgroundColor: hairlineColor }]} />
@@ -415,26 +346,13 @@ const styles = StyleSheet.create({
     gap: 10,
     justifyContent: 'center',
   },
-  optionButton: {
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
+  optionTag: {
+    minHeight: 38,
+    paddingHorizontal: 14,
   },
-  optionLabel: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontFamily: 'Tajawal_500Medium',
-    includeFontPadding: false,
-  },
-  optionDisabled: {
-    opacity: 0.45,
-  },
-  optionDisabledText: {
-    opacity: 0.6,
+  optionTagText: {
+    fontSize: 13,
+    lineHeight: 18,
   },
   divider: {
     height: StyleSheet.hairlineWidth,

@@ -106,20 +106,10 @@ export const styles = StyleSheet.create({
   },
   bookViewPill: {
     flex: 1,
+    alignSelf: 'stretch',
     minHeight: 40,
     paddingHorizontal: 8,
     paddingVertical: 8,
-    borderRadius: 12,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  bookViewPillText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-    textAlign: 'center',
   },
   sheetScroll: {
     flexGrow: 0,

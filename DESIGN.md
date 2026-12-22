@@ -121,6 +121,25 @@ There is no footer region: the tab bar owns the bottom edge, and the reading sur
 
 `ThemedTextInput` has three shapes: `default` as an underline field, `outlined` at 4 pixel radius, and `rounded` as a 50 pixel pill, all with 10 pixel padding and 16 pixel Tajawal body text. Border colour rests at `secondary` and switches to `primary` on focus, and the border width grows from 1 to 2 pixels, which is the only focus affordance; there is no glow and no background change. The placeholder colour is `secondary`. The search bar wraps an outlined field in an 8 pixel radius container with an `#ddd` 1 pixel border, 8 pixel horizontal padding and 10 pixel bottom margin, a 20 pixel search icon or spinner on the leading side, and an options toggle that is `#777` when closed and colours itself `primary` while open. Web inputs suppress the browser outline.
 
+### Tags
+
+`Tag` in `components/Tag.tsx` is the only tag, chip, pill and badge primitive. It replaces ad hoc rounded capsules, dot-prefixed chips and one-off status text across the reader. The shape is a paper label, not a pill: 7 pixel radius, a hairline 1 pixel border, no shadow, no dot indicator and no uppercase tracking. Labels use `Tajawal_500Medium`, single line, `includeFontPadding: false`, and come in two sizes: `sm` at 11 over 16 with 10 by 7 pixel padding and a 32 pixel minimum height, and `md` at 12 over 18 with 12 by 8 pixel padding and a 38 pixel minimum height. Tags sit in a row with 12 to 14 pixel gaps and align to the start of their container unless stretched by a row slot.
+
+Four tones cover every use, and colour always comes from `useColors`:
+
+| Tone      | Fill                  | Border                | Text           | Use                                                         |
+| --------- | --------------------- | --------------------- | -------------- | ----------------------------------------------------------- |
+| `neutral` | transparent           | `hairlineColor`       | `textColor`    | Default idle filter, action or toggle                       |
+| `accent`  | `primaryColor + '12'` | `primaryColor + '40'` | `primaryColor` | Selected toggle, ready status, version or page label        |
+| `danger`  | `dangerColor + '12'`  | `dangerColor + '40'`  | `dangerColor`  | Destructive or blocking tag such as delete, cancel or regex |
+| `quiet`   | transparent           | transparent           | `iconColor`    | Legend entries, secondary hints and inline metadata         |
+
+Interactive tags set `onPress` and pass `selected`; `selected` is the single switch between `accent` and `neutral`, so a toggle never invents its own active palette. Use `accessibilityRole="switch"` with `accessibilityState={{ checked }}` for boolean toggles, `radio` for one-of-many choices and the default `button` for actions. Press feedback is opacity 0.65, disabled is opacity 0.4, and the touch target keeps `hitSlop={4}`. `leading` and `trailing` slots accept an icon or a 9 to 10 pixel swatch for functional legends; never use decorative dots or emoji inside a tag. Tags do not carry their own margins; spacing belongs to the parent row.
+
+**Do:** use `Tag` for reader toggles, search filters, book-view options, legend entries, download actions and status badges. Use `sm` in dense rows and `md` for primary controls. Let long labels shrink inside a flexible row rather than wrapping the tag.
+
+**Don't:** create new pill-shaped chips with `borderRadius: 999`, add drop shadows or glows, put animation or scale on press, or hard-code a tinted background with a hex value.
+
 ### Distinctive Components
 
 The mushaf page canvas is the product. A single page image fills the 640 column, at ratio 0.7 in landscape, sits inside a `SafeAreaView`, and takes its backdrop from the active reading theme: `sepia` tints the surround and drops image opacity to 0.92, high contrast keeps pure white, and dark mode lays an adjustable dark overlay behind the image with opacity driven by the contrast slider, computed as `rgba(26, 26, 26, 1 - contrast)`. The pager is the only navigation chrome on that canvas, and the reading-position banner appears only when the reader has navigated away from their saved page.

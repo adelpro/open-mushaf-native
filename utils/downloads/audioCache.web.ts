@@ -1,3 +1,8 @@
+import {
+  AUDIO_QUALITY_FILE_SUFFIX,
+  type AudioStreamQuality,
+} from '../audioQuality';
+
 const AUDIO_CACHE_NAME = 'itqan-audio-cache-v1';
 
 function normalizeRecitationId(recitationId: string | number): string {
@@ -7,8 +12,10 @@ function normalizeRecitationId(recitationId: string | number): string {
 function cacheKeyUrl(
   recitationId: string | number,
   surahNumber: number,
+  quality: AudioStreamQuality,
 ): string {
-  return `https://audio-cache.openmushaf.local/${normalizeRecitationId(recitationId)}/${String(surahNumber).padStart(3, '0')}.mp3`;
+  const fileName = `${String(surahNumber).padStart(3, '0')}${AUDIO_QUALITY_FILE_SUFFIX[quality]}`;
+  return `https://audio-cache.openmushaf.local/${normalizeRecitationId(recitationId)}/${fileName}`;
 }
 
 async function openAudioCache(): Promise<Cache | null> {
@@ -23,10 +30,13 @@ async function openAudioCache(): Promise<Cache | null> {
 export async function getCachedAudioUri(
   recitationId: string | number,
   surahNumber: number,
+  quality: AudioStreamQuality = 'original',
 ): Promise<string | null> {
   const cache = await openAudioCache();
   if (!cache) return null;
-  const match = await cache.match(cacheKeyUrl(recitationId, surahNumber));
+  const match = await cache.match(
+    cacheKeyUrl(recitationId, surahNumber, quality),
+  );
   if (!match) return null;
   const blob = await match.blob();
   return URL.createObjectURL(blob);
@@ -36,12 +46,13 @@ export async function cacheSurahAudio(
   recitationId: string | number,
   surahNumber: number,
   remoteUrl: string,
+  quality: AudioStreamQuality = 'original',
 ): Promise<string> {
   try {
     const cache = await openAudioCache();
     if (!cache) return remoteUrl;
 
-    const key = cacheKeyUrl(recitationId, surahNumber);
+    const key = cacheKeyUrl(recitationId, surahNumber, quality);
     const existing = await cache.match(key);
     if (existing) {
       const blob = await existing.blob();
