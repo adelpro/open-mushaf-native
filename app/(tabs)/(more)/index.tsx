@@ -182,10 +182,10 @@ export default function MoreScreen() {
         },
         {
           key: 'tutorial',
-          title: 'جولة المزايا',
+          title: 'جولة تعريفية',
           subtitle: 'تعرّف على أهم مزايا المصحف في لمحة سريعة',
-          accessibilityLabel: 'جولة المزايا',
-          accessibilityHint: 'ابدأ جولة تعريفية بأهم مزايا التطبيق',
+          accessibilityLabel: 'جولة تعريفية',
+          accessibilityHint: 'ابدأ الجولة التعريفية بأهم مزايا التطبيق',
           onPress: () => {
             router.push('/tutorial');
           },

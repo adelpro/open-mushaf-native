@@ -210,7 +210,7 @@ export default function RootLayout() {
                     name="tutorial"
                     options={{
                       headerShown: false,
-                      title: 'جولة المزايا',
+                      title: 'جولة تعريفية',
                       contentStyle: {
                         maxWidth: '100%',
                         width: '100%',

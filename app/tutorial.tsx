@@ -4,7 +4,7 @@ export default function TutorialScreen() {
   return (
     <>
       <Seo
-        title="جولة المزايا - المصحف المفتوح"
+        title="جولة تعريفية - المصحف المفتوح"
         description="جولة تعريفية بأهم مزايا المصحف المفتوح: تعدد الروايات، والتخصيص، والقراءة دون اتصال"
       />
       <TutorialGuide />
