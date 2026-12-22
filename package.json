@@ -7,6 +7,7 @@
   "main": "index.ts",
   "packageManager": "yarn@1.22.22",
   "scripts": {
+    "postinstall": "node scripts/patch-open-quran-view.mjs",
     "start": "expo start",
     "start:atlas": "cross-env EXPO_UNSTABLE_ATLAS=true expo start",
     "start:prod": "expo start --no-dev --minify",
@@ -16,6 +17,7 @@
     "build": "expo export",
     "android": "expo run:android -d",
     "android:prod": "npx expo run:android --variant Release -d",
+    "android:test-pages": "node scripts/test-mushaf-pages.mjs",
     "ios": "expo run:ios",
     "ios:prod": "npx expo run:ios --configuration Release",
     "web:export": "npx expo export -p web",
