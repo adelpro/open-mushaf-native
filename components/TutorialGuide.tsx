@@ -1,4 +1,10 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import {
   PanResponder,
   Pressable,
@@ -13,9 +19,15 @@ import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
 import { useSetAtom } from 'jotai/react';
 import Animated, {
-  FadeIn,
-  FadeOut,
+  cancelAnimation,
+  Easing,
+  interpolateColor,
+  runOnJS,
+  useAnimatedStyle,
   useReducedMotion,
+  useSharedValue,
+  withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -30,14 +42,17 @@ import {
 import { getAppVersion } from '@/utils';
 import { layoutDirectionStyle } from '@/utils/layoutDirection';
 import {
+  applyOnboardingEdgeResistance,
   getOnboardingMetrics,
+  getOnboardingSwipeAction,
   ONBOARDING_SIDE_PADDING,
 } from '@/utils/onboardingLayout';
+import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
-type OnboardingStep = 0 | 1 | 2;
+type OnboardingStep = 0 | 1 | 2 | 3;
 
 interface OnboardingSlide {
-  id: 'discover' | 'curated' | 'delivered';
+  id: 'discover' | 'riwayat' | 'curated' | 'delivered';
   eyebrow: string;
   line1Before: string;
   line1Accent: string;
@@ -69,6 +84,21 @@ const SLIDES: readonly OnboardingSlide[] = [
     secondaryAlt: 'فهرس السور في التطبيق',
   },
   {
+    id: 'riwayat',
+    eyebrow: 'روايات',
+    line1Before: '',
+    line1Accent: 'روايات',
+    line1After: ' متعددة',
+    line2: 'في مكان واحد',
+    description:
+      'تنقّل بين روايتي حفص وورش، واختر بين نسخة التجويد وطبعة المدينة، وبدّل الرواية متى شئت.',
+    portraitImage: require('@/assets/images/onboarding/riwaya-selection.png'),
+    portraitAspectRatio: 0.45,
+    secondaryImage: require('@/assets/images/onboarding/discover-back.png'),
+    imageAlt: 'قائمة اختيار الرواية بين حفص وورش',
+    secondaryAlt: 'صفحة المصحف برواية حفص',
+  },
+  {
     id: 'curated',
     eyebrow: 'مختار',
     line1Before: '',
@@ -97,13 +127,77 @@ const SLIDES: readonly OnboardingSlide[] = [
   },
 ];
 
-const LAST_STEP: OnboardingStep = 2;
+const LAST_STEP = (SLIDES.length - 1) as OnboardingStep;
+const SLIDE_TRAVEL_MARGIN = 24;
+const TACTILE_SPRING = { damping: 18, stiffness: 260, mass: 0.6 };
+const SWIPE_RETURN_SPRING = { damping: 20, stiffness: 180, mass: 0.8 };
+
+interface OnboardingDotProps {
+  active: boolean;
+  index: number;
+  total: number;
+  label: string;
+  inkColor: string;
+  inactiveColor: string;
+  reduceMotion: boolean;
+  onPress: () => void;
+}
+
+/**
+ * Tappable pagination dot with a smooth width and colour transition.
+ * Adapted from Open UI Shots 2015 (Pool intro carousel): the active dot
+ * stretches while its neighbours settle back, without overshoot under
+ * reduced motion.
+ */
+function OnboardingDot({
+  active,
+  index,
+  total,
+  label,
+  inkColor,
+  inactiveColor,
+  reduceMotion,
+  onPress,
+}: OnboardingDotProps) {
+  const progress = useSharedValue(active ? 1 : 0);
+
+  useEffect(() => {
+    progress.set(
+      withTiming(active ? 1 : 0, {
+        duration: reduceMotion ? 0 : 220,
+        easing: Easing.out(Easing.cubic),
+      }),
+    );
+  }, [active, progress, reduceMotion]);
+
+  const dotStyle = useAnimatedStyle(() => ({
+    width: 8 + progress.value * 20,
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [inactiveColor, inkColor],
+    ),
+  }));
+
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={`الشريحة ${index + 1} من ${total}: ${label}`}
+      accessibilityState={{ selected: active }}
+      hitSlop={6}
+      style={styles.dotTarget}
+    >
+      <Animated.View style={[styles.dot, dotStyle]} />
+    </Pressable>
+  );
+}
 
 export function TutorialGuide() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const reduceMotion = useReducedMotion();
+  const reduceMotion = useReducedMotion() ?? false;
   const colorScheme = useAppColorScheme();
   const palette =
     ONBOARDING_PALETTES[colorScheme === 'dark' ? 'dark' : 'light'];
@@ -116,6 +210,36 @@ export function TutorialGuide() {
 
   const [step, setStep] = useState<OnboardingStep>(0);
   const slide = SLIDES[step];
+  const translateX = useSharedValue(0);
+  const ctaScale = useSharedValue(1);
+  const stepRef = useRef<OnboardingStep>(0);
+  const transitionRef = useRef(false);
+  const activeTargetRef = useRef<OnboardingStep | null>(null);
+  const pendingStepRef = useRef<OnboardingStep | null>(null);
+  const goToStepRef = useRef<(nextStep: number) => void>(() => {});
+  const mountedRef = useRef(true);
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  const slideDistance = width + SLIDE_TRAVEL_MARGIN;
+  const outDuration = isWide ? 240 : 200;
+  const inDuration = isWide ? 280 : 240;
+
+  useEffect(() => {
+    stepRef.current = step;
+  }, [step]);
+
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: false });
+  }, [step]);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      cancelAnimation(translateX);
+      cancelAnimation(ctaScale);
+    };
+  }, [ctaScale, translateX]);
 
   const setFinishedTutorial = useSetAtom(finishedTutorial);
   const setFirstLaunchSeen = useSetAtom(firstLaunchSeenDownloads);
@@ -129,43 +253,209 @@ export function TutorialGuide() {
     router.replace('/');
   }, [router, setCurrentVersionValue, setFinishedTutorial, setFirstLaunchSeen]);
 
-  const goToStep = useCallback((nextStep: number) => {
-    if (nextStep < 0 || nextStep > LAST_STEP) return;
-    setStep(nextStep as OnboardingStep);
+  const finishInAnimation = useCallback(() => {
+    if (!mountedRef.current) return;
+    transitionRef.current = false;
+    activeTargetRef.current = null;
+    const queued = pendingStepRef.current;
+    pendingStepRef.current = null;
+    if (queued !== null && queued !== stepRef.current) {
+      goToStepRef.current(queued);
+    }
   }, []);
 
+  const finishOutCancelled = useCallback(() => {
+    transitionRef.current = false;
+    activeTargetRef.current = null;
+    pendingStepRef.current = null;
+    if (!mountedRef.current) return;
+    translateX.set(0);
+  }, [translateX]);
+
+  const swapAndAnimateIn = useCallback(
+    (target: OnboardingStep, dir: 1 | -1) => {
+      if (!mountedRef.current) return;
+      stepRef.current = target;
+      setStep(target);
+      translateX.set(dir * slideDistance);
+      translateX.set(
+        withTiming(
+          0,
+          { duration: inDuration, easing: Easing.out(Easing.cubic) },
+          (finished) => {
+            if (finished) runOnJS(finishInAnimation)();
+          },
+        ),
+      );
+    },
+    [finishInAnimation, inDuration, slideDistance, translateX],
+  );
+
+  const animateOutTo = useCallback(
+    (target: OnboardingStep, dir: 1 | -1) => {
+      transitionRef.current = true;
+      activeTargetRef.current = target;
+      triggerSelectionHaptic();
+      translateX.set(
+        withTiming(
+          -dir * slideDistance,
+          { duration: outDuration, easing: Easing.in(Easing.cubic) },
+          (finished) => {
+            if (!finished) {
+              runOnJS(finishOutCancelled)();
+              return;
+            }
+            runOnJS(swapAndAnimateIn)(target, dir);
+          },
+        ),
+      );
+    },
+    [
+      finishOutCancelled,
+      outDuration,
+      slideDistance,
+      swapAndAnimateIn,
+      translateX,
+    ],
+  );
+
+  const goToStep = useCallback(
+    (nextStep: number) => {
+      if (nextStep < 0 || nextStep > LAST_STEP) return;
+      const target = nextStep as OnboardingStep;
+      const current = stepRef.current;
+
+      if (reduceMotion) {
+        if (transitionRef.current) return;
+        if (target === current) return;
+        triggerSelectionHaptic();
+        stepRef.current = target;
+        setStep(target);
+        translateX.set(0);
+        return;
+      }
+
+      if (transitionRef.current) {
+        if (target !== activeTargetRef.current) {
+          pendingStepRef.current = target;
+        }
+        return;
+      }
+
+      if (target === current) return;
+      animateOutTo(target, target > current ? 1 : -1);
+    },
+    [animateOutTo, reduceMotion, translateX],
+  );
+
+  useEffect(() => {
+    goToStepRef.current = goToStep;
+  }, [goToStep]);
+
   const handleNext = useCallback(() => {
-    if (step < LAST_STEP) {
-      setStep((prev) => (prev + 1) as OnboardingStep);
+    if (stepRef.current === LAST_STEP) {
+      if (!transitionRef.current) completeOnboarding();
       return;
     }
-    completeOnboarding();
-  }, [completeOnboarding, step]);
+
+    if (transitionRef.current) {
+      const base = activeTargetRef.current ?? stepRef.current;
+      const next = Math.min(LAST_STEP, base + 1) as OnboardingStep;
+      if (next !== activeTargetRef.current) {
+        pendingStepRef.current = next;
+      }
+      return;
+    }
+
+    goToStep(stepRef.current + 1);
+  }, [completeOnboarding, goToStep]);
 
   const handlePrevious = useCallback(() => {
-    if (step > 0) {
-      setStep((prev) => (prev - 1) as OnboardingStep);
+    if (stepRef.current > 0) {
+      goToStep(stepRef.current - 1);
     }
-  }, [step]);
+  }, [goToStep]);
 
   const panResponder = useMemo(
     () =>
       PanResponder.create({
         onMoveShouldSetPanResponder: (_, gesture) =>
-          Math.abs(gesture.dx) > 12 &&
+          !transitionRef.current &&
+          Math.abs(gesture.dx) > 10 &&
           Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        onPanResponderMove: (_, gesture) => {
+          if (transitionRef.current || reduceMotion) return;
+          translateX.set(
+            applyOnboardingEdgeResistance(
+              gesture.dx,
+              stepRef.current,
+              LAST_STEP,
+            ),
+          );
+        },
         onPanResponderRelease: (_, gesture) => {
-          if (gesture.dx < -56) {
-            if (step < LAST_STEP) handleNext();
+          if (transitionRef.current) return;
+          const action = getOnboardingSwipeAction(
+            gesture.dx,
+            gesture.vx,
+            width,
+            stepRef.current,
+            LAST_STEP,
+          );
+          if (action === 'next') {
+            goToStep(stepRef.current + 1);
             return;
           }
-          if (gesture.dx > 56) {
-            handlePrevious();
+          if (action === 'previous') {
+            goToStep(stepRef.current - 1);
+            return;
+          }
+          if (reduceMotion) {
+            translateX.set(0);
+          } else {
+            translateX.set(withSpring(0, SWIPE_RETURN_SPRING));
           }
         },
+        onPanResponderTerminate: () => {
+          if (transitionRef.current) return;
+          if (reduceMotion) {
+            translateX.set(0);
+          } else {
+            translateX.set(withSpring(0, SWIPE_RETURN_SPRING));
+          }
+        },
+        onPanResponderTerminationRequest: () => false,
       }),
-    [handleNext, handlePrevious, step],
+    [goToStep, reduceMotion, translateX, width],
   );
+
+  const slideAnimatedStyle = useAnimatedStyle(() => ({
+    opacity:
+      1 - Math.min(Math.abs(translateX.value) / Math.max(width, 1), 1) * 0.72,
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  const ctaAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: ctaScale.value }],
+  }));
+
+  const handleCtaPressIn = () => {
+    ctaScale.set(reduceMotion ? 1 : withTiming(0.97, { duration: 80 }));
+  };
+
+  const handleCtaPressOut = () => {
+    ctaScale.set(reduceMotion ? 1 : withSpring(1, TACTILE_SPRING));
+  };
+
+  const handleAccessibilityAction = (event: {
+    nativeEvent: { actionName: string };
+  }) => {
+    if (event.nativeEvent.actionName === 'increment') {
+      handleNext();
+    } else if (event.nativeEvent.actionName === 'decrement') {
+      handlePrevious();
+    }
+  };
 
   const headlineSize = isWide
     ? width >= 1280
@@ -307,7 +597,7 @@ export function TutorialGuide() {
       backgroundColor: palette.mediaBackground,
     };
 
-    if (slide.id === 'discover' && slide.secondaryImage) {
+    if (slide.secondaryImage) {
       return (
         <View
           style={[
@@ -441,6 +731,7 @@ export function TutorialGuide() {
       </Text>
 
       <ScrollView
+        ref={scrollRef}
         style={styles.scroll}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={[
@@ -456,14 +747,14 @@ export function TutorialGuide() {
                 paddingRight: ONBOARDING_SIDE_PADDING + insets.right,
               },
         ]}
+        accessibilityActions={[
+          { name: 'increment', label: 'الشريحة التالية' },
+          { name: 'decrement', label: 'الشريحة السابقة' },
+        ]}
+        onAccessibilityAction={handleAccessibilityAction}
         {...panResponder.panHandlers}
       >
-        <Animated.View
-          key={step}
-          entering={reduceMotion ? undefined : FadeIn.duration(260)}
-          exiting={reduceMotion ? undefined : FadeOut.duration(160)}
-          style={styles.slide}
-        >
+        <Animated.View style={[styles.slide, slideAnimatedStyle]}>
           {isWide ? renderWideHero() : renderStackedHero()}
 
           <View
@@ -474,6 +765,7 @@ export function TutorialGuide() {
             </Text>
 
             <Text
+              accessibilityRole="header"
               style={[
                 styles.headline,
                 {
@@ -524,57 +816,52 @@ export function TutorialGuide() {
         ]}
       >
         <View style={styles.dots}>
-          {SLIDES.map((item, index) => {
-            const active = index === step;
-            return (
-              <Pressable
-                key={item.id}
-                onPress={() => goToStep(index)}
-                accessibilityRole="button"
-                accessibilityLabel={`الشريحة ${index + 1} من ${SLIDES.length}: ${item.eyebrow}`}
-                accessibilityState={{ selected: active }}
-                hitSlop={6}
-                style={styles.dotTarget}
-              >
-                <View
-                  style={[
-                    styles.dot,
-                    active ? styles.dotActive : styles.dotInactive,
-                    {
-                      backgroundColor: active
-                        ? palette.ink
-                        : palette.dotInactive,
-                    },
-                  ]}
-                />
-              </Pressable>
-            );
-          })}
+          {SLIDES.map((item, index) => (
+            <OnboardingDot
+              key={item.id}
+              active={index === step}
+              index={index}
+              total={SLIDES.length}
+              label={item.eyebrow}
+              inkColor={palette.ink}
+              inactiveColor={palette.dotInactive}
+              reduceMotion={reduceMotion}
+              onPress={() => goToStep(index)}
+            />
+          ))}
         </View>
 
-        <Pressable
-          onPress={handleNext}
-          accessibilityRole="button"
-          accessibilityLabel={
-            step === LAST_STEP ? 'ابدأ القراءة الآن' : 'الشريحة التالية'
-          }
-          style={({ pressed }) => [
-            styles.cta,
-            {
-              backgroundColor: palette.ctaBackground,
-              opacity: pressed ? 0.86 : 1,
-              transform: [{ scale: pressed ? 0.98 : 1 }],
-            },
-          ]}
-        >
-          <Text
-            numberOfLines={1}
-            style={[styles.ctaText, { color: palette.ctaText }]}
+        <Animated.View style={ctaAnimatedStyle}>
+          <Pressable
+            onPress={handleNext}
+            onPressIn={handleCtaPressIn}
+            onPressOut={handleCtaPressOut}
+            accessibilityRole="button"
+            accessibilityLabel={
+              step === LAST_STEP ? 'ابدأ القراءة الآن' : 'الشريحة التالية'
+            }
+            accessibilityHint={
+              step === LAST_STEP
+                ? 'ابدأ استخدام المصحف'
+                : 'انتقل إلى الشريحة التالية'
+            }
+            style={({ pressed }) => [
+              styles.cta,
+              {
+                backgroundColor: palette.ctaBackground,
+                opacity: pressed ? 0.86 : 1,
+              },
+            ]}
           >
-            {step === LAST_STEP ? 'ابدأ القراءة' : 'التالي'}
-          </Text>
-          <ArrowLeftIcon size={19} color={palette.ctaText} />
-        </Pressable>
+            <Text
+              numberOfLines={1}
+              style={[styles.ctaText, { color: palette.ctaText }]}
+            >
+              {step === LAST_STEP ? 'ابدأ القراءة' : 'التالي'}
+            </Text>
+            <ArrowLeftIcon size={19} color={palette.ctaText} />
+          </Pressable>
+        </Animated.View>
       </View>
     </View>
   );
@@ -584,6 +871,7 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     width: '100%',
+    overflow: 'hidden',
   },
   scroll: {
     flex: 1,
@@ -712,15 +1000,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dot: {
+    height: 8,
     borderRadius: 999,
-  },
-  dotActive: {
-    width: 28,
-    height: 8,
-  },
-  dotInactive: {
-    width: 8,
-    height: 8,
   },
   cta: {
     minHeight: 56,

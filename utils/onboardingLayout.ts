@@ -1,4 +1,11 @@
 export type OnboardingLayout = 'stacked' | 'wide';
+export type OnboardingSwipeAction = 'next' | 'previous' | 'cancel';
+
+const SWIPE_MIN_DISTANCE = 48;
+const SWIPE_MAX_DISTANCE = 96;
+const SWIPE_WIDTH_RATIO = 0.16;
+const SWIPE_VELOCITY_THRESHOLD = 0.35;
+const SWIPE_EDGE_RESISTANCE = 0.22;
 
 export const ONBOARDING_WIDE_MIN_WIDTH = 600;
 export const ONBOARDING_SIDE_PADDING = 22;
@@ -39,4 +46,42 @@ export function getOnboardingMetrics(width: number): OnboardingMetrics {
     mediaWidth,
     mediaHeight,
   };
+}
+
+/**
+ * Decides whether a horizontal onboarding drag should advance, go back or
+ * spring back to the current slide. Short drags cancel; a fast flick commits
+ * even below the distance threshold; the first/last slide cannot be crossed.
+ */
+export function getOnboardingSwipeAction(
+  dx: number,
+  vx: number,
+  width: number,
+  step: number,
+  lastStep: number,
+): OnboardingSwipeAction {
+  const distanceThreshold = Math.min(
+    SWIPE_MAX_DISTANCE,
+    Math.max(SWIPE_MIN_DISTANCE, width * SWIPE_WIDTH_RATIO),
+  );
+  const wantsNext = dx <= -distanceThreshold || vx <= -SWIPE_VELOCITY_THRESHOLD;
+  const wantsPrevious =
+    dx >= distanceThreshold || vx >= SWIPE_VELOCITY_THRESHOLD;
+
+  if (wantsNext && step < lastStep) return 'next';
+  if (wantsPrevious && step > 0) return 'previous';
+  return 'cancel';
+}
+
+/**
+ * Adds rubber-band resistance when dragging past the first or last slide.
+ */
+export function applyOnboardingEdgeResistance(
+  dx: number,
+  step: number,
+  lastStep: number,
+): number {
+  const pullingPastEdge =
+    (step === 0 && dx > 0) || (step === lastStep && dx < 0);
+  return pullingPastEdge ? dx * SWIPE_EDGE_RESISTANCE : dx;
 }
