@@ -9,6 +9,10 @@ import React, { useState } from 'react';
 import { useAtomValue } from 'jotai/react';
 import Animated, { SlideInUp, SlideOutUp } from 'react-native-reanimated';
 
+import {
+  AhkamUnavailableModal,
+  type AhkamUnavailableReason,
+} from '@/components/AhkamUnavailableModal';
 import { topMenuState } from '@/jotai/atoms';
 
 import { TopMenuMoreSheet } from './MoreSheet';
@@ -20,6 +24,8 @@ import { useMushafContext } from './useMushafContext';
 export function TopMenu() {
   const visible = useAtomValue(topMenuState);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [ahkamUnavailableReason, setAhkamUnavailableReason] =
+    useState<AhkamUnavailableReason | null>(null);
   const theme = useTopMenuTheme();
   const context = useMushafContext();
 
@@ -36,6 +42,7 @@ export function TopMenu() {
             context={context}
             theme={theme}
             onOpenMore={() => setMoreOpen(true)}
+            onShowAhkamUnavailable={setAhkamUnavailableReason}
           />
         </Animated.View>
       )}
@@ -44,6 +51,12 @@ export function TopMenu() {
         open={moreOpen}
         theme={theme}
         onDismiss={() => setMoreOpen(false)}
+        onShowAhkamUnavailable={setAhkamUnavailableReason}
+      />
+
+      <AhkamUnavailableModal
+        reason={ahkamUnavailableReason}
+        onDismiss={() => setAhkamUnavailableReason(null)}
       />
     </>
   );

@@ -5,20 +5,26 @@
 import React from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
-import { useAtom, useSetAtom } from 'jotai/react';
+import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 
+import type { AhkamUnavailableReason } from '@/components/AhkamUnavailableModal';
 import { PushPinIcon } from '@/components/icons';
 import { ThemedText } from '@/components/ThemedText';
 import { NativeBottomSheet } from '@/components/ui';
 import { useResponsiveLayout } from '@/hooks';
 import {
+  ahkamPanelVisible,
   audioPlayerVisible,
   bookViewMode,
   bottomMenuState,
+  mushafAhkamEnabled,
+  mushafRiwaya,
   pinnedTopMenuActions,
   topMenuState,
 } from '@/jotai/atoms';
+import { getAhkamAvailability } from '@/utils/ahkamCapability';
 import { BOOK_VIEW_LABELS, BOOK_VIEW_MODES } from '@/utils/bookView';
+import { resolveMushafLayout } from '@/utils/mushafLayout';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
 import { executeTopMenuAction, renderTopMenuActionIcon } from './actionHelpers';
@@ -37,18 +43,27 @@ interface TopMenuMoreSheetProps {
   open: boolean;
   theme: TopMenuTheme;
   onDismiss: () => void;
+  onShowAhkamUnavailable: (reason: AhkamUnavailableReason) => void;
 }
 
 export function TopMenuMoreSheet({
   open,
   theme,
   onDismiss,
+  onShowAhkamUnavailable,
 }: TopMenuMoreSheetProps) {
   const progressValue = useDailyProgress();
   const { isSpread: canUseWideLayout } = useResponsiveLayout();
   const [bookViewModeValue, setBookViewModeValue] = useAtom(bookViewMode);
   const [showBottomMenu, setBottomMenu] = useAtom(bottomMenuState);
   const [audioVisible, setAudioVisible] = useAtom(audioPlayerVisible);
+  const [ahkamVisible, setAhkamVisible] = useAtom(ahkamPanelVisible);
+  const mushafRiwayaValue = useAtomValue(mushafRiwaya);
+  const ahkamEnabled = useAtomValue(mushafAhkamEnabled);
+  const ahkamAvailability = getAhkamAvailability(
+    resolveMushafLayout(mushafRiwayaValue),
+    ahkamEnabled,
+  );
   const [rawPinned, setPinnedActions] = useAtom(pinnedTopMenuActions);
   const dismissTopMenu = useSetAtom(topMenuState);
 
@@ -73,6 +88,11 @@ export function TopMenuMoreSheet({
   const resolveValueText = (id: TopMenuActionId): string | null => {
     if (id === 'tracker') return progressPercent;
     if (id === 'audio' && audioVisible) return 'قيد التشغيل';
+    if (id === 'ahkam') {
+      if (ahkamAvailability === 'unsupported') return 'غير متاح';
+      if (ahkamAvailability === 'disabled') return 'متوقف';
+      if (ahkamVisible) return 'ظاهر';
+    }
     return null;
   };
 
@@ -158,6 +178,8 @@ export function TopMenuMoreSheet({
             const pinDisabled = !isPinned && limitReached;
             const label = resolveLabel(action.id, action.label);
             const valueText = resolveValueText(action.id);
+            const isAhkamUnavailable =
+              action.id === 'ahkam' && ahkamAvailability !== 'available';
 
             return (
               <View
@@ -174,15 +196,33 @@ export function TopMenuMoreSheet({
                       dismissTopMenu,
                       setBottomMenu,
                       setAudioVisible,
+                      setAhkamVisible,
+                      ahkamAvailability,
+                      onShowAhkamUnavailable,
                       onBeforeExecute: onDismiss,
                     })
                   }
                   accessibilityRole="button"
                   accessibilityLabel={label}
-                  accessibilityHint={action.accessibilityHint}
+                  accessibilityHint={
+                    isAhkamUnavailable
+                      ? 'اضغط لمعرفة سبب عدم توفر دليل الأحكام'
+                      : action.accessibilityHint
+                  }
+                  accessibilityState={
+                    isAhkamUnavailable ? { disabled: true } : undefined
+                  }
                   style={({ pressed }) => [
                     styles.sheetRowAction,
-                    { opacity: pressed ? 0.65 : 1 },
+                    {
+                      opacity: isAhkamUnavailable
+                        ? pressed
+                          ? 0.35
+                          : 0.48
+                        : pressed
+                          ? 0.65
+                          : 1,
+                    },
                   ]}
                 >
                   <View style={styles.sheetRowLeading}>
@@ -191,6 +231,8 @@ export function TopMenuMoreSheet({
                       color: theme.iconColor,
                       showBottomMenu,
                       audioVisible,
+                      ahkamVisible,
+                      ahkamAvailability,
                       progressValue,
                       progressTrack: theme.progressTrack,
                     })}

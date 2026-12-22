@@ -7,13 +7,19 @@ import { Pressable, View } from 'react-native';
 
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 
+import type { AhkamUnavailableReason } from '@/components/AhkamUnavailableModal';
 import { DotsThreeIcon } from '@/components/icons';
 import {
+  ahkamPanelVisible,
   audioPlayerVisible,
   bottomMenuState,
+  mushafAhkamEnabled,
+  mushafRiwaya,
   pinnedTopMenuActions,
   topMenuState,
 } from '@/jotai/atoms';
+import { getAhkamAvailability } from '@/utils/ahkamCapability';
+import { resolveMushafLayout } from '@/utils/mushafLayout';
 
 import { executeTopMenuAction, renderTopMenuActionIcon } from './actionHelpers';
 import {
@@ -34,22 +40,37 @@ const ACTION_BY_ID = Object.fromEntries(
 interface TopMenuActionsProps {
   theme: TopMenuTheme;
   onOpenMore: () => void;
+  onShowAhkamUnavailable: (reason: AhkamUnavailableReason) => void;
 }
 
-export function TopMenuActions({ theme, onOpenMore }: TopMenuActionsProps) {
+export function TopMenuActions({
+  theme,
+  onOpenMore,
+  onShowAhkamUnavailable,
+}: TopMenuActionsProps) {
   const dismiss = useSetAtom(topMenuState);
   const rawPinned = useAtomValue(pinnedTopMenuActions);
   const pinnedIds = sanitizePinnedActions(rawPinned);
   const [audioVisible, setAudioVisible] = useAtom(audioPlayerVisible);
+  const [ahkamVisible, setAhkamVisible] = useAtom(ahkamPanelVisible);
   const [showBottomMenu, setBottomMenu] = useAtom(bottomMenuState);
+  const mushafRiwayaValue = useAtomValue(mushafRiwaya);
+  const ahkamEnabled = useAtomValue(mushafAhkamEnabled);
+  const ahkamAvailability = getAhkamAvailability(
+    resolveMushafLayout(mushafRiwayaValue),
+    ahkamEnabled,
+  );
   const progressValue = useDailyProgress();
 
   return (
     <View style={styles.actionsSection}>
       {pinnedIds.map((id) => {
         const meta = ACTION_BY_ID[id];
+        const isAhkamUnavailable =
+          id === 'ahkam' && ahkamAvailability !== 'available';
         const isActive =
           (id === 'audio' && audioVisible) ||
+          (id === 'ahkam' && ahkamVisible && !isAhkamUnavailable) ||
           (id === 'fullscreen' && !showBottomMenu);
 
         return (
@@ -60,16 +81,25 @@ export function TopMenuActions({ theme, onOpenMore }: TopMenuActionsProps) {
                 dismissTopMenu: dismiss,
                 setBottomMenu,
                 setAudioVisible,
+                setAhkamVisible,
+                ahkamAvailability,
+                onShowAhkamUnavailable,
               })
             }
             hitSlop={4}
             accessibilityRole="button"
             accessibilityLabel={meta.label}
-            accessibilityHint={meta.accessibilityHint}
+            accessibilityHint={
+              isAhkamUnavailable
+                ? 'اضغط لمعرفة سبب عدم توفر دليل الأحكام'
+                : meta.accessibilityHint
+            }
             accessibilityState={
-              id === 'audio' || id === 'fullscreen'
-                ? { expanded: isActive }
-                : undefined
+              isAhkamUnavailable
+                ? { disabled: true }
+                : id === 'audio' || id === 'ahkam' || id === 'fullscreen'
+                  ? { expanded: isActive }
+                  : undefined
             }
             style={({ pressed }) => [
               styles.iconButton,
@@ -77,7 +107,13 @@ export function TopMenuActions({ theme, onOpenMore }: TopMenuActionsProps) {
                 backgroundColor: isActive
                   ? theme.actionButtonBackground
                   : 'transparent',
-                opacity: pressed ? 0.65 : 1,
+                opacity: isAhkamUnavailable
+                  ? pressed
+                    ? 0.3
+                    : 0.42
+                  : pressed
+                    ? 0.65
+                    : 1,
               },
             ]}
           >
@@ -86,6 +122,8 @@ export function TopMenuActions({ theme, onOpenMore }: TopMenuActionsProps) {
               color: theme.iconColor,
               showBottomMenu,
               audioVisible,
+              ahkamVisible,
+              ahkamAvailability,
               progressValue,
               progressTrack: theme.progressTrack,
             })}

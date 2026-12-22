@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  buildDeepLinkUrl,
   DEFAULT_PAGES,
   parseAdbDevices,
   parseArgs,
@@ -17,7 +18,46 @@ describe('test-mushaf-pages', () => {
     expect(parsed.minBytes).toBe(150000);
     expect(parsed.packageName).toBe('com.adelpro.openmushafnative');
     expect(parsed.scheme).toBe('myapp');
+    expect(parsed.foldable).toBe(false);
+    expect(parsed.bookView).toBeUndefined();
+    expect(parsed.ahkamPanel).toBeUndefined();
+    expect(parsed.audioPlayer).toBeUndefined();
     expect(parsed.help).toBe(false);
+  });
+
+  it('parses foldable, book-view, ahkam-panel, and audio-player flags', () => {
+    const parsed = parseArgs([
+      '--foldable',
+      '--book-view',
+      'tafseer',
+      '--ahkam-panel',
+      'true',
+      '--audio-player',
+      'false',
+    ]);
+    expect(parsed.foldable).toBe(true);
+    expect(parsed.bookView).toBe('tafseer');
+    expect(parsed.ahkamPanel).toBe(true);
+    expect(parsed.audioPlayer).toBe(false);
+
+    expect(() => parseArgs(['--book-view', 'invalid'])).toThrow(/--book-view/);
+    expect(() => parseArgs(['--ahkam-panel', 'yes'])).toThrow(/--ahkam-panel/);
+    expect(() => parseArgs(['--audio-player', '1'])).toThrow(/--audio-player/);
+  });
+
+  it('builds deep-link URLs with optional mode parameters', () => {
+    expect(buildDeepLinkUrl('myapp', 2)).toBe(
+      'myapp:///?page=2&temporary=true',
+    );
+    expect(
+      buildDeepLinkUrl('myapp', 50, {
+        bookView: 'tafseer',
+        ahkamPanel: true,
+        audioPlayer: false,
+      }),
+    ).toBe(
+      'myapp:///?page=50&temporary=true&bookView=tafseer&ahkamPanel=true&audioPlayer=false',
+    );
   });
 
   it('parses --pages, positional pages, and deduplicates in order', () => {

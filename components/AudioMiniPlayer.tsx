@@ -11,7 +11,6 @@ import {
 
 import { useAtom, useAtomValue } from 'jotai/react';
 import { getFirstVerseOfPage } from 'open-quran-view/view/rn';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import {
   CheckIcon,
@@ -28,11 +27,7 @@ import {
 import { NativeBottomSheet } from '@/components/ui';
 import { useColors, useCurrentPage, useQuranMetadata } from '@/hooks';
 import { useQuranAudioPlayer } from '@/hooks/useQuranAudioPlayer';
-import {
-  audioPlayerVisible,
-  bottomMenuState,
-  mushafRiwaya,
-} from '@/jotai/atoms';
+import { audioPlayerVisible, mushafRiwaya } from '@/jotai/atoms';
 import {
   consumeAutoTurnedPage,
   isVerseInPageBounds,
@@ -58,10 +53,8 @@ const REPEAT_LABEL: Record<'off' | 'ayah' | 'page', string> = {
 export function AudioMiniPlayer() {
   const [visible, setVisible] = useAtom(audioPlayerVisible);
   const { currentPage } = useCurrentPage();
-  const isBottomBarVisible = useAtomValue(bottomMenuState);
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const layout = resolveMushafLayout(mushafRiwayaValue);
-  const insets = useSafeAreaInsets();
   const { ayaData, surahData } = useQuranMetadata();
   const {
     primaryColor,
@@ -260,7 +253,6 @@ export function AudioMiniPlayer() {
           {
             backgroundColor: cardColor,
             borderTopColor: hairlineColor,
-            paddingBottom: isBottomBarVisible ? 0 : insets.bottom,
           },
         ]}
       >

@@ -362,8 +362,9 @@ export const audioAyahHighlightEnabled = createAtomWithStorage<boolean>(
   true,
 );
 
-// Non-persisted session controls for the docked mini-player
+// Non-persisted session controls for the docked mini-player and ahkam bar
 export const audioPlayerVisible = atom<boolean>(false);
+export const ahkamPanelVisible = atom<boolean>(false);
 export const audioTargetAyah = atom<AudioTargetAyah | null>(null);
 export const audioActiveAyah = atom<AudioActiveAyah | null>(null);
 export const audioActiveWord = atom<AudioActiveWord | null>(null);

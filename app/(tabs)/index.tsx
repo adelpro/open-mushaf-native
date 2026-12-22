@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import { useAtomValue, useSetAtom } from 'jotai/react';
 
 import {
-  AudioMiniPlayer,
+  BottomDock,
   ChangeLogs,
   MushafPage,
   ReadingPositionBanner,
@@ -48,7 +48,7 @@ export default function HomeScreen() {
         {mushafRiwayaValue === undefined ? <SelectRiwaya /> : <MushafPage />}
       </View>
       {mushafRiwayaValue !== undefined && <TopMenu />}
-      {mushafRiwayaValue !== undefined && <AudioMiniPlayer />}
+      {mushafRiwayaValue !== undefined && <BottomDock />}
     </ThemedView>
   );
 }

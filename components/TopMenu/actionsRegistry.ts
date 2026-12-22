@@ -1,5 +1,11 @@
 export type TopMenuActionId =
-  'fullscreen' | 'tracker' | 'search' | 'navigation' | 'audio' | 'bookmarks';
+  | 'fullscreen'
+  | 'tracker'
+  | 'search'
+  | 'navigation'
+  | 'audio'
+  | 'ahkam'
+  | 'bookmarks';
 
 export const MAX_PINNED_TOP_MENU_ACTIONS = 3;
 
@@ -41,6 +47,11 @@ export const TOP_MENU_ACTIONS: readonly TopMenuActionDefinition[] = [
     id: 'audio',
     label: 'مشغل التلاوة',
     accessibilityHint: 'اضغط لإظهار أو إخفاء مشغل التلاوة',
+  },
+  {
+    id: 'ahkam',
+    label: 'دليل الأحكام',
+    accessibilityHint: 'اضغط لإظهار أو إخفاء دليل ألوان أحكام التجويد',
   },
   {
     id: 'bookmarks',

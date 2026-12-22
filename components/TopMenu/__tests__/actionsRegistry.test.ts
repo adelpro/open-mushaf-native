@@ -9,15 +9,27 @@ import {
 } from '../actionsRegistry';
 
 describe('TopMenu actionsRegistry', () => {
-  it('exposes all 6 reader actions', () => {
+  it('exposes all 7 reader actions including ahkam', () => {
     expect(TOP_MENU_ACTIONS.map((a) => a.id)).toEqual([
       'fullscreen',
       'tracker',
       'search',
       'navigation',
       'audio',
+      'ahkam',
       'bookmarks',
     ]);
+  });
+
+  it('allows pinning ahkam while enforcing the max 3 limit', () => {
+    expect(sanitizePinnedActions(['ahkam', 'audio', 'search'])).toEqual([
+      'ahkam',
+      'audio',
+      'search',
+    ]);
+    expect(
+      sanitizePinnedActions(['fullscreen', 'tracker', 'search', 'ahkam']),
+    ).toHaveLength(MAX_PINNED_TOP_MENU_ACTIONS);
   });
 
   it('sanitizes corrupt, duplicate, and oversized pinned action arrays', () => {

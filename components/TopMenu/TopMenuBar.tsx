@@ -8,6 +8,7 @@ import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSetAtom } from 'jotai/react';
 
+import type { AhkamUnavailableReason } from '@/components/AhkamUnavailableModal';
 import { topMenuState } from '@/jotai/atoms';
 
 import { TopMenuActions } from './Actions';
@@ -19,9 +20,15 @@ interface TopMenuBarProps {
   context: MushafContext;
   theme: TopMenuTheme;
   onOpenMore: () => void;
+  onShowAhkamUnavailable: (reason: AhkamUnavailableReason) => void;
 }
 
-export function TopMenuBar({ context, theme, onOpenMore }: TopMenuBarProps) {
+export function TopMenuBar({
+  context,
+  theme,
+  onOpenMore,
+  onShowAhkamUnavailable,
+}: TopMenuBarProps) {
   const compact = useWindowDimensions().width < 380;
   const dismiss = useSetAtom(topMenuState);
   const juzLabel = `الجزء ${context.juzOrdinalName}`;
@@ -66,7 +73,11 @@ export function TopMenuBar({ context, theme, onOpenMore }: TopMenuBarProps) {
         </Text>
       </Pressable>
 
-      <TopMenuActions theme={theme} onOpenMore={onOpenMore} />
+      <TopMenuActions
+        theme={theme}
+        onOpenMore={onOpenMore}
+        onShowAhkamUnavailable={onShowAhkamUnavailable}
+      />
     </View>
   );
 }

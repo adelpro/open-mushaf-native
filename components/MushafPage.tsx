@@ -27,10 +27,12 @@ import {
   useQuranMetadata,
 } from '@/hooks';
 import {
+  ahkamPanelVisible,
   audioActiveAyah,
   audioAutoPageTurn,
   audioPlayerVisible,
   autoRestartKhatm,
+  bookViewMode,
   dailyTrackerCompleted,
   dailyTrackerGoal,
   hizbNotification,
@@ -46,6 +48,7 @@ import {
   markAutoTurnedPage,
   PageVerseAnchor,
 } from '@/utils/audioPageSync';
+import { BOOK_VIEW_MODES, type BookViewMode } from '@/utils/bookView';
 import {
   accumulateDailyProgress,
   checkRepeatingHizbNotification,
@@ -87,6 +90,9 @@ export function MushafPage() {
   );
 
   const setDailyTrackerCompletedValue = useSetAtom(dailyTrackerCompleted);
+  const setBookViewModeValue = useSetAtom(bookViewMode);
+  const setAhkamPanelVisibleValue = useSetAtom(ahkamPanelVisible);
+  const setAudioPlayerVisibleValue = useSetAtom(audioPlayerVisible);
 
   const showTrackerNotificationValue = useAtomValue(showTrackerNotification);
   const [showGoalNotification, setShowGoalNotification] = useState(false);
@@ -120,9 +126,36 @@ export function MushafPage() {
 
   const { currentPage, setCurrentPage, isTemporaryNavigation } =
     useCurrentPage();
-  const { temporary = 'false' } = useLocalSearchParams<{
+  const {
+    temporary = 'false',
+    bookView,
+    ahkamPanel,
+    audioPlayer,
+  } = useLocalSearchParams<{
     temporary?: string;
+    bookView?: string;
+    ahkamPanel?: string;
+    audioPlayer?: string;
   }>();
+
+  useEffect(() => {
+    if (bookView && BOOK_VIEW_MODES.includes(bookView as BookViewMode)) {
+      setBookViewModeValue(bookView as BookViewMode);
+    }
+    if (ahkamPanel === 'true' || ahkamPanel === 'false') {
+      setAhkamPanelVisibleValue(ahkamPanel === 'true');
+    }
+    if (audioPlayer === 'true' || audioPlayer === 'false') {
+      setAudioPlayerVisibleValue(audioPlayer === 'true');
+    }
+  }, [
+    ahkamPanel,
+    audioPlayer,
+    bookView,
+    setAhkamPanelVisibleValue,
+    setAudioPlayerVisibleValue,
+    setBookViewModeValue,
+  ]);
 
   const insets = useSafeAreaInsets();
 
