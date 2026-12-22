@@ -23,3 +23,5 @@ export * from './triggerHaptic';
 export * from './withAlpha';
 
 export * from './getButtonVariantStyles';
+
+export * from './layoutDirection';

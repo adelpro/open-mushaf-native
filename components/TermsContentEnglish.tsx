@@ -10,6 +10,7 @@ import {
 
 import { useAppPalette } from '@/hooks';
 import type { ExternalLinkType } from '@/types';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 
 import { ExternalLink } from './ExternalLink';
 import { ThemedText } from './ThemedText';
@@ -356,7 +357,7 @@ export function TermsContentEnglish() {
 
 const styles = StyleSheet.create({
   container: {
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     width: '100%',
   },
   englishText: {

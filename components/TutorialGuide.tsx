@@ -45,7 +45,7 @@ import {
   mushafSurahNameFont,
   readingMode,
 } from '@/jotai/atoms';
-import { getAppVersion } from '@/utils';
+import { getAppVersion, layoutDirectionStyle } from '@/utils';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 
 type OnboardingStep = 0 | 1 | 2 | 3;
@@ -914,7 +914,7 @@ const styles = StyleSheet.create({
   },
   previewCard: {
     width: '100%',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     overflow: 'hidden',
     borderWidth: 1,
     paddingVertical: 6,

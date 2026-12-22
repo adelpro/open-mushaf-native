@@ -5,6 +5,7 @@ import { Slider } from 'react-native-awesome-slider';
 import { useSharedValue } from 'react-native-reanimated';
 
 import { useColors } from '@/hooks';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 
 /**
  * Props for the AwesomeSlider component.
@@ -90,7 +91,7 @@ export function AwesomeSlider({
 const styles = StyleSheet.create({
   wrapper: {
     width: '100%',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     paddingVertical: 10,
   },
 });

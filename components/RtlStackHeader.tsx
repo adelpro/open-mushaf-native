@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ArrowRightIcon, BookOpenIcon } from '@/components/icons';
 import { useAppColorScheme, useColors, useResponsiveLayout } from '@/hooks';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 
 import { ThemedText } from './ThemedText';
 
@@ -158,7 +159,7 @@ const styles = StyleSheet.create({
     height: 56,
     width: '100%',
     alignSelf: 'center',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     flexDirection: 'row-reverse',
     alignItems: 'center',
     paddingHorizontal: 8,

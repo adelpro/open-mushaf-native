@@ -10,6 +10,7 @@ import {
 
 import { useAppPalette } from '@/hooks';
 import type { ExternalLinkType } from '@/types';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 
 import { ExternalLink } from './ExternalLink';
 import { ThemedText } from './ThemedText';
@@ -349,7 +350,7 @@ export function TermsContentArabic() {
 
 const styles = StyleSheet.create({
   container: {
-    direction: 'rtl',
+    ...layoutDirectionStyle('rtl'),
     width: '100%',
   },
   arabicText: {

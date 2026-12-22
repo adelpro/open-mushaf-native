@@ -56,6 +56,7 @@ import {
   topMenuState,
 } from '@/jotai/atoms';
 import { getPageAyahs, resolveEffectiveBookView } from '@/utils/bookView';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 import { getMushafHighlightColors } from '@/utils/mushafHighlight';
 import {
   getPageSizingProps,
@@ -682,13 +683,13 @@ const styles = StyleSheet.create({
   singlePane: {
     flex: 1,
     width: '100%',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
   },
   spreadRow: {
     flex: 1,
     width: '100%',
     flexDirection: 'row',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     justifyContent: 'center',
     alignItems: 'stretch',
   },
@@ -701,7 +702,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     flexDirection: 'row',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     alignItems: 'stretch',
   },
   splitMushafPane: {

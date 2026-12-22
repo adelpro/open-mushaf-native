@@ -16,6 +16,7 @@ import {
 } from '@/jotai/atoms';
 import { getAhkamAvailability } from '@/utils/ahkamCapability';
 import { resolveEffectiveBookView } from '@/utils/bookView';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 import { COMPACT_CONTENT_MAX_WIDTH } from '@/utils/responsiveLayout';
 
@@ -111,7 +112,7 @@ const styles = StyleSheet.create({
   },
   dockRow: {
     flexDirection: 'row',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     alignItems: 'stretch',
   },
   dockCentered: {

@@ -2,6 +2,7 @@ import React from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
 import { useColors } from '@/hooks';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 
 import { Tafseer } from './Tafseer';
 import { ThemedText } from './ThemedText';
@@ -72,7 +73,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     height: '100%',
-    direction: 'rtl',
+    ...layoutDirectionStyle('rtl'),
   },
   header: {
     paddingHorizontal: 16,

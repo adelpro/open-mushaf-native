@@ -15,6 +15,7 @@ import {
 import { BookOpenIcon } from '@/components/icons';
 import { useAppColorScheme, useColors, useResponsiveLayout } from '@/hooks';
 import { ListTabs } from '@/types';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 
 export default function ListsScreen() {
   const [activeTab, setActiveTab] = useState<ListTabs>('surahs');
@@ -99,7 +100,7 @@ const styles = StyleSheet.create({
     height: 52,
     width: '100%',
     alignSelf: 'center',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
     flexDirection: 'row-reverse',
     alignItems: 'center',
     justifyContent: 'space-between',

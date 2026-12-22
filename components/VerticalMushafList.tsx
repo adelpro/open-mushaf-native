@@ -46,6 +46,7 @@ import {
   mushafSurahNameFont,
   topMenuState,
 } from '@/jotai/atoms';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
 import { getMushafHighlightColors } from '@/utils/mushafHighlight';
 import {
   getPageSizingProps,
@@ -394,6 +395,6 @@ const styles = StyleSheet.create({
   itemContainer: {
     width: '100%',
     overflow: 'hidden',
-    direction: 'ltr',
+    ...layoutDirectionStyle('ltr'),
   },
 });
