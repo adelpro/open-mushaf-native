@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **3-mode Book View (`bookViewMode`)** for wide/landscape/tablet/foldable screens: `صفحة واحدة` (`single`), `صفحتان` (`double` open-book spread), and `مصحف + تفسير` (`tafseer` — Mushaf page on the left with a scrollable companion Tafseer pane on the right), switchable from both Settings (`وضع عرض الكتاب`) and the reader `المزيد` bottom sheet (`عرض الكتاب`)
 - **Arabic Surah Info for all 114 Surahs** (`assets/quran-metadata/shared/surah-info-ar.json`, sourced from QUL chapters metadata and Al-Bitaqat), accessible from both the `(i)` info button on every Surah card (`SurahInfoSheet`) and the `عن السورة` tab inside Tafseer and the split pane
 - Shared Arabic singular/dual/plural formatting helper (`utils/arabicPlural.ts`) applied across `SurahInfoSheet`, `SurahCard`, downloads, and daily tracker
+- Added `yarn android:test-pages` (`scripts/test-mushaf-pages.mjs`) to capture key Mushaf pages on a connected Android emulator for visual layout regression checks
 
 ### Changed
 
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Redesigned the Android reading notification as a compact RTL ongoing notification on a silent, lock-screen-visible channel, with a dedicated tight white notification icon and trimmed widget app-icon badges
 - Upgraded `open-quran-view` to `1.0.0-rc.6` from npm (incorporates the upstream React Native `baseFontSize` divisor fix `1.7 -> 1.42`) and removed the local font-size patch from `scripts/patch-open-quran-view.mjs`
 - Upgraded `open-quran-view` to `1.0.0-rc.7` from npm with the surah-header theme, optical centring, and QUL fallback fixes upstreamed; removed `scripts/patch-open-quran-view.mjs` and the `postinstall` hook
+- Upgraded `open-quran-view` to `1.0.0-rc.8` from npm with the Android word-clipping, Page 603 ellipsis overflow, surah-header height (`1.8 -> 1.35`), and horizontal padding (`0.08 -> 0.065`) fixes upstreamed; removed `scripts/patch-open-quran-view.mjs` and the `postinstall` hook
 - Foldable spreads now fill the available height and centre the two pages as an open book; multi-surah pages no longer clip glyphs
 - Refined the Surah Info sheet header with a calm editorial header and 3-column metadata strip, and removed the top ayah tag strip from the companion Tafseer split pane
 - Refreshed documentation pages (`README.md`, `CHANGELOG.md`, `mushaf_interface.md`, `tafseer.md`, `lists.md`, `settings.md`, `top_menu.md`) and screenshots for double-page spread, Mushaf + Tafseer split view, Arabic Surah Info sheet, and Settings
