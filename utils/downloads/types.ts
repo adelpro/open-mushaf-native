@@ -3,21 +3,19 @@
  */
 
 import type { TafseerKey } from '@/constants/TafseerCdn';
-import type { Riwaya } from '@/types';
 
 /** A resource the user can download for offline reading. */
-export type DownloadableResource =
-  { kind: 'mushaf'; riwaya: Riwaya } | { kind: 'tafseer'; key: TafseerKey };
+export type DownloadableResource = { kind: 'tafseer'; key: TafseerKey };
 
 /** Stable string key for the resource, suitable as a Map/Record key or atom lookup. */
-export type ResourceKey = `mushaf:${Riwaya}` | `tafseer:${TafseerKey}`;
+export type ResourceKey = `tafseer:${TafseerKey}`;
 
 export function resourceKeyOf(r: DownloadableResource): ResourceKey {
-  return r.kind === 'mushaf' ? `mushaf:${r.riwaya}` : `tafseer:${r.key}`;
+  return `tafseer:${r.key}`;
 }
 
 export function resourceLabel(r: DownloadableResource): string {
-  return r.kind === 'mushaf' ? r.riwaya : r.key;
+  return r.key;
 }
 
 /** Status of a download in flight or completed. */
@@ -26,9 +24,9 @@ export type DownloadStatus =
 
 /** Per-resource progress reported by the downloader. */
 export interface DownloadProgress {
-  /** Number of pages downloaded so far (for mushaf) or 0/1 for tafseer. */
+  /** Number of items downloaded (0/1 for tafseer). */
   downloaded: number;
-  /** Total pages (mushaf) or 1 (tafseer). */
+  /** Total items (1 for tafseer). */
   total: number;
   status: DownloadStatus;
   /** Bytes downloaded so far, when known. */
@@ -36,10 +34,9 @@ export interface DownloadProgress {
   error?: string;
 }
 
-/** Aggregated bytes used by offline downloads, per resource kind. */
+/** Aggregated bytes used by offline downloads. */
 export interface SizeSnapshot {
   totalBytes: number;
-  byRiwaya: Partial<Record<Riwaya, number>>;
   byTafseer: Partial<Record<TafseerKey, number>>;
 }
 

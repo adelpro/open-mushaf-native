@@ -14,7 +14,7 @@ import { type AppearanceColorScheme, type PaperId } from '@/constants/Colors';
 import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { type ReadingMode } from '@/types/reading-mode';
-import { type Riwaya, type SelectedMushafRiwaya } from '@/types/riwaya';
+import { type SelectedMushafRiwaya } from '@/types/riwaya';
 import { type BookViewMode, DEFAULT_BOOK_VIEW_MODE } from '@/utils/bookView';
 
 import { createAtomWithStorage } from './createAtomWithStorage';
@@ -294,10 +294,6 @@ export const passengerMotionCuesEnabled = createAtomWithStorage<boolean>(
   false,
 );
 
-export const downloadedRiwayat = createAtomWithStorage<Riwaya[]>(
-  'DownloadedRiwayat',
-  [],
-);
 export const downloadedTafseers = createAtomWithStorage<TafseerKey[]>(
   'DownloadedTafseers',
   [],
@@ -306,9 +302,6 @@ export const firstLaunchSeenDownloads = createAtomWithStorage<boolean>(
   'FirstLaunchSeenDownloads',
   false,
 );
-export const downloadOptions = createAtomWithStorage<{
-  onlyOnWifi: boolean;
-}>('DownloadOptions', { onlyOnWifi: false });
 
 // Synchronized MP3Quran v4 audio player
 export type AudioPlaybackRate = 1 | 1.25 | 1.5;

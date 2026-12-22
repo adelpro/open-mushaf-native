@@ -18,8 +18,6 @@ export * from './riwayas';
 
 export * from './mushafViewOptions';
 
-export * from './svgCdn';
-
 export * from './TafseerCdn';
 
 export * from './styles';

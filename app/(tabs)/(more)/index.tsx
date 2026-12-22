@@ -129,7 +129,7 @@ export default function MoreScreen() {
     {
       key: 'downloads',
       title: 'التنزيلات',
-      subtitle: 'تنزيل المصاحف والتفاسير للقراءة دون إنترنت',
+      subtitle: 'تنزيل التفاسير وإدارة ذاكرة الصوت دون إنترنت',
       accessibilityLabel: 'التنزيلات',
       accessibilityHint: 'انتقل إلى صفحة إدارة التنزيلات دون اتصال',
       onPress: () => {

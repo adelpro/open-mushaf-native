@@ -1,24 +1,9 @@
 /**
- * Shared constants for the offline-download module: page counts,
- * pre-download size estimates, and a byte formatter.
+ * Shared constants for the offline-download module: pre-download size
+ * estimates and a byte formatter.
  */
 
-import { type Riwaya, RIWAYA_PAGE_COUNTS } from '@/constants/riwayas';
 import type { TafseerKey } from '@/constants/TafseerCdn';
-
-export { RIWAYA_PAGE_COUNTS };
-
-/** Rough per-page SVG size before a riwaya is downloaded. */
-export const SVG_PAGE_BYTES_ESTIMATE = 12_000;
-
-/** Rough pre-download size estimate per riwaya. */
-export const RIWAYA_SIZE_ESTIMATE_BYTES: Record<Riwaya, number> =
-  Object.fromEntries(
-    Object.entries(RIWAYA_PAGE_COUNTS).map(([k, pages]) => [
-      k,
-      pages * SVG_PAGE_BYTES_ESTIMATE,
-    ]),
-  ) as Record<Riwaya, number>;
 
 /** Pre-download size estimates per tafseer. */
 export const TAFSEER_SIZE_ESTIMATE_BYTES: Record<TafseerKey, number> = {

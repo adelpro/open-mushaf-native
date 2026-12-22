@@ -3,25 +3,19 @@
  * browser Cache API + `navigator.storage.estimate()`.
  */
 
-import { RIWAYAT_LIST } from '@/constants/riwayas';
-import { quranSvgPageUrl } from '@/constants/svgCdn';
 import {
   fetchTafseerPayload,
   quranTafseerUrl,
   TafseerKey,
   TAFSEERS_LIST,
 } from '@/constants/TafseerCdn';
-import { Riwaya } from '@/types';
 import {
   compressUtf8ToGzipAsync,
   decompressGzipToUtf8Async,
   ensureGzipBytesAsync,
 } from '@/utils/compression';
 
-import { RIWAYA_PAGE_COUNTS, SVG_PAGE_BYTES_ESTIMATE } from './shared';
-
 const CACHE_NAMES = {
-  mushafPack: (riwaya: Riwaya) => `mushaf-download-${riwaya}`,
   tafseer: (key: TafseerKey) => `tafseer-download-${key}`,
 };
 
@@ -32,15 +26,6 @@ async function openCache(name: string): Promise<Cache | null> {
   } catch {
     return null;
   }
-}
-
-async function matchInCache(
-  cacheName: string,
-  url: string,
-): Promise<Response | undefined> {
-  const cache = await openCache(cacheName);
-  if (!cache) return undefined;
-  return cache.match(url);
 }
 
 async function putInCache(
@@ -67,95 +52,6 @@ async function putInCache(
     throw err;
   }
 }
-
-/* ────── mushaf (riwaya) page cache ────── */
-
-export async function isMushafPageCached(
-  riwaya: Riwaya,
-  page: number,
-): Promise<boolean> {
-  const url = quranSvgPageUrl(riwaya, page);
-  const cacheName = CACHE_NAMES.mushafPack(riwaya);
-  const res = await matchInCache(cacheName, url);
-  return res !== undefined;
-}
-
-export async function readMushafPageFromDisk(
-  riwaya: Riwaya,
-  page: number,
-): Promise<string> {
-  const url = quranSvgPageUrl(riwaya, page);
-  const res = await matchInCache(CACHE_NAMES.mushafPack(riwaya), url);
-  if (!res) throw new Error(`Cache miss for ${url}`);
-  return res.text();
-}
-
-export async function persistMushafPage(
-  riwaya: Riwaya,
-  page: number,
-  xml: string,
-): Promise<number> {
-  const url = quranSvgPageUrl(riwaya, page);
-  const cache = await openCache(CACHE_NAMES.mushafPack(riwaya));
-  if (!cache) return 0;
-  return putInCache(cache, url, xml, xml.length, {
-    'Content-Type': 'image/svg+xml',
-  });
-}
-
-export async function downloadMushafPage(
-  riwaya: Riwaya,
-  page: number,
-  signal?: AbortSignal,
-): Promise<{ bytes: number }> {
-  const url = quranSvgPageUrl(riwaya, page);
-  const res = await fetch(url, signal ? { signal } : undefined);
-  if (!res.ok) {
-    throw new Error(`HTTP ${res.status} fetching ${url}`);
-  }
-  const cloned = res.clone();
-  const text = await res.text();
-  await persistMushafPage(riwaya, page, text);
-  void cloned.text();
-  return { bytes: text.length };
-}
-
-export async function getMushafRiwayaDownloadedPages(
-  riwaya: Riwaya,
-): Promise<number> {
-  const cache = await openCache(CACHE_NAMES.mushafPack(riwaya));
-  if (!cache) return 0;
-  const requests = await cache.keys();
-  return requests.length;
-}
-
-export async function getMushafRiwayaDirSizeBytes(
-  riwaya: Riwaya,
-): Promise<number> {
-  const cache = await openCache(CACHE_NAMES.mushafPack(riwaya));
-  if (!cache) return 0;
-  const requests = await cache.keys();
-  let total = 0;
-  for (const req of requests) {
-    const res = await cache.match(req);
-    if (!res) continue;
-    const blob = await res.clone().blob();
-    total += blob.size;
-  }
-  return total;
-}
-
-export async function deleteMushafRiwaya(riwaya: Riwaya): Promise<void> {
-  if (typeof caches === 'undefined') return;
-  await caches.delete(CACHE_NAMES.mushafPack(riwaya));
-}
-
-export function riwayaTotalPages(riwaya: Riwaya): number {
-  return RIWAYA_PAGE_COUNTS[riwaya];
-}
-
-export const riwayaEstimatedBytes = (riwaya: Riwaya): number =>
-  RIWAYA_PAGE_COUNTS[riwaya] * SVG_PAGE_BYTES_ESTIMATE;
 
 /* ────── tafseer cache ────── */
 
@@ -250,21 +146,14 @@ export async function deleteTafseer(key: TafseerKey): Promise<void> {
 
 export async function getStorageSnapshot(): Promise<{
   totalBytes: number;
-  byRiwaya: Partial<Record<Riwaya, number>>;
   byTafseer: Partial<Record<TafseerKey, number>>;
 }> {
-  const byRiwaya: Partial<Record<Riwaya, number>> = {};
   let total = 0;
-  for (const r of RIWAYAT_LIST) {
-    const bytes = await getMushafRiwayaDirSizeBytes(r);
-    byRiwaya[r] = bytes;
-    total += bytes;
-  }
   const byTafseer: Partial<Record<TafseerKey, number>> = {};
   for (const k of TAFSEERS_LIST) {
     const bytes = await getTafseerFileSizeBytes(k);
     byTafseer[k] = bytes;
     total += bytes;
   }
-  return { totalBytes: total, byRiwaya, byTafseer };
+  return { totalBytes: total, byTafseer };
 }

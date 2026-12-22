@@ -9,16 +9,6 @@ import * as webImpl from './downloads.web';
 
 const impl = Platform.OS === 'web' ? webImpl : nativeImpl;
 
-export const isMushafPageCached = impl.isMushafPageCached;
-export const readMushafPageFromDisk = impl.readMushafPageFromDisk;
-export const persistMushafPage = impl.persistMushafPage;
-export const downloadMushafPage = impl.downloadMushafPage;
-export const getMushafRiwayaDownloadedPages =
-  impl.getMushafRiwayaDownloadedPages;
-export const getMushafRiwayaDirSizeBytes = impl.getMushafRiwayaDirSizeBytes;
-export const deleteMushafRiwaya = impl.deleteMushafRiwaya;
-export const riwayaTotalPages = impl.riwayaTotalPages;
-export const riwayaEstimatedBytes = impl.riwayaEstimatedBytes;
 export const isTafseerCached = impl.isTafseerCached;
 export const readTafseerFromDisk = impl.readTafseerFromDisk;
 export const persistTafseer = impl.persistTafseer;
@@ -35,13 +25,7 @@ export {
   getCachedAudioUri,
 } from './audioCache';
 
-export {
-  RIWAYA_PAGE_COUNTS,
-  RIWAYA_SIZE_ESTIMATE_BYTES,
-  TAFSEER_SIZE_ESTIMATE_BYTES,
-  SVG_PAGE_BYTES_ESTIMATE,
-  formatBytes,
-} from './shared';
+export { TAFSEER_SIZE_ESTIMATE_BYTES, formatBytes } from './shared';
 
 export type {
   DownloadableResource,

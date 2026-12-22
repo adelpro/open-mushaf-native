@@ -6,19 +6,23 @@ import { fileURLToPath } from 'node:url';
 
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(scriptDir, '..', '..');
-const cli = path.join(
-  root,
-  'node_modules',
-  'capture-flow',
-  'bin',
-  'capture-flow.mjs',
-);
 
 function run(args) {
-  const res = spawnSync(process.execPath, [cli, ...args], {
+  const res = spawnSync('capture-flow', args, {
     cwd: root,
     stdio: 'inherit',
+    shell: process.platform === 'win32',
   });
+  if (res.error) {
+    if (res.error.code === 'ENOENT') {
+      console.error(
+        'capture-flow CLI not found on PATH. Install it globally with: npm install -g capture-flow',
+      );
+    } else {
+      console.error(res.error);
+    }
+    process.exit(1);
+  }
   if (res.status !== 0) process.exit(res.status ?? 1);
 }
 

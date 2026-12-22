@@ -24,52 +24,26 @@ import {
   TrashIcon,
   XCircleIcon,
 } from '@/components/icons';
-import { RIWAYA_ARABIC_LABEL, RIWAYAT_LIST } from '@/constants';
 import {
   TAFSEER_ARABIC_LABEL,
   TafseerKey,
   TAFSEERS_LIST,
 } from '@/constants/TafseerCdn';
 import { useNotification } from '@/Context/NotificationProvider';
-import {
-  useColors,
-  useDownloadProgress,
-  useMushafDownload,
-  useTafseerDownload,
-} from '@/hooks';
-import {
-  downloadedRiwayat,
-  downloadedTafseers,
-  firstLaunchSeenDownloads,
-} from '@/jotai/atoms';
-import { Riwaya } from '@/types';
-import { ARABIC_NOUNS, formatArabicCount } from '@/utils/arabicPlural';
+import { useColors, useDownloadProgress, useTafseerDownload } from '@/hooks';
+import { downloadedTafseers, firstLaunchSeenDownloads } from '@/jotai/atoms';
 import {
   clearAudioCache,
-  deleteMushafRiwaya,
   deleteTafseer,
   formatBytes,
   getAudioCacheSizeBytes,
-  getMushafRiwayaDirSizeBytes,
-  getMushafRiwayaDownloadedPages,
   getStorageSnapshot,
   getTafseerFileSizeBytes,
   isTafseerCached,
-  riwayaEstimatedBytes,
-  riwayaTotalPages,
 } from '@/utils/downloads';
 import { resourceKeyOf } from '@/utils/downloads/types';
 
-const RIWAYAS = [...RIWAYAT_LIST];
 const TAFSEER_KEYS = [...TAFSEERS_LIST];
-
-interface RiwayaRow {
-  riwaya: Riwaya;
-  pagesDownloaded: number;
-  pagesTotal: number;
-  bytes: number;
-  estimatedBytes: number;
-}
 
 interface TafseerRow {
   key: TafseerKey;
@@ -157,7 +131,6 @@ export default function DownloadsScreen() {
   const { notify } = useNotification();
   const { primaryColor, dangerColor, cardColor, textColor } = useColors();
 
-  const [downloaded, setDownloaded] = useAtom(downloadedRiwayat);
   const [downloadedTafseersList, setDownloadedTafseers] =
     useAtom(downloadedTafseers);
   const [firstLaunchSeen, setFirstLaunchSeen] = useAtom(
@@ -166,17 +139,13 @@ export default function DownloadsScreen() {
   const [dismissedPrompt, setDismissedPrompt] = useState(false);
   const progressMap = useDownloadProgress();
 
-  const { startRiwaya, cancel: cancelRiwaya } = useMushafDownload();
   const { startTafseer, cancel: cancelTafseer } = useTafseerDownload();
 
-  const [rows, setRows] = useState<RiwayaRow[]>([]);
   const [tafseerRows, setTafseerRows] = useState<TafseerRow[]>([]);
   const [totalBytes, setTotalBytes] = useState(0);
   const [audioCacheBytes, setAudioCacheBytes] = useState(0);
   const [quotaBytes, setQuotaBytes] = useState<number | null>(null);
-  const [busyRiwaya, setBusyRiwaya] = useState<Riwaya | null>(null);
   const [busyTafseer, setBusyTafseer] = useState<TafseerKey | null>(null);
-  const [riwayaSectionExpanded, setRiwayaSectionExpanded] = useState(true);
   const [tafseerSectionExpanded, setTafseerSectionExpanded] = useState(true);
 
   const showDismissPrompt =
@@ -193,16 +162,6 @@ export default function DownloadsScreen() {
   }, [router, setFirstLaunchSeen]);
 
   const refreshSizes = useCallback(async () => {
-    const nextRiwayas: RiwayaRow[] = await Promise.all(
-      RIWAYAS.map(async (riwaya) => ({
-        riwaya,
-        pagesDownloaded: await getMushafRiwayaDownloadedPages(riwaya),
-        pagesTotal: riwayaTotalPages(riwaya),
-        bytes: await getMushafRiwayaDirSizeBytes(riwaya),
-        estimatedBytes: riwayaEstimatedBytes(riwaya),
-      })),
-    );
-    setRows(nextRiwayas);
     const nextTafseers: TafseerRow[] = await Promise.all(
       TAFSEER_KEYS.map(async (key) => ({
         key,
@@ -253,60 +212,6 @@ export default function DownloadsScreen() {
     }
     if (anyDone) void refreshSizes();
   }, [progressMap, refreshSizes]);
-
-  const handleDownload = useCallback(
-    async (riwaya: Riwaya) => {
-      setBusyRiwaya(riwaya);
-      try {
-        await startRiwaya(riwaya);
-        setDownloaded((prev) =>
-          prev.includes(riwaya) ? prev : [...prev, riwaya],
-        );
-        notify(
-          `تم تنزيل ${RIWAYA_ARABIC_LABEL[riwaya]} بنجاح`,
-          `dl-riwaya-${riwaya}-done`,
-          'success',
-        );
-      } catch (err) {
-        notify(
-          err instanceof Error
-            ? err.message
-            : `فشل تنزيل ${RIWAYA_ARABIC_LABEL[riwaya]} — حاول مرة أخرى`,
-          `dl-riwaya-${riwaya}-error`,
-          'error',
-        );
-      } finally {
-        setBusyRiwaya(null);
-        void refreshSizes();
-      }
-    },
-    [startRiwaya, setDownloaded, notify, refreshSizes],
-  );
-
-  const handleCancel = useCallback(() => {
-    cancelRiwaya();
-    setBusyRiwaya(null);
-    void refreshSizes();
-  }, [cancelRiwaya, refreshSizes]);
-
-  const handleDelete = useCallback(
-    async (riwaya: Riwaya) => {
-      try {
-        await deleteMushafRiwaya(riwaya);
-        setDownloaded((prev) => prev.filter((r) => r !== riwaya));
-        notify(
-          `تم حذف تنزيل ${RIWAYA_ARABIC_LABEL[riwaya]}`,
-          `dl-riwaya-${riwaya}-del`,
-          'neutral',
-        );
-      } catch {
-        notify('تعذّر الحذف', `dl-riwaya-${riwaya}-del-error`, 'error');
-      } finally {
-        void refreshSizes();
-      }
-    },
-    [setDownloaded, notify, refreshSizes],
-  );
 
   const handleTafseerDownload = useCallback(
     async (key: TafseerKey) => {
@@ -378,7 +283,7 @@ export default function DownloadsScreen() {
     <>
       <Seo
         title="المصحف المفتوح - مبين - التنزيلات"
-        description="تنزيل المصاحف والتفاسير للقراءة دون اتصال بالإنترنت"
+        description="تنزيل التفاسير للقراءة دون اتصال بالإنترنت"
       />
       <Stack.Screen
         options={{
@@ -401,9 +306,8 @@ export default function DownloadsScreen() {
               القراءة دون اتصال بالإنترنت
             </ThemedText>
             <ThemedText style={styles.bannerBody}>
-              يبدأ التطبيق دون بيانات محمّلة مسبقًا. يمكنك تنزيل الروايات
-              والتفاسير الآن أو القراءة مباشرة عبر الإنترنت مع الحفظ التلقائي
-              أثناء التصفح.
+              يبدأ التطبيق دون تفاسير محمّلة مسبقًا. يمكنك تنزيل التفاسير الآن
+              للقراءة دون اتصال أو تصفّحها عبر الإنترنت مع الحفظ التلقائي.
             </ThemedText>
             <ThemedButton
               inline
@@ -451,8 +355,8 @@ export default function DownloadsScreen() {
             </>
           ) : null}
           <ThemedText style={styles.summaryMeta}>
-            {downloadedTafseersList.length} تفسير · {downloaded.length} رواية ·{' '}
-            ذاكرة الصوت: {formatBytes(audioCacheBytes)}
+            {downloadedTafseersList.length} تفسير · ذاكرة الصوت:{' '}
+            {formatBytes(audioCacheBytes)}
           </ThemedText>
           {audioCacheBytes > 0 ? (
             <View style={{ marginTop: 10 }}>
@@ -467,61 +371,6 @@ export default function DownloadsScreen() {
             </View>
           ) : null}
         </ThemedView>
-
-        <CollapsibleSection
-          title="الروايات"
-          totalCount={RIWAYAS.length}
-          downloadedCount={downloaded.length}
-          expanded={riwayaSectionExpanded}
-          onToggle={() => setRiwayaSectionExpanded((v) => !v)}
-        >
-          {sortByStatus(
-            rows.map((row) => {
-              const riwayaId = resourceKeyOf({
-                kind: 'mushaf',
-                riwaya: row.riwaya,
-              });
-              const progress = progressMap[riwayaId];
-              const isInProgress =
-                busyRiwaya === row.riwaya && progress?.status === 'downloading';
-              const isDone = downloaded.includes(row.riwaya);
-              const status: RowStatus = isInProgress
-                ? 'downloading'
-                : isDone
-                  ? 'done'
-                  : 'pending';
-              return { id: row.riwaya, row, status, isDone, isInProgress };
-            }),
-          ).map(({ id, row, isDone, isInProgress }) => {
-            const riwayaId = resourceKeyOf({ kind: 'mushaf', riwaya: id });
-            const progress = progressMap[riwayaId];
-            return (
-              <RiwayaCard
-                key={row.riwaya}
-                row={row}
-                isDone={isDone ?? false}
-                isDownloading={isInProgress ?? false}
-                progress={progress}
-                primaryColor={primaryColor}
-                dangerColor={dangerColor}
-                textColor={textColor}
-                onDownload={() => void handleDownload(row.riwaya)}
-                onCancel={handleCancel}
-                onDelete={() =>
-                  confirmAction(
-                    `حذف ${RIWAYA_ARABIC_LABEL[row.riwaya]}`,
-                    `سيتم حذف ${formatArabicCount(row.pagesDownloaded, ARABIC_NOUNS.page)} من ذاكرة الجهاز. هل تريد المتابعة؟`,
-                    () => void handleDelete(row.riwaya),
-                  )
-                }
-              />
-            );
-          })}
-
-          <ThemedText style={styles.footnote}>
-            تنزيل الرواية يجعل صفحاتها متاحة للقراءة دون اتصال بالإنترنت.
-          </ThemedText>
-        </CollapsibleSection>
 
         <CollapsibleSection
           title="التفاسير"
@@ -580,127 +429,6 @@ export default function DownloadsScreen() {
         </CollapsibleSection>
       </ScrollView>
     </>
-  );
-}
-
-interface RiwayaCardProps {
-  row: RiwayaRow;
-  isDone: boolean;
-  isDownloading: boolean;
-  progress:
-    | {
-        downloaded: number;
-        total: number;
-        status: string;
-      }
-    | undefined;
-  primaryColor: string;
-  dangerColor: string;
-  textColor: string;
-  onDownload: () => void;
-  onCancel: () => void;
-  onDelete: () => void;
-}
-
-function RiwayaCard({
-  row,
-  isDone,
-  isDownloading,
-  progress,
-  primaryColor,
-  dangerColor,
-  textColor,
-  onDownload,
-  onCancel,
-  onDelete,
-}: RiwayaCardProps) {
-  const ratio =
-    progress && progress.total > 0
-      ? Math.min(1, progress.downloaded / progress.total)
-      : isDone
-        ? 1
-        : 0;
-  return (
-    <View
-      style={[
-        styles.card,
-        {
-          backgroundColor: 'rgba(255,255,255,0.04)',
-          borderColor: textColor + '22',
-        },
-      ]}
-    >
-      <View style={styles.cardHeader}>
-        <ThemedText type="defaultSemiBold" style={styles.riwayaName}>
-          {RIWAYA_ARABIC_LABEL[row.riwaya]}
-        </ThemedText>
-        {isDone ? (
-          <ThemedText style={[styles.statusBadge, { color: primaryColor }]}>
-            ✓ جاهز
-          </ThemedText>
-        ) : isDownloading ? (
-          <ThemedText style={[styles.statusBadge, { color: primaryColor }]}>
-            جارٍ التنزيل… {progress?.downloaded ?? 0}/
-            {progress?.total ?? row.pagesTotal}
-          </ThemedText>
-        ) : row.pagesDownloaded > 0 ? (
-          <ThemedText style={[styles.statusBadge, { color: textColor + '99' }]}>
-            {row.pagesDownloaded}/{row.pagesTotal}
-          </ThemedText>
-        ) : (
-          <ThemedText style={[styles.statusBadge, { color: textColor + '66' }]}>
-            غير منزل
-          </ThemedText>
-        )}
-      </View>
-
-      <ThemedText
-        style={[styles.cardMeta, row.bytes === 0 && { opacity: 0.7 }]}
-      >
-        {row.pagesTotal} صفحة ·{' '}
-        {row.bytes === 0
-          ? `≈ ${formatBytes(row.estimatedBytes)}`
-          : formatBytes(row.bytes)}
-      </ThemedText>
-
-      <View style={styles.progressBarTrack}>
-        <View
-          style={[
-            styles.progressBarFill,
-            {
-              width: `${ratio * 100}%`,
-              backgroundColor: isDone ? primaryColor : primaryColor + 'AA',
-            },
-          ]}
-        />
-      </View>
-
-      <View style={styles.cardActions}>
-        {isDownloading ? (
-          <ActionChip
-            iconName="cancel"
-            iconColor={dangerColor}
-            label="إلغاء"
-            onPress={onCancel}
-          />
-        ) : isDone ? (
-          <ActionChip
-            iconName="delete"
-            iconColor={dangerColor}
-            label="حذف"
-            onPress={onDelete}
-          />
-        ) : (
-          <ActionChip
-            iconName="download"
-            iconColor={primaryColor}
-            label="تنزيل"
-            onPress={onDownload}
-            disabled={progress?.status === 'downloading'}
-          />
-        )}
-      </View>
-    </View>
   );
 }
 
@@ -874,16 +602,6 @@ const styles = StyleSheet.create({
     minHeight: 44,
     paddingVertical: 8,
     paddingHorizontal: 18,
-  },
-  dismissButton: {
-    borderWidth: 1,
-    borderRadius: 20,
-    paddingVertical: 10,
-    paddingHorizontal: 18,
-  },
-  dismissButtonText: {
-    fontSize: 14,
-    fontFamily: 'Tajawal_700Bold',
   },
   summaryCard: {
     borderWidth: 1,

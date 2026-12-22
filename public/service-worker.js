@@ -64,9 +64,7 @@ try {
                   cacheName.startsWith('workbox-') &&
                   !cacheName.includes('quran-images') &&
                   !cacheName.includes('google-fonts') &&
-                  !cacheName.startsWith('mushaf-download-') &&
                   !cacheName.startsWith('tafseer-download-') &&
-                  cacheName !== 'cdn-mushaf-assets' &&
                   cacheName !== 'cdn-tafseer-assets'
                 );
               })
@@ -141,11 +139,7 @@ try {
       if (request.destination !== 'image') return false;
 
       const url = request.url;
-      return (
-        url.includes('/mushaf-data/') ||
-        // url.includes('/assets/assets/') ||
-        url.includes('/assets/')
-      );
+      return url.includes('/assets/');
     },
     new CacheFirst({
       cacheName: 'quran-images',
@@ -207,22 +201,6 @@ try {
         new ExpirationPlugin({
           maxEntries: 100,
           maxAgeSeconds: 30 * 24 * 60 * 60, // 30 days
-        }),
-      ],
-    }),
-  );
-
-  // Cache pinned jsDelivr Mushaf SVG/JSON assets
-  registerRoute(
-    ({ url }) =>
-      url.origin === 'https://cdn.jsdelivr.net' &&
-      url.pathname.includes('/mushafs/'),
-    new CacheFirst({
-      cacheName: 'cdn-mushaf-assets',
-      plugins: [
-        new ExpirationPlugin({
-          maxEntries: 1500,
-          maxAgeSeconds: 90 * 24 * 60 * 60, // 90 days
         }),
       ],
     }),

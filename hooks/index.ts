@@ -6,7 +6,6 @@ export * from './useDebounce';
 export * from './useDownloadStatus';
 export * from './useFoldablePosture';
 export * from './useQuranAudioPlayer';
-export * from './useMushafDownload';
 export * from './useNotificationStyles';
 export * from './useOrientation';
 export * from './usePageTapHandler';

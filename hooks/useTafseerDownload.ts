@@ -4,7 +4,8 @@
 
 import { useCallback, useMemo, useRef } from 'react';
 
-import { useAtom } from 'jotai/react';
+import { atom } from 'jotai';
+import { useAtom, useAtomValue } from 'jotai/react';
 
 import { TafseerKey } from '@/constants/TafseerCdn';
 import {
@@ -12,9 +13,18 @@ import {
   downloadTafseer,
   isTafseerCached,
 } from '@/utils/downloads';
-import { DownloadProgress, resourceKeyOf } from '@/utils/downloads/types';
+import {
+  DownloadProgress,
+  ProgressMap,
+  resourceKeyOf,
+} from '@/utils/downloads/types';
 
-import { downloadProgressAtom } from './useMushafDownload';
+export const downloadProgressAtom = atom<ProgressMap>({});
+
+/** Lightweight read-only accessor for active download progress. */
+export function useDownloadProgress(): ProgressMap {
+  return useAtomValue(downloadProgressAtom);
+}
 
 export function useTafseerDownload() {
   const [progressMap, setProgressMap] = useAtom(downloadProgressAtom);
