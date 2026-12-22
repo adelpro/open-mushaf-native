@@ -62,10 +62,28 @@ interface OnboardingSlide {
   portraitImage: number;
   portraitAspectRatio: number;
   wideImage?: number;
+  wideImageAlt?: string;
+  wideImageFit?: 'cover' | 'contain';
+  wideImageBackground?: 'media' | 'screen';
+  widePair?: {
+    images: readonly [number, number];
+    alts: readonly [string, string];
+  };
   secondaryImage?: number;
   imageAlt: string;
   secondaryAlt?: string;
 }
+
+const AL_ARAF_WIDE_PAIR = {
+  images: [
+    require('@/assets/images/onboarding/alaraf-page-1.png'),
+    require('@/assets/images/onboarding/alaraf-page-2.png'),
+  ] as const,
+  alts: [
+    'صفحة 1 من سورة الأعراف مع زخرفة السورة',
+    'صفحة 2 من سورة الأعراف بدون زخرفة',
+  ] as const,
+};
 
 const SLIDES: readonly OnboardingSlide[] = [
   {
@@ -109,7 +127,7 @@ const SLIDES: readonly OnboardingSlide[] = [
       'اختر روايتك ومظهرك وطريقة التصفح، وواصل القراءة من حيث توقفت.',
     portraitImage: require('@/assets/images/onboarding/curated-portrait.png'),
     portraitAspectRatio: 0.46,
-    wideImage: require('@/assets/images/onboarding/curated-wide.png'),
+    widePair: AL_ARAF_WIDE_PAIR,
     imageAlt: 'قراءة المصحف على شاشة قابلة للطي',
   },
   {
@@ -122,7 +140,11 @@ const SLIDES: readonly OnboardingSlide[] = [
     description: 'نزّل المصحف والتفاسير واقرأ في أي وقت، حتى بلا إنترنت.',
     portraitImage: require('@/assets/images/onboarding/delivered-portrait.png'),
     portraitAspectRatio: 0.585,
-    wideImage: require('@/assets/images/onboarding/delivered-wide.png'),
+    wideImage: require('@/assets/images/onboarding/split-tafseer-wide.png'),
+    wideImageAlt:
+      'صفحة من سورة الأنعام مع تفسير معلومات السورة في العرض المزدوج',
+    wideImageFit: 'contain',
+    wideImageBackground: 'screen',
     imageAlt: 'العودة إلى موضع القراءة على شاشة قابلة للطي',
   },
 ];
@@ -499,7 +521,7 @@ export function TutorialGuide() {
                 top: 0,
                 width: backWidth,
                 height: backHeight,
-                borderRadius: 24,
+                borderRadius: 10,
                 borderColor: palette.cardBorder,
                 backgroundColor: palette.screenBackground,
               },
@@ -525,7 +547,7 @@ export function TutorialGuide() {
                 bottom: 0,
                 width: frontWidth,
                 height: frontHeight,
-                borderRadius: 24,
+                borderRadius: 10,
                 borderColor: palette.cardBorder,
                 backgroundColor: palette.screenBackground,
               },
@@ -568,7 +590,7 @@ export function TutorialGuide() {
           {
             width: imageWidth,
             height: imageHeight,
-            borderRadius: 26,
+            borderRadius: 10,
             borderColor: palette.cardBorder,
             backgroundColor: palette.screenBackground,
           },
@@ -591,11 +613,48 @@ export function TutorialGuide() {
     const panelStyle = {
       width: metrics.mediaWidth,
       height: metrics.mediaHeight,
-      borderRadius: 26,
+      borderRadius: 10,
       marginLeft: 10,
       borderColor: palette.cardBorder,
       backgroundColor: palette.mediaBackground,
     };
+
+    if (slide.widePair) {
+      return (
+        <View
+          style={[
+            styles.wideMediaPanel,
+            styles.widePagePairPanel,
+            mediaShadow,
+            panelStyle,
+          ]}
+        >
+          {slide.widePair.images.map((image, index) => (
+            <View
+              key={slide.widePair?.alts[index] ?? index}
+              style={[
+                styles.widePageCard,
+                mediaShadow,
+                {
+                  borderColor: palette.cardBorder,
+                  backgroundColor: palette.screenBackground,
+                },
+              ]}
+            >
+              <Image
+                source={image}
+                style={styles.fill}
+                contentFit="cover"
+                contentPosition="center"
+                transition={0}
+                alt={slide.widePair?.alts[index]}
+                accessibilityLabel={slide.widePair?.alts[index]}
+              />
+            </View>
+          ))}
+        </View>
+      );
+    }
 
     if (slide.secondaryImage) {
       return (
@@ -616,7 +675,7 @@ export function TutorialGuide() {
                 top: '5%',
                 height: '90%',
                 aspectRatio: slide.portraitAspectRatio,
-                borderRadius: 18,
+                borderRadius: 10,
                 borderColor: palette.cardBorder,
                 backgroundColor: palette.screenBackground,
               },
@@ -642,7 +701,7 @@ export function TutorialGuide() {
                 bottom: '5%',
                 height: '76%',
                 aspectRatio: slide.portraitAspectRatio,
-                borderRadius: 18,
+                borderRadius: 10,
                 borderColor: palette.cardBorder,
                 backgroundColor: palette.screenBackground,
               },
@@ -662,16 +721,29 @@ export function TutorialGuide() {
       );
     }
 
+    const wideImageAlt = slide.wideImageAlt ?? slide.imageAlt;
+    const wideImageBackground =
+      slide.wideImageBackground === 'screen'
+        ? palette.screenBackground
+        : palette.mediaBackground;
+
     return (
-      <View style={[styles.wideMediaPanel, mediaShadow, panelStyle]}>
+      <View
+        style={[
+          styles.wideMediaPanel,
+          mediaShadow,
+          panelStyle,
+          { backgroundColor: wideImageBackground },
+        ]}
+      >
         <Image
           source={slide.wideImage ?? slide.portraitImage}
           style={styles.fill}
-          contentFit="cover"
+          contentFit={slide.wideImageFit ?? 'cover'}
           contentPosition="center"
           transition={0}
-          alt={slide.imageAlt}
-          accessibilityLabel={slide.imageAlt}
+          alt={wideImageAlt}
+          accessibilityLabel={wideImageAlt}
         />
       </View>
     );
@@ -935,6 +1007,20 @@ const styles = StyleSheet.create({
     position: 'absolute',
     overflow: 'hidden',
     borderWidth: 1,
+  },
+  widePagePairPanel: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 4,
+    paddingHorizontal: 20,
+  },
+  widePageCard: {
+    height: '94%',
+    aspectRatio: 960 / 1148,
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
   copy: {
     width: '100%',
