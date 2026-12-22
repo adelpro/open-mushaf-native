@@ -1,9 +1,19 @@
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { type LayoutChangeEvent, Pressable, StyleSheet } from 'react-native';
 
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useColors, useOrientation } from '@/hooks';
 import { ListTabs } from '@/types';
+import { webKeyActivationProps } from '@/utils/keyboardActivation';
+import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
 import { ThemedText } from './ThemedText';
 import { ThemedView } from './ThemedView';
@@ -20,24 +30,124 @@ type Props = {
   includeTopInset?: boolean;
 };
 
+type TabLayout = {
+  x: number;
+  width: number;
+};
+
+const TAB_INSET_MAX = 24;
+const TAB_SLIDE_DURATION_MS = 220;
+
 /**
- * Simple horizontal row of tab controls used exclusively for swapping
- * between `Surah` and `Juz` listings on the main `Navigation` screen.
- *
- * @param props - Mapped state bindings.
- * @returns A `<View>` displaying 2 labeled tabs triggering state changes on press.
+ * Two labelled tabs sharing one measured underline. The underline slides
+ * between the Surah and Juz tabs instead of each tab painting its own border,
+ * following Open UI Snippets 035 (icon tabs with a moving underline).
  */
 export function TopTabs({
   activeTab,
   setActiveTab,
   includeTopInset = true,
 }: Props) {
-  const { backgroundColor, textColor } = useColors();
+  const { primaryColor, textColor, iconColor } = useColors();
   const { top, left, right } = useSafeAreaInsets();
   const { isLandscape } = useOrientation();
+  const reduceMotion = useReducedMotion() ?? false;
+  const [layouts, setLayouts] = useState<Partial<Record<ListTabs, TabLayout>>>(
+    {},
+  );
+  const indicatorX = useSharedValue(0);
+  const indicatorWidth = useSharedValue(0);
+  const indicatorOpacity = useSharedValue(0);
+
+  const handleTabLayout = useCallback(
+    (tab: ListTabs, event: LayoutChangeEvent) => {
+      const { x, width } = event.nativeEvent.layout;
+      setLayouts((prev) => {
+        const current = prev[tab];
+        if (
+          current &&
+          Math.abs(current.x - x) < 0.5 &&
+          Math.abs(current.width - width) < 0.5
+        ) {
+          return prev;
+        }
+        return { ...prev, [tab]: { x, width } };
+      });
+    },
+    [],
+  );
+
+  const activeLayout = layouts[activeTab];
+
+  useEffect(() => {
+    if (!activeLayout || activeLayout.width <= 0) {
+      indicatorOpacity.value = withTiming(0, {
+        duration: reduceMotion ? 0 : 120,
+      });
+      return;
+    }
+
+    const inset = Math.min(TAB_INSET_MAX, activeLayout.width * 0.2);
+    const timing = {
+      duration: reduceMotion ? 0 : TAB_SLIDE_DURATION_MS,
+      easing: Easing.out(Easing.cubic),
+    };
+    indicatorX.value = withTiming(activeLayout.x + inset, timing);
+    indicatorWidth.value = withTiming(
+      Math.max(activeLayout.width - inset * 2, 0),
+      timing,
+    );
+    indicatorOpacity.value = withTiming(1, {
+      duration: reduceMotion ? 0 : 140,
+    });
+  }, [
+    activeLayout,
+    indicatorOpacity,
+    indicatorWidth,
+    indicatorX,
+    reduceMotion,
+  ]);
+
+  const indicatorStyle = useAnimatedStyle(() => ({
+    opacity: indicatorOpacity.value,
+    width: indicatorWidth.value,
+    transform: [{ translateX: indicatorX.value }],
+  }));
 
   const handleTabPress = (tab: ListTabs) => {
+    if (tab === activeTab) return;
+    triggerSelectionHaptic();
     setActiveTab(tab);
+  };
+
+  const renderTab = (tab: ListTabs, label: string, hint: string) => {
+    const isActive = tab === activeTab;
+    return (
+      <Pressable
+        key={tab}
+        onPress={() => handleTabPress(tab)}
+        {...webKeyActivationProps(() => handleTabPress(tab))}
+        onLayout={(event) => handleTabLayout(tab, event)}
+        style={({ pressed }) => [styles.tab, pressed && styles.tabPressed]}
+        accessibilityLabel={label}
+        accessibilityHint={hint}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: isActive }}
+        aria-selected={isActive}
+      >
+        <ThemedText
+          style={[
+            styles.tabText,
+            {
+              color: isActive ? textColor : iconColor,
+              fontFamily: isActive ? 'Tajawal_700Bold' : 'Tajawal_500Medium',
+            },
+          ]}
+        >
+          {label}
+        </ThemedText>
+      </Pressable>
+    );
   };
 
   return (
@@ -51,57 +161,16 @@ export function TopTabs({
         },
       ]}
     >
-      <TouchableOpacity
-        onPress={() => handleTabPress('surahs')}
+      {renderTab('surahs', 'السور', 'اضغط لعرض قائمة السور')}
+      {renderTab('juzs', 'الأجزاء', 'اضغط لعرض قائمة الأجزاء')}
+      <Animated.View
+        pointerEvents="none"
         style={[
-          styles.tab,
-          activeTab === 'surahs' && {
-            backgroundColor: backgroundColor,
-            borderBottomWidth: 2,
-            borderBottomColor: textColor,
-          },
+          styles.indicator,
+          { backgroundColor: primaryColor },
+          indicatorStyle,
         ]}
-        accessibilityLabel="السور"
-        accessibilityHint="اضغط لعرض قائمة السور"
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === 'surahs' }}
-      >
-        <ThemedText
-          style={[
-            styles.tabText,
-            activeTab === 'surahs' && styles.activeTabText,
-            activeTab === 'surahs' && { color: textColor },
-          ]}
-        >
-          السور
-        </ThemedText>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        onPress={() => handleTabPress('juzs')}
-        style={[
-          styles.tab,
-          activeTab === 'juzs' && {
-            backgroundColor: backgroundColor,
-            borderBottomWidth: 2,
-            borderBottomColor: textColor,
-          },
-        ]}
-        accessibilityLabel="الأجزاء"
-        accessibilityHint="اضغط لعرض قائمة الأجزاء"
-        accessibilityRole="tab"
-        accessibilityState={{ selected: activeTab === 'juzs' }}
-      >
-        <ThemedText
-          style={[
-            styles.tabText,
-            activeTab === 'juzs' && styles.activeTabText,
-            activeTab === 'juzs' && { color: textColor },
-          ]}
-        >
-          الأجزاء
-        </ThemedText>
-      </TouchableOpacity>
+      />
     </ThemedView>
   );
 }
@@ -109,21 +178,31 @@ export function TopTabs({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row-reverse',
-    justifyContent: 'space-around',
     paddingVertical: 10,
+    position: 'relative',
   },
   tab: {
+    flex: 1,
+    minHeight: 56,
     paddingVertical: 12,
-    paddingHorizontal: 30,
-    width: 200,
+    paddingHorizontal: 16,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tabPressed: {
+    opacity: 0.7,
   },
   tabText: {
     fontSize: 24,
     lineHeight: 32,
-    fontFamily: 'Tajawal_500Medium',
+    textAlign: 'center',
+    includeFontPadding: false,
   },
-  activeTabText: {
-    fontFamily: 'Tajawal_700Bold',
+  indicator: {
+    position: 'absolute',
+    bottom: 10,
+    left: 0,
+    height: 3,
+    borderRadius: 2,
   },
 });

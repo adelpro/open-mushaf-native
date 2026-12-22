@@ -1,17 +1,19 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet } from 'react-native';
 
+import Animated from 'react-native-reanimated';
+
+import { useColors } from '@/hooks';
 import { SegmentedControlProps } from '@/types';
+import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
-import { ThemedText } from './ThemedText';
+import { SegmentOption } from './SegmentOption';
 import { ThemedView } from './ThemedView';
+import { useSegmentedIndicator } from './useSegmentedIndicator';
 
 /**
- * An extended version of the `SegmentedControl` designed specifically to restrict access
- * to the very first tab index, rendering it functionally unusable and dynamically styling it.
- *
- * @param props - Mapped stylistic hooks and handlers bounding the tabs.
- * @returns A bordered horizontal toggle block tracking disabled arrays.
+ * Segmented control variant that supports disabled options, sharing the same
+ * sliding indicator and tactile press behaviour as SegmentedControl.
  */
 export function SegmentedControlWithDisabled({
   options,
@@ -23,11 +25,14 @@ export function SegmentedControlWithDisabled({
   disabledTextColor = '#999',
   activeDisabledColor = '#E0E0E0',
   disabledIndices = [],
+  compact = false,
 }: SegmentedControlProps) {
-  // Default to -1;
   const [selectedIndex, setSelectedIndex] = useState(
     initialSelectedIndex !== undefined ? initialSelectedIndex : -1,
   );
+  const { cardColor, iconColor } = useColors();
+  const { reduceMotion, onSegmentLayout, indicatorStyle } =
+    useSegmentedIndicator(selectedIndex);
 
   // Sync internal state when the prop changes (e.g. async storage hydration
   // or external mutation of the underlying atom after mount).
@@ -38,49 +43,50 @@ export function SegmentedControlWithDisabled({
   }, [initialSelectedIndex]);
 
   const handlePress = (index: number) => {
-    setSelectedIndex(index);
+    if (disabledIndices.includes(index)) return;
+    if (index !== selectedIndex) {
+      triggerSelectionHaptic();
+      setSelectedIndex(index);
+    }
     onSelectionChange(index);
   };
 
+  const selectedIsDisabled = disabledIndices.includes(selectedIndex);
+  const indicatorColor = selectedIsDisabled ? activeDisabledColor : activeColor;
+
   return (
-    <ThemedView style={styles.container}>
-      {options.map((option, index) => {
-        const isDisabled = disabledIndices.includes(index);
-        return (
-          <TouchableOpacity
-            key={index}
-            style={[
-              styles.option,
-              index === selectedIndex &&
-                !isDisabled && { backgroundColor: activeColor },
-              index === selectedIndex &&
-                isDisabled && { backgroundColor: activeDisabledColor },
-            ]}
-            onPress={() => !isDisabled && handlePress(index)}
-            accessibilityLabel={option}
-            accessibilityRole="radio"
-            accessibilityState={{
-              selected: index === selectedIndex,
-              disabled: isDisabled,
-            }}
-          >
-            <ThemedText
-              style={[
-                styles.optionText,
-                {
-                  color: isDisabled
-                    ? disabledTextColor
-                    : index === selectedIndex
-                      ? activeTextColor
-                      : textColor,
-                },
-              ]}
-            >
-              {option}
-            </ThemedText>
-          </TouchableOpacity>
-        );
-      })}
+    <ThemedView
+      style={[
+        styles.container,
+        {
+          backgroundColor: cardColor,
+          borderColor: iconColor + '33',
+        },
+      ]}
+    >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.indicator,
+          { backgroundColor: indicatorColor },
+          indicatorStyle,
+        ]}
+      />
+      {options.map((option, index) => (
+        <SegmentOption
+          key={index}
+          label={option}
+          selected={index === selectedIndex}
+          disabled={disabledIndices.includes(index)}
+          compact={compact}
+          textColor={textColor}
+          selectedTextColor={activeTextColor}
+          disabledTextColor={disabledTextColor}
+          reduceMotion={reduceMotion}
+          onPress={() => handlePress(index)}
+          onLayout={(event) => onSegmentLayout(index, event)}
+        />
+      ))}
     </ThemedView>
   );
 }
@@ -88,20 +94,16 @@ export function SegmentedControlWithDisabled({
 const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
-    backgroundColor: '#F8F8F8',
-    borderRadius: 8,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
+    position: 'relative',
   },
-  option: {
-    flex: 1,
-    paddingVertical: 8,
-    height: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionText: {
-    fontSize: 16,
-    fontWeight: '400',
-    textAlign: 'center',
+  indicator: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 0,
+    borderRadius: 8,
   },
 });

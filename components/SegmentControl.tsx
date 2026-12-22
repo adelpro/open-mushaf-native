@@ -1,18 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
+import { StyleSheet } from 'react-native';
+
+import Animated from 'react-native-reanimated';
 
 import { useColors } from '@/hooks';
+import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
-import { ThemedText } from './ThemedText';
-import { ThemedView } from './ThemedView';
 import { SegmentedControlProps } from '../types';
+import { SegmentOption } from './SegmentOption';
+import { ThemedView } from './ThemedView';
+import { useSegmentedIndicator } from './useSegmentedIndicator';
 
 /**
- * An iOS-style Segmented Control component rebuilt manually to enforce RTL and custom coloring.
- * Useful for toggling strict enumerators (e.g. active Riwaya, search scopes).
+ * An iOS-style Segmented Control rebuilt for RTL and custom colouring.
+ * A single selection indicator slides between equal-width options instead of
+ * repainting each tab, with tactile press feedback and haptic selection.
  *
- * @param props - Custom presentation and callback config wrapped in `BaseProps`.
- * @returns An interactive tab strip component row.
+ * Adapted from Open UI Snippets 082 (period switch picker) and Snippets 053
+ * (tactile category pills).
  */
 export function SegmentedControl({
   options,
@@ -25,6 +30,8 @@ export function SegmentedControl({
 }: SegmentedControlProps) {
   const [selectedIndex, setSelectedIndex] = useState(initialSelectedIndex);
   const { cardColor, iconColor } = useColors();
+  const { reduceMotion, onSegmentLayout, indicatorStyle } =
+    useSegmentedIndicator(selectedIndex);
 
   // Sync internal state when the prop changes (e.g. async storage hydration
   // or external mutation of the underlying atom after mount).
@@ -33,7 +40,10 @@ export function SegmentedControl({
   }, [initialSelectedIndex]);
 
   const handlePress = (index: number) => {
-    setSelectedIndex(index);
+    if (index !== selectedIndex) {
+      triggerSelectionHaptic();
+      setSelectedIndex(index);
+    }
     onSelectionChange(index);
   };
 
@@ -47,32 +57,26 @@ export function SegmentedControl({
         },
       ]}
     >
+      <Animated.View
+        pointerEvents="none"
+        style={[
+          styles.indicator,
+          { backgroundColor: activeColor },
+          indicatorStyle,
+        ]}
+      />
       {options.map((option, index) => (
-        <TouchableOpacity
+        <SegmentOption
           key={index}
-          style={[
-            styles.option,
-            compact && styles.optionCompact,
-            index === selectedIndex && { backgroundColor: activeColor },
-          ]}
+          label={option}
+          selected={index === selectedIndex}
+          compact={compact}
+          textColor={textColor}
+          selectedTextColor={activeTextColor}
+          reduceMotion={reduceMotion}
           onPress={() => handlePress(index)}
-          accessibilityLabel={option}
-          accessibilityRole="radio"
-          accessibilityState={{ selected: index === selectedIndex }}
-        >
-          <ThemedText
-            numberOfLines={compact ? 2 : 1}
-            style={[
-              styles.optionText,
-              compact && styles.optionTextCompact,
-              {
-                color: index === selectedIndex ? activeTextColor : textColor,
-              },
-            ]}
-          >
-            {option}
-          </ThemedText>
-        </TouchableOpacity>
+          onLayout={(event) => onSegmentLayout(index, event)}
+        />
       ))}
     </ThemedView>
   );
@@ -84,27 +88,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
     overflow: 'hidden',
+    position: 'relative',
   },
-  option: {
-    flex: 1,
-    minHeight: 44,
-    paddingVertical: 8,
-    paddingHorizontal: 10,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  optionCompact: {
-    paddingHorizontal: 4,
-  },
-  optionText: {
-    fontSize: 15,
-    fontFamily: 'Tajawal_500Medium',
-    textAlign: 'center',
-    textAlignVertical: 'center',
-    includeFontPadding: false,
-  },
-  optionTextCompact: {
-    fontSize: 13,
-    lineHeight: 17,
+  indicator: {
+    position: 'absolute',
+    top: 2,
+    bottom: 2,
+    left: 0,
+    borderRadius: 8,
   },
 });

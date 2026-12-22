@@ -31,6 +31,8 @@ export type ThemedInputProps = TextInputProps & {
 export function ThemedTextInput({
   style,
   variant = 'default',
+  onFocus,
+  onBlur,
   ...rest
 }: ThemedInputProps) {
   const { primaryColor, secondaryColor, textColor: color } = useColors();
@@ -64,11 +66,13 @@ export function ThemedTextInput({
         style,
       ]}
       placeholderTextColor={secondaryColor}
-      onBlur={() => {
+      onBlur={(event) => {
         setIsFocused(false);
+        onBlur?.(event);
       }}
-      onFocus={() => {
+      onFocus={(event) => {
         setIsFocused(true);
+        onFocus?.(event);
       }}
       {...rest}
     />

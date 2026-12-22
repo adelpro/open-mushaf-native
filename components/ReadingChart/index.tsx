@@ -14,11 +14,10 @@ import {
   View,
 } from 'react-native';
 
-import Svg, { Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Line, Text as SvgText } from 'react-native-svg';
 
 import {
   BAR_GAP,
-  BAR_RADIUS,
   BAR_WIDTH,
   CHART_PADDING,
   CHART_PERIODS,
@@ -29,6 +28,7 @@ import { ChartMetric, GroupBy, useColors, useReadingChartData } from '@/hooks';
 import { formatLabel, getPosStyle, shouldShowLabel } from '@/utils';
 
 import { SegmentedControl } from '../SegmentControl';
+import { AnimatedBar } from './AnimatedBar';
 import { ThemedText } from '../ThemedText';
 import { ThemedView } from '../ThemedView';
 import { styles } from './styles';
@@ -377,13 +377,12 @@ export function ReadingChart() {
                         ? 0.25
                         : 0.85;
                 return (
-                  <Rect
+                  <AnimatedBar
                     key={i}
                     x={x}
-                    y={paddingTop + drawableHeight - barH}
-                    width={BAR_WIDTH}
-                    height={Math.max(barH, 0)}
-                    rx={BAR_RADIUS}
+                    barHeight={barH}
+                    drawableHeight={drawableHeight}
+                    paddingTop={paddingTop}
                     fill={primaryColor}
                     opacity={fillOpacity}
                     stroke={isPartial || isUntracked ? primaryColor : 'none'}
@@ -391,6 +390,7 @@ export function ReadingChart() {
                     strokeDasharray={
                       isPartial ? '4 3' : isUntracked ? '3 3' : undefined
                     }
+                    animationKey={`${periodIndex}-${metric}-${groupBy}`}
                   />
                 );
               })}

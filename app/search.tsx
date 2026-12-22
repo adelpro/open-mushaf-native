@@ -106,6 +106,26 @@ export default function Search() {
     setQuery(text);
   }, 300);
 
+  const handleClear = () => {
+    setInputText('');
+    setQuery('');
+    setIsTyping(false);
+    setIsOptionChanging(false);
+    setPage(1);
+    setResults([]);
+    setHasMore(false);
+    setIsLoadingMore(false);
+  };
+
+  const handleSelectQuery = (term: string) => {
+    setInputText(term);
+    setQuery(term);
+    setIsTyping(false);
+    setIsOptionChanging(false);
+    setPage(1);
+    setHasMore(false);
+  };
+
   const { pageResults, counts } = useQuranSearch({
     quranData,
     morphologyData: morphologyData ?? EMPTY_MORPHOLOGY,
@@ -208,6 +228,7 @@ export default function Search() {
           }
           handleSearch(text);
         }}
+        onClear={handleClear}
         isTyping={isTyping}
         isSearching={isBusy}
         showOptions={showOptions}
@@ -283,6 +304,8 @@ export default function Search() {
             setPage((prev) => prev + 1);
           }}
           onEndReachedThreshold={0.5}
+          contentContainerStyle={styles.listContent}
+          keyboardShouldPersistTaps="handled"
           ListFooterComponent={
             isLoadingMore ? (
               <ThemedView style={{ paddingVertical: 12 }}>
@@ -296,12 +319,14 @@ export default function Search() {
                 type="initial"
                 primaryColor={primaryColor}
                 dangerColor={dangerColor}
+                onSelectQuery={handleSelectQuery}
               />
             ) : showNoResults ? (
               <SearchEmptyState
                 type="no-results"
                 primaryColor={primaryColor}
                 dangerColor={dangerColor}
+                onSelectQuery={handleSelectQuery}
               />
             ) : undefined
           }
@@ -326,4 +351,5 @@ export default function Search() {
 const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
   resultCount: { textAlign: 'right', marginBottom: 6, fontSize: 14 },
+  listContent: { flexGrow: 1 },
 });
