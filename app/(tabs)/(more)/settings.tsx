@@ -659,6 +659,7 @@ export default function SettingsScreen() {
             activeColor={primaryColor}
             activeTextColor={onPrimaryColor}
             textColor={primaryColor}
+            compact
             onSelectionChange={(index: number) => {
               setBookViewModeValue(getBookViewModeByIndex(index));
             }}

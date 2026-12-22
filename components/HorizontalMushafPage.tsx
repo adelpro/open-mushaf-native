@@ -5,7 +5,13 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { Platform, StyleSheet, Text, View } from 'react-native';
+import {
+  type LayoutChangeEvent,
+  Platform,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 
 import { useAudioPlayer } from 'expo-audio';
 import { useAtomValue, useSetAtom } from 'jotai/react';
@@ -56,7 +62,11 @@ import {
   prefetchAdjacentPages,
   resolveMushafLayout,
 } from '@/utils/mushafLayout';
-import { getSharedFitScale, MUSHAF_PAGE_RATIO } from '@/utils/mushafScale';
+import {
+  getSharedFitScale,
+  MUSHAF_PAGE_RATIO,
+  shouldFillMushafHeight,
+} from '@/utils/mushafScale';
 import { markWordLongPress } from '@/utils/readerGestures';
 import {
   buildSpreadSlots,
@@ -105,31 +115,26 @@ function SharedFitScaleGroup({
     scales: Record<number, number>;
   }>({ key: resetKey, scales: {} });
   const callbacksRef = useRef(new Map<number, (scale: number) => void>());
-  const cacheKeyRef = useRef(resetKey);
-
-  if (cacheKeyRef.current !== resetKey) {
-    cacheKeyRef.current = resetKey;
-    callbacksRef.current.clear();
-  }
+  const resetKeyRef = useRef(resetKey);
+  resetKeyRef.current = resetKey;
 
   const getScaleProps = (page: number): SharedFitScaleProps => {
     let onFitScale = callbacksRef.current.get(page);
     if (!onFitScale) {
       onFitScale = (scale: number) => {
         setState((previous) => {
-          const scales = previous.key === resetKey ? previous.scales : {};
-          if (scales[page] === scale) return previous;
-          return { key: resetKey, scales: { ...scales, [page]: scale } };
+          const key = resetKeyRef.current;
+          const scales = previous.key === key ? previous.scales : {};
+          if (previous.key === key && scales[page] === scale) {
+            return previous;
+          }
+          return { key, scales: { ...scales, [page]: scale } };
         });
       };
       callbacksRef.current.set(page, onFitScale);
     }
     const scales = state.key === resetKey ? state.scales : {};
-    const requiredScale = getSharedFitScale(requiredPages, scales);
-    const sharedScale =
-      requiredScale === undefined
-        ? undefined
-        : Math.min(requiredScale, ...Object.values(scales));
+    const sharedScale = getSharedFitScale(requiredPages, scales);
     return {
       ...(sharedScale !== undefined ? { fitScaleOverride: sharedScale } : {}),
       onFitScale,
@@ -159,8 +164,12 @@ export function HorizontalMushafPage({
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
   const bookViewModeValue = useAtomValue(bookViewMode);
-  const { isSpread: canUseWideLayout, fillMushafHeight } =
-    useResponsiveLayout();
+  const {
+    width: windowWidth,
+    height: windowHeight,
+    isSpread: canUseWideLayout,
+    fillMushafHeight,
+  } = useResponsiveLayout();
   const effectiveBookView = resolveEffectiveBookView(
     bookViewModeValue,
     canUseWideLayout,
@@ -169,6 +178,8 @@ export function HorizontalMushafPage({
   const splitTafseerMode = effectiveBookView === 'tafseer';
   const { isPartiallyOpen: isTabletopPosture } = useFoldablePosture();
   const [postureCueVisible, setPostureCueVisible] = useState(false);
+  const [splitPaneSize, setSplitPaneSize] = useState({ width: 0, height: 0 });
+  const [singlePaneSize, setSinglePaneSize] = useState({ width: 0, height: 0 });
   const { currentPage } = useCurrentPage();
   const { ayaData, surahData, specsData } = useQuranMetadata();
   const totalPages = specsData?.defaultNumberOfPages || 604;
@@ -241,6 +252,41 @@ export function HorizontalMushafPage({
     () => activeSpreadSlot?.pages ?? [],
     [activeSpreadSlot],
   );
+
+  const handleSplitPaneLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSplitPaneSize((previous) =>
+      Math.abs(previous.width - width) < 0.5 &&
+      Math.abs(previous.height - height) < 0.5
+        ? previous
+        : { width, height },
+    );
+  }, []);
+
+  const handleSinglePaneLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSinglePaneSize((previous) =>
+      Math.abs(previous.width - width) < 0.5 &&
+      Math.abs(previous.height - height) < 0.5
+        ? previous
+        : { width, height },
+    );
+  }, []);
+
+  const splitFillHeight =
+    splitTafseerMode &&
+    shouldFillMushafHeight(splitPaneSize.width, splitPaneSize.height);
+  const singleFillHeight =
+    singlePaneSize.width > 0 || singlePaneSize.height > 0
+      ? shouldFillMushafHeight(singlePaneSize.width, singlePaneSize.height)
+      : fillMushafHeight;
+  const pageFillHeight = splitTafseerMode ? splitFillHeight : singleFillHeight;
+  const paneKey = doublePageMode
+    ? `${Math.round(windowWidth)}x${Math.round(windowHeight)}:spread`
+    : splitTafseerMode
+      ? `${Math.round(splitPaneSize.width)}x${Math.round(splitPaneSize.height)}:${splitFillHeight ? 'fill' : 'ratio'}`
+      : `${Math.round(windowWidth)}x${Math.round(windowHeight)}:${singleFillHeight ? 'fill' : 'ratio'}`;
+  const viewportKey = `${layout}:${fontVariant ?? 'default'}:${effectiveBookView}:${paneKey}`;
 
   useEffect(() => {
     prefetchAdjacentPages(layout, currentPage, totalPages);
@@ -428,7 +474,7 @@ export function HorizontalMushafPage({
           <View ref={containerRef} style={styles.deckContainer}>
             <SharedFitScaleGroup
               requiredPages={activeSpreadPages}
-              resetKey={`${layout}:${fontVariant ?? 'default'}`}
+              resetKey={viewportKey}
             >
               {(getScaleProps) => {
                 if (!activeSpreadSlot) return null;
@@ -448,6 +494,7 @@ export function HorizontalMushafPage({
                         <View style={styles.spreadPane}>
                           <MushafTextScaler fillHeight>
                             <OpenQuranViewRN
+                              key={`${viewportKey}:left`}
                               page={leftPage}
                               mushafLayout={layout}
                               theme={readerTheme}
@@ -480,6 +527,7 @@ export function HorizontalMushafPage({
                         <View style={styles.spreadPane}>
                           <MushafTextScaler fillHeight>
                             <OpenQuranViewRN
+                              key={`${viewportKey}:right`}
                               page={rightPage}
                               mushafLayout={layout}
                               theme={readerTheme}
@@ -505,11 +553,13 @@ export function HorizontalMushafPage({
                         </View>
                       </View>
                     ) : (
-                      <View style={styles.singlePane}>
-                        <MushafTextScaler
-                          fillHeight={splitTafseerMode || fillMushafHeight}
-                        >
+                      <View
+                        style={styles.singlePane}
+                        onLayout={handleSinglePaneLayout}
+                      >
+                        <MushafTextScaler fillHeight={pageFillHeight}>
                           <OpenQuranViewRN
+                            key={viewportKey}
                             page={rightPage}
                             mushafLayout={layout}
                             theme={readerTheme}
@@ -525,7 +575,7 @@ export function HorizontalMushafPage({
                             ahkam={ahkamEnabledValue}
                             fontVariant={fontVariant}
                             {...getPageSizingProps(rightPage, {
-                              fillHeight: splitTafseerMode || fillMushafHeight,
+                              fillHeight: pageFillHeight,
                             })}
                             onWordLongPress={handleWordLongPress}
                             {...webWordPressProps}
@@ -568,7 +618,9 @@ export function HorizontalMushafPage({
   if (splitTafseerMode) {
     return (
       <View style={[styles.splitRow, { backgroundColor: pageBackground }]}>
-        <View style={styles.splitMushafPane}>{mushafDeckContent}</View>
+        <View style={styles.splitMushafPane} onLayout={handleSplitPaneLayout}>
+          {mushafDeckContent}
+        </View>
         <View style={[styles.spineDivider, { backgroundColor: spineColor }]} />
         <View style={styles.splitTafseerPane}>
           <SafeAreaView

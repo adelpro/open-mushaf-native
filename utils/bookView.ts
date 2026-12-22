@@ -9,7 +9,7 @@ export const BOOK_VIEW_MODES: readonly BookViewMode[] = [
 ];
 
 export const BOOK_VIEW_LABELS: readonly string[] = [
-  'صفحة واحدة',
+  'صفحة فقط',
   'صفحتان',
   'مصحف + تفسير',
 ];

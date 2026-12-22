@@ -282,13 +282,14 @@ export function VerticalMushafList({
                     surahNameFont={surahNameFontValue}
                     ahkam={ahkamEnabledValue}
                     fontVariant={fontVariant}
+                    viewportKey={`${Math.round(listWidth)}x${Math.round(listHeight)}:${fillPageHeight ? 'fill' : 'ratio'}`}
                     onWordLongPress={handleWordLongPress}
                   />
                 )}
                 keyExtractor={(item) => item.toString()}
                 initialScrollIndex={currentPage - 1}
                 drawDistance={listHeight * 4}
-                extraData={`${listHeight}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}-${fontVariant ?? ''}`}
+                extraData={`${listWidth}-${listHeight}-${fillPageHeight ? 'fill' : 'ratio'}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}-${fontVariant ?? ''}`}
                 onViewableItemsChanged={onViewableItemsChanged}
                 viewabilityConfig={viewabilityConfig}
                 showsVerticalScrollIndicator={false}
@@ -326,6 +327,7 @@ function VerticalPageItem({
   surahNameFont,
   ahkam,
   fontVariant,
+  viewportKey,
   onWordLongPress,
 }: {
   page: number;
@@ -343,6 +345,7 @@ function VerticalPageItem({
   surahNameFont: SurahNameFontId;
   ahkam: boolean;
   fontVariant?: string;
+  viewportKey: string;
   onWordLongPress: (data: WordClickedData) => void;
 }) {
   const { containerRef, webWordPressProps } =
@@ -355,6 +358,7 @@ function VerticalPageItem({
     >
       <MushafTextScaler fillHeight={fillHeight}>
         <OpenQuranViewRN
+          key={viewportKey}
           page={page}
           mushafLayout={layout}
           theme={readerTheme}

@@ -21,6 +21,7 @@ export function SegmentedControl({
   activeColor = '#007AFF',
   textColor = '#000',
   activeTextColor = '#fff',
+  compact = false,
 }: SegmentedControlProps) {
   const [selectedIndex, setSelectedIndex] = useState(initialSelectedIndex);
   const { cardColor, iconColor } = useColors();
@@ -51,6 +52,7 @@ export function SegmentedControl({
           key={index}
           style={[
             styles.option,
+            compact && styles.optionCompact,
             index === selectedIndex && { backgroundColor: activeColor },
           ]}
           onPress={() => handlePress(index)}
@@ -59,9 +61,10 @@ export function SegmentedControl({
           accessibilityState={{ selected: index === selectedIndex }}
         >
           <ThemedText
-            numberOfLines={1}
+            numberOfLines={compact ? 2 : 1}
             style={[
               styles.optionText,
+              compact && styles.optionTextCompact,
               {
                 color: index === selectedIndex ? activeTextColor : textColor,
               },
@@ -90,11 +93,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  optionCompact: {
+    paddingHorizontal: 4,
+  },
   optionText: {
     fontSize: 15,
     fontFamily: 'Tajawal_500Medium',
     textAlign: 'center',
     textAlignVertical: 'center',
     includeFontPadding: false,
+  },
+  optionTextCompact: {
+    fontSize: 13,
+    lineHeight: 17,
   },
 });

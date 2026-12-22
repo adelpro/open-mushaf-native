@@ -5,6 +5,8 @@
 export interface SegmentedControlProps {
   /** An array of string labels displaying the segment options. */
   options: string[];
+  /** Use a tighter text/padding layout for longer labels in three-way controls. */
+  compact?: boolean;
   /** Callback notifying parent of the newly selected index position. */
   onSelectionChange: (selectedIndex: number) => void;
   /** Numeric offset representing the active tab on load. */
