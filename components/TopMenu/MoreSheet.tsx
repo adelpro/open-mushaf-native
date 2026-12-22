@@ -88,10 +88,8 @@ export function TopMenuMoreSheet({
   const resolveValueText = (id: TopMenuActionId): string | null => {
     if (id === 'tracker') return progressPercent;
     if (id === 'audio' && audioVisible) return 'قيد التشغيل';
-    if (id === 'ahkam') {
-      if (ahkamAvailability === 'unsupported') return 'غير متاح';
-      if (ahkamAvailability === 'disabled') return 'متوقف';
-      if (ahkamVisible) return 'ظاهر';
+    if (id === 'ahkam' && ahkamAvailability === 'unsupported') {
+      return 'غير متاح';
     }
     return null;
   };
