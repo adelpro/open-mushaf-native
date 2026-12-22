@@ -1,853 +1,582 @@
-import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import React, { useCallback, useMemo, useState } from 'react';
+import {
+  PanResponder,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 
+import { Image } from 'expo-image';
 import { useRouter } from 'expo-router';
-import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
-import { OpenQuranViewRN } from 'open-quran-view/view/rn';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import { useSetAtom } from 'jotai/react';
+import Animated, {
+  FadeIn,
+  FadeOut,
+  useReducedMotion,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ArrowLeftIcon } from '@/components/icons';
+import { ONBOARDING_PALETTES } from '@/constants/onboardingPalette';
+import { useAppColorScheme } from '@/hooks';
 import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  ArrowsDownUpIcon,
-  ArrowsLeftRightIcon,
-  BookBookmarkIcon,
-  BookOpenIcon,
-  CheckCircleIcon,
-  DownloadSimpleIcon,
-  HeadphonesIcon,
-  MagnifyingGlassIcon,
-  PaletteIcon,
-  SparkleIcon,
-} from '@/components/icons';
-import { ThemedText } from '@/components/ThemedText';
-import { ThemedView } from '@/components/ThemedView';
-import {
-  DEFAULT_PAPER,
-  getMushafEdition,
-  MUSHAF_EDITIONS,
-  PAPER_LABELS,
-  PAPER_TOKENS,
-  type PaperId,
-  PAPERS,
-} from '@/constants';
-import { useAppColorScheme, useColors } from '@/hooks';
-import {
-  appearancePaper,
   currentAppVersion,
   finishedTutorial,
   firstLaunchSeenDownloads,
-  mushafAhkamEnabled,
-  mushafNumberingSystem,
-  mushafOrnamentStyle,
-  mushafRiwaya,
-  mushafSurahNameFont,
-  readingMode,
 } from '@/jotai/atoms';
-import { getAppVersion, layoutDirectionStyle } from '@/utils';
-import { resolveMushafLayout } from '@/utils/mushafLayout';
+import { getAppVersion } from '@/utils';
+import { layoutDirectionStyle } from '@/utils/layoutDirection';
+import {
+  getOnboardingMetrics,
+  ONBOARDING_SIDE_PADDING,
+} from '@/utils/onboardingLayout';
 
-type OnboardingStep = 0 | 1 | 2 | 3;
-type AppearanceChoice = PaperId;
+type OnboardingStep = 0 | 1 | 2;
 
-const TOTAL_STEPS = 4;
+interface OnboardingSlide {
+  id: 'discover' | 'curated' | 'delivered';
+  eyebrow: string;
+  line1Before: string;
+  line1Accent: string;
+  line1After: string;
+  line2: string;
+  description: string;
+  portraitImage: number;
+  portraitAspectRatio: number;
+  wideImage?: number;
+  secondaryImage?: number;
+  imageAlt: string;
+  secondaryAlt?: string;
+}
 
-const APPEARANCE_OPTIONS: readonly {
-  id: AppearanceChoice;
-  label: string;
-  swatchLight: string;
-  swatchDark: string;
-  accentLight: string;
-  accentDark: string;
-}[] = PAPERS.map((paper) => ({
-  id: paper.id,
-  label: paper.label,
-  swatchLight: PAPER_TOKENS[paper.id].light.background,
-  swatchDark: PAPER_TOKENS[paper.id].dark.background,
-  accentLight: PAPER_TOKENS[paper.id].light.ink,
-  accentDark: PAPER_TOKENS[paper.id].dark.ink,
-}));
-
-const WELCOME_HIGHLIGHTS = [
+const SLIDES: readonly OnboardingSlide[] = [
   {
-    id: 'riwayat',
-    title: 'روايات متعددة وخطوط أصيلة',
-    description: 'حفص وورش بوضوح مصحف المدينة والخطوط التقليدية',
-    Icon: BookOpenIcon,
+    id: 'discover',
+    eyebrow: 'اكتشف',
+    line1Before: '',
+    line1Accent: 'اقرأ',
+    line1After: '',
+    line2: 'براحة بال',
+    description:
+      'مصحف كامل بخطوط أصيلة وروايات متعددة، في تجربة هادئة بلا إعلانات.',
+    portraitImage: require('@/assets/images/onboarding/discover-back.png'),
+    portraitAspectRatio: 0.46,
+    secondaryImage: require('@/assets/images/onboarding/discover-front.png'),
+    imageAlt: 'صفحة المصحف بخط عربي أصيل',
+    secondaryAlt: 'فهرس السور في التطبيق',
   },
   {
-    id: 'audio',
-    title: 'تلاوة متزامنة مع الكلمات',
-    description: 'استمع للقراء مع تتبّع فوري للآيات والكلمات',
-    Icon: HeadphonesIcon,
+    id: 'curated',
+    eyebrow: 'مختار',
+    line1Before: '',
+    line1Accent: 'اختياراتك',
+    line1After: '',
+    line2: 'بين يديك',
+    description:
+      'اختر روايتك ومظهرك وطريقة التصفح، وواصل القراءة من حيث توقفت.',
+    portraitImage: require('@/assets/images/onboarding/curated-portrait.png'),
+    portraitAspectRatio: 0.46,
+    wideImage: require('@/assets/images/onboarding/curated-wide.png'),
+    imageAlt: 'قراءة المصحف على شاشة قابلة للطي',
   },
   {
-    id: 'search',
-    title: 'بحث سريع و١٢ تفسيرًا',
-    description: 'تفسير للآيات والكلمات مع حفظ دون اتصال',
-    Icon: MagnifyingGlassIcon,
+    id: 'delivered',
+    eyebrow: 'جاهز',
+    line1Before: 'مصحفك ',
+    line1Accent: 'يرافقك',
+    line1After: '',
+    line2: 'دون اتصال',
+    description: 'نزّل المصحف والتفاسير واقرأ في أي وقت، حتى بلا إنترنت.',
+    portraitImage: require('@/assets/images/onboarding/delivered-portrait.png'),
+    portraitAspectRatio: 0.585,
+    wideImage: require('@/assets/images/onboarding/delivered-wide.png'),
+    imageAlt: 'العودة إلى موضع القراءة على شاشة قابلة للطي',
   },
-] as const;
+];
 
-const READING_MODE_OPTIONS = [
-  {
-    id: 'horizontal',
-    label: 'أفقي',
-    description: 'تقليب الصفحات يمينًا ويسارًا',
-    Icon: ArrowsLeftRightIcon,
-  },
-  {
-    id: 'vertical',
-    label: 'عمودي',
-    description: 'تمرير متواصل للأعلى والأسفل',
-    Icon: ArrowsDownUpIcon,
-  },
-] as const;
+const LAST_STEP: OnboardingStep = 2;
 
-/**
- * Multi-step guided first-run onboarding anchored on live `<OpenQuranViewRN page={1} />`
- * previews so users see typography, riwaya, and reading paper adapt immediately.
- */
 export function TutorialGuide() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, height } = useWindowDimensions();
+  const reduceMotion = useReducedMotion();
   const colorScheme = useAppColorScheme();
-  const isDark = colorScheme === 'dark';
-  const {
-    backgroundColor,
-    cardColor,
-    primaryColor,
-    textColor,
-    iconColor,
-    hairlineColor,
-  } = useColors();
+  const palette =
+    ONBOARDING_PALETTES[colorScheme === 'dark' ? 'dark' : 'light'];
+  const metrics = getOnboardingMetrics(width);
+  const isWide = metrics.layout === 'wide';
+  const stackedStageHeight = Math.min(
+    metrics.stageHeight,
+    Math.max(380, height * 0.55),
+  );
 
   const [step, setStep] = useState<OnboardingStep>(0);
-
-  const [mushafRiwayaValue, setMushafRiwayaValue] = useAtom(mushafRiwaya);
-  const numberingSystemValue = useAtomValue(mushafNumberingSystem);
-  const ornamentStyleValue = useAtomValue(mushafOrnamentStyle);
-  const surahNameFontValue = useAtomValue(mushafSurahNameFont);
-  const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
-  const [paperValue, setPaperValue] = useAtom(appearancePaper);
-  const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
+  const slide = SLIDES[step];
 
   const setFinishedTutorial = useSetAtom(finishedTutorial);
   const setFirstLaunchSeen = useSetAtom(firstLaunchSeenDownloads);
   const setCurrentVersionValue = useSetAtom(currentAppVersion);
 
-  const layout = resolveMushafLayout(mushafRiwayaValue);
-  const readerTheme = isDark ? 'dark' : 'light';
-  const paperTokens = PAPER_TOKENS[paperValue] ?? PAPER_TOKENS[DEFAULT_PAPER];
-  const previewBg = paperTokens[isDark ? 'dark' : 'light'].background;
-
-  const activeAppearance: AppearanceChoice = paperValue;
-  const activeAppearanceLabel =
-    PAPER_LABELS[paperValue] ?? PAPER_LABELS[DEFAULT_PAPER] ?? 'ورقي';
-  const activeEdition = getMushafEdition(mushafRiwayaValue);
-  const activeModeLabel =
-    READING_MODE_OPTIONS.find((item) => item.id === readingModeValue)?.label ??
-    'أفقي';
-
-  const subtleSurface = isDark
-    ? 'rgba(255, 255, 255, 0.04)'
-    : 'rgba(0, 0, 0, 0.025)';
-
-  const handleAppearanceSelect = (choice: AppearanceChoice) => {
-    setPaperValue(choice);
-  };
-
-  const completeOnboarding = (goToDownloads: boolean) => {
+  const completeOnboarding = useCallback(() => {
     setFinishedTutorial(true);
     setFirstLaunchSeen(true);
     setCurrentVersionValue(getAppVersion());
 
-    if (goToDownloads) {
-      router.replace('/downloads');
-      return;
-    }
-
-    if (router.canGoBack()) {
-      router.back();
-      return;
-    }
     router.replace('/');
-  };
+  }, [router, setCurrentVersionValue, setFinishedTutorial, setFirstLaunchSeen]);
 
-  const handleNext = () => {
-    if (step < 3) {
+  const goToStep = useCallback((nextStep: number) => {
+    if (nextStep < 0 || nextStep > LAST_STEP) return;
+    setStep(nextStep as OnboardingStep);
+  }, []);
+
+  const handleNext = useCallback(() => {
+    if (step < LAST_STEP) {
       setStep((prev) => (prev + 1) as OnboardingStep);
       return;
     }
-    completeOnboarding(false);
-  };
+    completeOnboarding();
+  }, [completeOnboarding, step]);
 
-  const handleBack = () => {
+  const handlePrevious = useCallback(() => {
     if (step > 0) {
       setStep((prev) => (prev - 1) as OnboardingStep);
     }
-  };
+  }, [step]);
 
-  const renderLivePreview = (height: number, radius: number) => (
-    <View
-      style={[
-        styles.previewCard,
-        {
-          height,
-          borderRadius: radius,
-          backgroundColor: previewBg,
-          borderColor: hairlineColor,
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, gesture) =>
+          Math.abs(gesture.dx) > 12 &&
+          Math.abs(gesture.dx) > Math.abs(gesture.dy) * 1.5,
+        onPanResponderRelease: (_, gesture) => {
+          if (gesture.dx < -56) {
+            if (step < LAST_STEP) handleNext();
+            return;
+          }
+          if (gesture.dx > 56) {
+            handlePrevious();
+          }
         },
-      ]}
-    >
-      <OpenQuranViewRN
-        page={1}
-        mushafLayout={layout}
-        theme={readerTheme}
-        backgroundColor={previewBg}
-        numberingSystem={numberingSystemValue}
-        ornamentStyle={ornamentStyleValue}
-        surahNameFont={surahNameFontValue}
-        ahkam={ahkamEnabledValue}
-        ratio
-        fit="height"
-      />
-    </View>
+      }),
+    [handleNext, handlePrevious, step],
   );
 
-  return (
-    <ThemedView
-      style={[
-        styles.root,
-        {
-          backgroundColor,
-          paddingTop: insets.top,
-        },
-      ]}
-    >
-      {/* Top progress header */}
-      <View style={styles.topBar}>
-        <View style={styles.progressGroup}>
-          <View
-            style={styles.progressSegments}
-            accessibilityRole="progressbar"
-            accessibilityValue={{ min: 1, max: TOTAL_STEPS, now: step + 1 }}
-          >
-            {([0, 1, 2, 3] as const).map((idx) => {
-              const isActive = idx === step;
-              const isCompleted = idx < step;
-              return (
-                <View
-                  key={idx}
-                  style={[
-                    styles.progressSegment,
-                    {
-                      flex: isActive ? 1.6 : 1,
-                      backgroundColor: isActive
-                        ? primaryColor
-                        : isCompleted
-                          ? primaryColor + '55'
-                          : hairlineColor,
-                    },
-                  ]}
-                />
-              );
-            })}
-          </View>
-          <ThemedText style={[styles.stepCounter, { color: iconColor }]}>
-            {step + 1} / {TOTAL_STEPS}
-          </ThemedText>
-        </View>
+  const headlineSize = isWide
+    ? width >= 1280
+      ? 44
+      : 40
+    : width < 360
+      ? 34
+      : 40;
+  const headlineLineHeight = Math.round(headlineSize * 1.22);
 
-        <Pressable
-          onPress={() => completeOnboarding(false)}
-          accessibilityRole="button"
-          accessibilityLabel="تخطي الإعداد"
-          style={({ pressed }) => [
-            styles.skipBtn,
-            { opacity: pressed ? 0.65 : 1 },
+  const mediaShadow = {
+    shadowColor: palette.shadow,
+    shadowOpacity: 0.14,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 6,
+  };
+
+  const renderStackedHero = () => {
+    if (slide.id === 'discover' && slide.secondaryImage) {
+      const backHeight = metrics.stageWidth * 0.96;
+      const backWidth = backHeight * slide.portraitAspectRatio;
+      const frontHeight = metrics.stageWidth * 0.8;
+      const frontWidth = frontHeight * slide.portraitAspectRatio;
+      const backLeft = metrics.stageWidth * 0.023;
+      const frontLeft = backLeft + backWidth - metrics.stageWidth * 0.085;
+
+      return (
+        <View
+          style={{
+            width: metrics.stageWidth,
+            height: stackedStageHeight,
+          }}
+        >
+          <View
+            style={[
+              styles.stackedCard,
+              mediaShadow,
+              {
+                left: backLeft,
+                top: 0,
+                width: backWidth,
+                height: backHeight,
+                borderRadius: 24,
+                borderColor: palette.cardBorder,
+                backgroundColor: palette.screenBackground,
+              },
+            ]}
+          >
+            <Image
+              source={slide.portraitImage}
+              style={styles.fill}
+              contentFit="contain"
+              contentPosition="center"
+              transition={0}
+              alt={slide.imageAlt}
+              accessibilityLabel={slide.imageAlt}
+            />
+          </View>
+
+          <View
+            style={[
+              styles.stackedCard,
+              mediaShadow,
+              {
+                left: frontLeft,
+                bottom: 0,
+                width: frontWidth,
+                height: frontHeight,
+                borderRadius: 24,
+                borderColor: palette.cardBorder,
+                backgroundColor: palette.screenBackground,
+              },
+            ]}
+          >
+            <Image
+              source={slide.secondaryImage}
+              style={styles.fill}
+              contentFit="contain"
+              contentPosition="center"
+              transition={0}
+              alt={slide.secondaryAlt ?? slide.imageAlt}
+              accessibilityLabel={slide.secondaryAlt ?? slide.imageAlt}
+            />
+          </View>
+        </View>
+      );
+    }
+
+    const reservedHeight = slide.id === 'delivered' ? 344 : 352;
+    const maxSingleHeight = Math.max(
+      400,
+      height - reservedHeight - insets.top - insets.bottom,
+    );
+    const baseImageHeight = Math.min(
+      metrics.singleImageWidth / 0.6,
+      maxSingleHeight,
+    );
+    const imageHeight = Math.min(
+      maxSingleHeight,
+      baseImageHeight * (slide.id === 'delivered' ? 1.06 : 1),
+    );
+    const imageWidth = imageHeight * slide.portraitAspectRatio;
+
+    return (
+      <View
+        style={[
+          styles.imageCard,
+          mediaShadow,
+          {
+            width: imageWidth,
+            height: imageHeight,
+            borderRadius: 26,
+            borderColor: palette.cardBorder,
+            backgroundColor: palette.screenBackground,
+          },
+        ]}
+      >
+        <Image
+          source={slide.portraitImage}
+          style={styles.fill}
+          contentFit="contain"
+          contentPosition="center"
+          transition={0}
+          alt={slide.imageAlt}
+          accessibilityLabel={slide.imageAlt}
+        />
+      </View>
+    );
+  };
+
+  const renderWideHero = () => {
+    const panelStyle = {
+      width: metrics.mediaWidth,
+      height: metrics.mediaHeight,
+      borderRadius: 26,
+      marginLeft: 10,
+      borderColor: palette.cardBorder,
+      backgroundColor: palette.mediaBackground,
+    };
+
+    if (slide.id === 'discover' && slide.secondaryImage) {
+      return (
+        <View
+          style={[
+            styles.wideMediaPanel,
+            mediaShadow,
+            panelStyle,
+            { padding: 0 },
           ]}
         >
-          <ThemedText style={[styles.skipText, { color: iconColor }]}>
-            تخطي
-          </ThemedText>
+          <View
+            style={[
+              styles.wideCollageCard,
+              mediaShadow,
+              {
+                left: '38%',
+                top: '5%',
+                height: '90%',
+                aspectRatio: slide.portraitAspectRatio,
+                borderRadius: 18,
+                borderColor: palette.cardBorder,
+                backgroundColor: palette.screenBackground,
+              },
+            ]}
+          >
+            <Image
+              source={slide.portraitImage}
+              style={styles.fill}
+              contentFit="contain"
+              contentPosition="center"
+              transition={0}
+              alt={slide.imageAlt}
+              accessibilityLabel={slide.imageAlt}
+            />
+          </View>
+
+          <View
+            style={[
+              styles.wideCollageCard,
+              mediaShadow,
+              {
+                left: '50%',
+                bottom: '5%',
+                height: '76%',
+                aspectRatio: slide.portraitAspectRatio,
+                borderRadius: 18,
+                borderColor: palette.cardBorder,
+                backgroundColor: palette.screenBackground,
+              },
+            ]}
+          >
+            <Image
+              source={slide.secondaryImage}
+              style={styles.fill}
+              contentFit="contain"
+              contentPosition="center"
+              transition={0}
+              alt={slide.secondaryAlt ?? slide.imageAlt}
+              accessibilityLabel={slide.secondaryAlt ?? slide.imageAlt}
+            />
+          </View>
+        </View>
+      );
+    }
+
+    return (
+      <View style={[styles.wideMediaPanel, mediaShadow, panelStyle]}>
+        <Image
+          source={slide.wideImage ?? slide.portraitImage}
+          style={styles.fill}
+          contentFit="cover"
+          contentPosition="center"
+          transition={0}
+          alt={slide.imageAlt}
+          accessibilityLabel={slide.imageAlt}
+        />
+      </View>
+    );
+  };
+
+  return (
+    <View
+      style={[
+        styles.root,
+        layoutDirectionStyle('ltr'),
+        { backgroundColor: palette.background },
+      ]}
+    >
+      {step < LAST_STEP ? (
+        <Pressable
+          onPress={completeOnboarding}
+          accessibilityRole="button"
+          accessibilityLabel="تخطي الإعداد"
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.skipButton,
+            {
+              top: insets.top + 4,
+              left: 16 + insets.left,
+              opacity: pressed ? 0.6 : 1,
+            },
+          ]}
+        >
+          <Text style={[styles.skipText, { color: palette.muted }]}>تخطي</Text>
         </Pressable>
+      ) : null}
+
+      <View
+        pointerEvents="none"
+        style={[
+          styles.brandMark,
+          {
+            top: insets.top + 58,
+            right: (isWide ? 34 : 26) + insets.right,
+            borderColor: palette.cardBorder,
+            backgroundColor: palette.screenBackground,
+          },
+        ]}
+      >
+        <Image
+          source={require('@/assets/images/icon.png')}
+          style={styles.fill}
+          contentFit="contain"
+          transition={0}
+          alt="شعار المصحف المفتوح"
+          accessibilityLabel="شعار المصحف المفتوح"
+        />
       </View>
 
-      {/* Step Content */}
+      <Text style={styles.srOnly} accessibilityLiveRegion="polite">
+        {`الشريحة ${step + 1} من ${SLIDES.length}: ${slide.eyebrow}`}
+      </Text>
+
       <ScrollView
+        style={styles.scroll}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingTop: insets.top + 48 },
+          isWide
+            ? {
+                paddingLeft: insets.left,
+                paddingRight: insets.right,
+              }
+            : {
+                paddingLeft: ONBOARDING_SIDE_PADDING + insets.left,
+                paddingRight: ONBOARDING_SIDE_PADDING + insets.right,
+              },
+        ]}
+        {...panResponder.panHandlers}
       >
         <Animated.View
           key={step}
-          entering={FadeIn.duration(220)}
-          exiting={FadeOut.duration(160)}
-          style={styles.stepContainer}
+          entering={reduceMotion ? undefined : FadeIn.duration(260)}
+          exiting={reduceMotion ? undefined : FadeOut.duration(160)}
+          style={styles.slide}
         >
-          {step === 0 ? (
-            <>
-              {renderLivePreview(240, 20)}
+          {isWide ? renderWideHero() : renderStackedHero()}
 
-              <View style={styles.stepHeader}>
-                <ThemedText style={[styles.heading, { color: textColor }]}>
-                  مرحبًا بك في المصحف المفتوح
-                </ThemedText>
-                <ThemedText style={[styles.subheading, { color: iconColor }]}>
-                  تجربة قراءة هادئة ومتقنة دون إعلانات أو تشتيت
-                </ThemedText>
-              </View>
+          <View
+            style={[styles.copy, isWide ? styles.copyWide : styles.copyStacked]}
+          >
+            <Text style={[styles.eyebrow, { color: palette.muted }]}>
+              {slide.eyebrow}
+            </Text>
 
-              <View
+            <Text
+              style={[
+                styles.headline,
+                {
+                  color: palette.ink,
+                  fontSize: headlineSize,
+                  lineHeight: headlineLineHeight,
+                },
+              ]}
+            >
+              {slide.line1Before}
+              <Text style={{ color: palette.accent }}>{slide.line1Accent}</Text>
+              {slide.line1After}
+              {'\n'}
+              <Text
                 style={[
-                  styles.highlightsCard,
+                  styles.headlineLine2,
                   {
-                    backgroundColor: cardColor,
-                    borderColor: hairlineColor,
+                    fontSize: Math.round(headlineSize * 0.82),
+                    lineHeight: headlineLineHeight,
                   },
                 ]}
               >
-                {WELCOME_HIGHLIGHTS.map((item, idx) => {
-                  const IconComponent = item.Icon;
-                  const isLast = idx === WELCOME_HIGHLIGHTS.length - 1;
-                  return (
-                    <View
-                      key={item.id}
-                      style={[
-                        styles.highlightRow,
-                        !isLast && {
-                          borderBottomWidth: StyleSheet.hairlineWidth,
-                          borderBottomColor: hairlineColor,
-                          paddingBottom: 14,
-                        },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.iconBadge,
-                          { backgroundColor: primaryColor + '16' },
-                        ]}
-                      >
-                        <IconComponent size={20} color={primaryColor} />
-                      </View>
-                      <View style={styles.highlightTextCol}>
-                        <ThemedText
-                          style={[styles.highlightTitle, { color: textColor }]}
-                        >
-                          {item.title}
-                        </ThemedText>
-                        <ThemedText
-                          style={[styles.highlightDesc, { color: iconColor }]}
-                        >
-                          {item.description}
-                        </ThemedText>
-                      </View>
-                    </View>
-                  );
-                })}
-              </View>
-            </>
-          ) : null}
+                {slide.line2}
+              </Text>
+            </Text>
 
-          {step === 1 ? (
-            <>
-              {renderLivePreview(210, 18)}
-
-              <View style={styles.stepHeader}>
-                <ThemedText style={[styles.heading, { color: textColor }]}>
-                  اختر رواية المصحف
-                </ThemedText>
-                <ThemedText style={[styles.subheading, { color: iconColor }]}>
-                  يمكنك تغيير الرواية في أي وقت من الإعدادات
-                </ThemedText>
-              </View>
-
-              <View style={styles.cardList} accessibilityRole="radiogroup">
-                {MUSHAF_EDITIONS.map((edition) => {
-                  const selected = (mushafRiwayaValue ?? 'hafs') === edition.id;
-                  return (
-                    <Pressable
-                      key={edition.id}
-                      onPress={() => setMushafRiwayaValue(edition.id)}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected }}
-                      style={({ pressed }) => [
-                        styles.selectCard,
-                        {
-                          backgroundColor: selected
-                            ? primaryColor + '12'
-                            : cardColor,
-                          borderColor: selected ? primaryColor : hairlineColor,
-                          borderWidth: selected ? 1.5 : 1,
-                          opacity: pressed ? 0.78 : 1,
-                        },
-                      ]}
-                    >
-                      <View
-                        style={[
-                          styles.cardIconBadge,
-                          {
-                            backgroundColor: selected
-                              ? primaryColor + '20'
-                              : subtleSurface,
-                          },
-                        ]}
-                      >
-                        <BookBookmarkIcon
-                          size={20}
-                          weight={selected ? 'fill' : 'regular'}
-                          color={selected ? primaryColor : iconColor}
-                        />
-                      </View>
-
-                      <View style={styles.selectCardBody}>
-                        <ThemedText
-                          style={[
-                            styles.selectCardTitle,
-                            { color: selected ? primaryColor : textColor },
-                          ]}
-                        >
-                          {edition.title}
-                        </ThemedText>
-                        <ThemedText
-                          style={[
-                            styles.selectCardSubtitle,
-                            { color: iconColor },
-                          ]}
-                        >
-                          {edition.subtitle}
-                        </ThemedText>
-                      </View>
-
-                      {selected ? (
-                        <CheckCircleIcon
-                          size={22}
-                          weight="fill"
-                          color={primaryColor}
-                        />
-                      ) : (
-                        <View
-                          style={[
-                            styles.radioEmpty,
-                            { borderColor: hairlineColor },
-                          ]}
-                        />
-                      )}
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </>
-          ) : null}
-
-          {step === 2 ? (
-            <>
-              {renderLivePreview(170, 18)}
-
-              <View style={styles.sectionBlock}>
-                <View style={styles.sectionLabelRow}>
-                  <PaletteIcon size={16} color={primaryColor} />
-                  <ThemedText
-                    style={[styles.sectionLabel, { color: textColor }]}
-                  >
-                    مظهر القراءة
-                  </ThemedText>
-                </View>
-
-                <View style={styles.themeRow} accessibilityRole="radiogroup">
-                  {APPEARANCE_OPTIONS.map((option) => {
-                    const selected = activeAppearance === option.id;
-                    const swatch = isDark
-                      ? option.swatchDark
-                      : option.swatchLight;
-                    const miniAccent = isDark
-                      ? option.accentDark
-                      : option.accentLight;
-                    return (
-                      <Pressable
-                        key={option.id}
-                        onPress={() => handleAppearanceSelect(option.id)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        style={({ pressed }) => [
-                          styles.themeCard,
-                          {
-                            backgroundColor: selected
-                              ? primaryColor + '12'
-                              : cardColor,
-                            borderColor: selected
-                              ? primaryColor
-                              : hairlineColor,
-                            borderWidth: selected ? 1.5 : 1,
-                            opacity: pressed ? 0.78 : 1,
-                          },
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.miniPaper,
-                            {
-                              backgroundColor: swatch,
-                              borderColor: hairlineColor,
-                            },
-                          ]}
-                        >
-                          <View
-                            style={[
-                              styles.miniPaperAccent,
-                              { backgroundColor: miniAccent },
-                            ]}
-                          />
-                          <View
-                            style={[
-                              styles.miniPaperLine,
-                              {
-                                backgroundColor: isDark
-                                  ? 'rgba(255,255,255,0.28)'
-                                  : 'rgba(0,0,0,0.18)',
-                              },
-                            ]}
-                          />
-                          <View
-                            style={[
-                              styles.miniPaperLineShort,
-                              {
-                                backgroundColor: isDark
-                                  ? 'rgba(255,255,255,0.18)'
-                                  : 'rgba(0,0,0,0.12)',
-                              },
-                            ]}
-                          />
-                        </View>
-
-                        <View style={styles.themeCardFooter}>
-                          <ThemedText
-                            numberOfLines={1}
-                            style={[
-                              styles.themeCardLabel,
-                              { color: selected ? primaryColor : textColor },
-                            ]}
-                          >
-                            {option.label}
-                          </ThemedText>
-                          {selected ? (
-                            <CheckCircleIcon
-                              size={16}
-                              weight="fill"
-                              color={primaryColor}
-                            />
-                          ) : null}
-                        </View>
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              <View style={styles.sectionBlock}>
-                <ThemedText style={[styles.sectionLabel, { color: textColor }]}>
-                  طريقة التصفح
-                </ThemedText>
-
-                <View style={styles.cardList} accessibilityRole="radiogroup">
-                  {READING_MODE_OPTIONS.map((modeOption) => {
-                    const selected = readingModeValue === modeOption.id;
-                    const ModeIcon = modeOption.Icon;
-                    return (
-                      <Pressable
-                        key={modeOption.id}
-                        onPress={() => setReadingModeValue(modeOption.id)}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        style={({ pressed }) => [
-                          styles.selectCard,
-                          {
-                            backgroundColor: selected
-                              ? primaryColor + '12'
-                              : cardColor,
-                            borderColor: selected
-                              ? primaryColor
-                              : hairlineColor,
-                            borderWidth: selected ? 1.5 : 1,
-                            opacity: pressed ? 0.78 : 1,
-                          },
-                        ]}
-                      >
-                        <View
-                          style={[
-                            styles.cardIconBadge,
-                            {
-                              backgroundColor: selected
-                                ? primaryColor + '20'
-                                : subtleSurface,
-                            },
-                          ]}
-                        >
-                          <ModeIcon
-                            size={20}
-                            color={selected ? primaryColor : iconColor}
-                          />
-                        </View>
-
-                        <View style={styles.selectCardBody}>
-                          <ThemedText
-                            style={[
-                              styles.selectCardTitle,
-                              { color: selected ? primaryColor : textColor },
-                            ]}
-                          >
-                            {modeOption.label}
-                          </ThemedText>
-                          <ThemedText
-                            style={[
-                              styles.selectCardSubtitle,
-                              { color: iconColor },
-                            ]}
-                          >
-                            {modeOption.description}
-                          </ThemedText>
-                        </View>
-
-                        {selected ? (
-                          <CheckCircleIcon
-                            size={22}
-                            weight="fill"
-                            color={primaryColor}
-                          />
-                        ) : (
-                          <View
-                            style={[
-                              styles.radioEmpty,
-                              { borderColor: hairlineColor },
-                            ]}
-                          />
-                        )}
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-            </>
-          ) : null}
-
-          {step === 3 ? (
-            <View style={styles.readyStep}>
-              <View
-                style={[
-                  styles.emblemOuter,
-                  { backgroundColor: primaryColor + '14' },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.emblemInner,
-                    { backgroundColor: primaryColor + '24' },
-                  ]}
-                >
-                  <SparkleIcon size={28} weight="fill" color={primaryColor} />
-                </View>
-              </View>
-
-              <View style={styles.readyHeader}>
-                <ThemedText style={[styles.readyHeading, { color: textColor }]}>
-                  مصحفك جاهز للقراءة
-                </ThemedText>
-                <ThemedText
-                  style={[styles.readySubheading, { color: iconColor }]}
-                >
-                  تم حفظ اختياراتك ويمكنك تعديلها لاحقًا من الإعدادات
-                </ThemedText>
-              </View>
-
-              <View
-                style={[
-                  styles.summaryCard,
-                  {
-                    backgroundColor: cardColor,
-                    borderColor: hairlineColor,
-                  },
-                ]}
-              >
-                <View style={styles.summaryRow}>
-                  <View style={styles.summaryRowLeading}>
-                    <BookBookmarkIcon size={18} color={primaryColor} />
-                    <ThemedText
-                      style={[styles.summaryKey, { color: iconColor }]}
-                    >
-                      الرواية
-                    </ThemedText>
-                  </View>
-                  <ThemedText
-                    style={[styles.summaryVal, { color: textColor }]}
-                    numberOfLines={1}
-                  >
-                    {activeEdition.fullLabel}
-                  </ThemedText>
-                </View>
-
-                <View
-                  style={[
-                    styles.summaryDivider,
-                    { backgroundColor: hairlineColor },
-                  ]}
-                />
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.summaryRowLeading}>
-                    <PaletteIcon size={18} color={primaryColor} />
-                    <ThemedText
-                      style={[styles.summaryKey, { color: iconColor }]}
-                    >
-                      المظهر
-                    </ThemedText>
-                  </View>
-                  <ThemedText
-                    style={[styles.summaryVal, { color: textColor }]}
-                    numberOfLines={1}
-                  >
-                    {activeAppearanceLabel}
-                  </ThemedText>
-                </View>
-
-                <View
-                  style={[
-                    styles.summaryDivider,
-                    { backgroundColor: hairlineColor },
-                  ]}
-                />
-
-                <View style={styles.summaryRow}>
-                  <View style={styles.summaryRowLeading}>
-                    <ArrowsLeftRightIcon size={18} color={primaryColor} />
-                    <ThemedText
-                      style={[styles.summaryKey, { color: iconColor }]}
-                    >
-                      التصفح
-                    </ThemedText>
-                  </View>
-                  <ThemedText
-                    style={[styles.summaryVal, { color: textColor }]}
-                    numberOfLines={1}
-                  >
-                    {activeModeLabel}
-                  </ThemedText>
-                </View>
-              </View>
-
-              <Pressable
-                onPress={() => completeOnboarding(true)}
-                accessibilityRole="button"
-                accessibilityLabel="القراءة دون اتصال: نزّل التفاسير والبيانات الآن"
-                style={({ pressed }) => [
-                  styles.downloadCard,
-                  {
-                    backgroundColor: primaryColor + '10',
-                    borderColor: primaryColor + '30',
-                    opacity: pressed ? 0.78 : 1,
-                  },
-                ]}
-              >
-                <View
-                  style={[
-                    styles.iconBadge,
-                    { backgroundColor: primaryColor + '1E' },
-                  ]}
-                >
-                  <DownloadSimpleIcon size={20} color={primaryColor} />
-                </View>
-                <View style={styles.downloadCardBody}>
-                  <ThemedText
-                    style={[styles.downloadTitle, { color: primaryColor }]}
-                  >
-                    القراءة دون اتصال
-                  </ThemedText>
-                  <ThemedText
-                    style={[styles.downloadSubtitle, { color: iconColor }]}
-                  >
-                    نزّل التفاسير والبيانات الآن للوصول السريع دون إنترنت
-                  </ThemedText>
-                </View>
-                <ArrowLeftIcon size={18} color={primaryColor} />
-              </Pressable>
-            </View>
-          ) : null}
+            <Text
+              style={[
+                styles.body,
+                isWide ? styles.bodyWide : styles.bodyStacked,
+                { color: palette.muted },
+              ]}
+            >
+              {slide.description}
+            </Text>
+          </View>
         </Animated.View>
       </ScrollView>
 
-      {/* Docked bottom thumb-zone footer */}
       <View
         style={[
           styles.footer,
           {
-            backgroundColor: cardColor,
-            borderTopColor: hairlineColor,
-            paddingBottom: Math.max(insets.bottom, 16),
+            paddingBottom: Math.max(insets.bottom, isWide ? 20 : 22),
+            paddingLeft: (isWide ? 24 : 20) + insets.left,
+            paddingRight: (isWide ? 24 : 20) + insets.right,
           },
         ]}
       >
-        <View style={styles.footerInner}>
-          {step === 0 ? (
-            <Pressable
-              onPress={handleNext}
-              accessibilityRole="button"
-              accessibilityLabel="ابدأ الإعداد"
-              style={({ pressed }) => [
-                styles.primaryCta,
-                {
-                  backgroundColor: primaryColor,
-                  opacity: pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              <ThemedText style={styles.primaryCtaText}>
-                ابدأ الإعداد
-              </ThemedText>
-              <ArrowLeftIcon size={18} color="#ffffff" />
-            </Pressable>
-          ) : (
-            <View style={styles.footerRow}>
+        <View style={styles.dots}>
+          {SLIDES.map((item, index) => {
+            const active = index === step;
+            return (
               <Pressable
-                onPress={handleBack}
+                key={item.id}
+                onPress={() => goToStep(index)}
                 accessibilityRole="button"
-                accessibilityLabel="السابق"
-                style={({ pressed }) => [
-                  styles.backBtn,
-                  {
-                    borderColor: hairlineColor,
-                    backgroundColor: pressed ? subtleSurface : 'transparent',
-                  },
-                ]}
+                accessibilityLabel={`الشريحة ${index + 1} من ${SLIDES.length}: ${item.eyebrow}`}
+                accessibilityState={{ selected: active }}
+                hitSlop={6}
+                style={styles.dotTarget}
               >
-                <ArrowRightIcon size={18} color={textColor} />
-                <ThemedText style={[styles.backBtnText, { color: textColor }]}>
-                  السابق
-                </ThemedText>
+                <View
+                  style={[
+                    styles.dot,
+                    active ? styles.dotActive : styles.dotInactive,
+                    {
+                      backgroundColor: active
+                        ? palette.ink
+                        : palette.dotInactive,
+                    },
+                  ]}
+                />
               </Pressable>
-
-              <Pressable
-                onPress={handleNext}
-                accessibilityRole="button"
-                accessibilityLabel={step === 3 ? 'ابدأ القراءة الآن' : 'التالي'}
-                style={({ pressed }) => [
-                  styles.primaryCta,
-                  styles.nextBtnFlex,
-                  {
-                    backgroundColor: primaryColor,
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                <ThemedText style={styles.primaryCtaText}>
-                  {step === 3 ? 'ابدأ القراءة الآن' : 'التالي'}
-                </ThemedText>
-                {step < 3 ? <ArrowLeftIcon size={18} color="#ffffff" /> : null}
-              </Pressable>
-            </View>
-          )}
+            );
+          })}
         </View>
+
+        <Pressable
+          onPress={handleNext}
+          accessibilityRole="button"
+          accessibilityLabel={
+            step === LAST_STEP ? 'ابدأ القراءة الآن' : 'الشريحة التالية'
+          }
+          style={({ pressed }) => [
+            styles.cta,
+            {
+              backgroundColor: palette.ctaBackground,
+              opacity: pressed ? 0.86 : 1,
+              transform: [{ scale: pressed ? 0.98 : 1 }],
+            },
+          ]}
+        >
+          <Text
+            numberOfLines={1}
+            style={[styles.ctaText, { color: palette.ctaText }]}
+          >
+            {step === LAST_STEP ? 'ابدأ القراءة' : 'التالي'}
+          </Text>
+          <ArrowLeftIcon size={19} color={palette.ctaText} />
+        </Pressable>
       </View>
-    </ThemedView>
+    </View>
   );
 }
 
@@ -856,365 +585,157 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
-  topBar: {
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 12,
+  },
+  slide: {
     width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 8,
-    gap: 16,
   },
-  progressGroup: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
+  fill: {
+    width: '100%',
+    height: '100%',
   },
-  progressSegments: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  progressSegment: {
-    height: 4,
-    borderRadius: 999,
-  },
-  stepCounter: {
-    fontSize: 12,
-    fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-  },
-  skipBtn: {
+  skipButton: {
+    position: 'absolute',
+    zIndex: 5,
     minHeight: 44,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },
   skipText: {
-    fontSize: 14,
     fontFamily: 'Tajawal_500Medium',
+    fontSize: 15,
+    lineHeight: 20,
     includeFontPadding: false,
+    writingDirection: 'rtl',
   },
-  scrollContent: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    paddingBottom: 24,
+  brandMark: {
+    position: 'absolute',
+    zIndex: 5,
+    width: 36,
+    height: 36,
+    borderRadius: 10,
+    borderWidth: 1,
+    overflow: 'hidden',
   },
-  stepContainer: {
-    gap: 18,
+  srOnly: {
+    position: 'absolute',
+    width: 1,
+    height: 1,
+    overflow: 'hidden',
+    opacity: 0,
   },
-  previewCard: {
-    width: '100%',
-    ...layoutDirectionStyle('ltr'),
+  stackedCard: {
+    position: 'absolute',
     overflow: 'hidden',
     borderWidth: 1,
-    paddingVertical: 6,
   },
-  stepHeader: {
-    gap: 4,
-  },
-  heading: {
-    fontSize: 24,
-    lineHeight: 34,
-    fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
-    includeFontPadding: false,
-  },
-  subheading: {
-    fontSize: 14,
-    lineHeight: 22,
-    fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
-  },
-  highlightsCard: {
-    borderRadius: 16,
+  imageCard: {
+    overflow: 'hidden',
     borderWidth: 1,
-    padding: 16,
-    gap: 14,
   },
-  highlightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  iconBadge: {
-    width: 42,
-    height: 42,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  highlightTextCol: {
-    flex: 1,
-    gap: 2,
-  },
-  highlightTitle: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
-    includeFontPadding: false,
-  },
-  highlightDesc: {
-    fontSize: 12,
-    lineHeight: 18,
-    fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
-  },
-  cardList: {
-    gap: 10,
-  },
-  selectCard: {
-    minHeight: 64,
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  cardIconBadge: {
-    width: 40,
-    height: 40,
-    borderRadius: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  selectCardBody: {
-    flex: 1,
-    gap: 2,
-  },
-  selectCardTitle: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
-    includeFontPadding: false,
-  },
-  selectCardSubtitle: {
-    fontSize: 13,
-    lineHeight: 19,
-    fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
-  },
-  radioEmpty: {
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 1.5,
-  },
-  sectionBlock: {
-    gap: 10,
-  },
-  sectionLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-  },
-  sectionLabel: {
-    fontSize: 14,
-    lineHeight: 20,
-    fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
-    includeFontPadding: false,
-  },
-  themeRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  themeCard: {
-    flex: 1,
-    borderRadius: 14,
-    padding: 10,
-    gap: 10,
-  },
-  miniPaper: {
-    height: 52,
-    borderRadius: 10,
+  wideMediaPanel: {
+    alignSelf: 'flex-start',
+    overflow: 'hidden',
     borderWidth: 1,
-    padding: 8,
-    justifyContent: 'center',
-    gap: 5,
   },
-  miniPaperAccent: {
-    width: '45%',
-    height: 5,
-    borderRadius: 999,
-  },
-  miniPaperLine: {
-    width: '85%',
-    height: 4,
-    borderRadius: 999,
-  },
-  miniPaperLineShort: {
-    width: '60%',
-    height: 4,
-    borderRadius: 999,
-  },
-  themeCardFooter: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 4,
-  },
-  themeCardLabel: {
-    fontSize: 12,
-    lineHeight: 18,
-    fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-  },
-  readyStep: {
-    paddingTop: 12,
-    gap: 18,
-    alignItems: 'stretch',
-  },
-  emblemOuter: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  emblemInner: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  readyHeader: {
-    gap: 6,
-    alignItems: 'center',
-  },
-  readyHeading: {
-    fontSize: 24,
-    lineHeight: 34,
-    fontFamily: 'Tajawal_700Bold',
-    textAlign: 'center',
-    includeFontPadding: false,
-  },
-  readySubheading: {
-    fontSize: 14,
-    lineHeight: 22,
-    fontFamily: 'Tajawal_400Regular',
-    textAlign: 'center',
-  },
-  summaryCard: {
-    borderRadius: 16,
+  wideCollageCard: {
+    position: 'absolute',
+    overflow: 'hidden',
     borderWidth: 1,
-    padding: 16,
-    gap: 12,
   },
-  summaryRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 12,
+  copy: {
+    width: '100%',
+    alignItems: 'flex-end',
   },
-  summaryRowLeading: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
+  copyStacked: {
+    marginTop: 24,
   },
-  summaryKey: {
-    fontSize: 13,
+  copyWide: {
+    marginTop: 30,
+    paddingHorizontal: 24,
+  },
+  eyebrow: {
     fontFamily: 'Tajawal_500Medium',
-    includeFontPadding: false,
-  },
-  summaryVal: {
-    flex: 1,
-    fontSize: 14,
-    fontFamily: 'Tajawal_700Bold',
-    textAlign: 'right',
-    includeFontPadding: false,
-  },
-  summaryDivider: {
-    height: StyleSheet.hairlineWidth,
-  },
-  downloadCard: {
-    borderRadius: 16,
-    borderWidth: 1,
-    padding: 16,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-  },
-  downloadCardBody: {
-    flex: 1,
-    gap: 2,
-  },
-  downloadTitle: {
-    fontSize: 14,
+    fontSize: 13,
     lineHeight: 20,
-    fontFamily: 'Tajawal_700Bold',
-    textAlign: 'left',
+    includeFontPadding: false,
+    writingDirection: 'rtl',
+  },
+  headline: {
+    marginTop: 10,
+    fontFamily: 'Amiri_700Bold',
+    textAlign: 'right',
+    writingDirection: 'rtl',
     includeFontPadding: false,
   },
-  downloadSubtitle: {
-    fontSize: 12,
-    lineHeight: 18,
+  headlineLine2: {
+    fontFamily: 'Tajawal_700Bold',
+    writingDirection: 'rtl',
+  },
+  body: {
+    marginTop: 12,
     fontFamily: 'Tajawal_400Regular',
-    textAlign: 'left',
+    textAlign: 'right',
+    writingDirection: 'rtl',
+  },
+  bodyStacked: {
+    maxWidth: 380,
+    fontSize: 17,
+    lineHeight: 26,
+  },
+  bodyWide: {
+    maxWidth: 520,
+    fontSize: 18,
+    lineHeight: 30,
   },
   footer: {
     width: '100%',
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    borderTopWidth: StyleSheet.hairlineWidth,
-  },
-  footerInner: {
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center',
-  },
-  footerRow: {
-    flexDirection: 'row',
+    flexDirection: 'row-reverse',
     alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingTop: 10,
+  },
+  dots: {
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    gap: 2,
+  },
+  dotTarget: {
+    width: 28,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dot: {
+    borderRadius: 999,
+  },
+  dotActive: {
+    width: 28,
+    height: 8,
+  },
+  dotInactive: {
+    width: 8,
+    height: 8,
+  },
+  cta: {
+    minHeight: 56,
+    paddingHorizontal: 24,
+    borderRadius: 16,
+    flexDirection: 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'center',
     gap: 10,
   },
-  backBtn: {
-    minHeight: 52,
-    borderRadius: 14,
-    borderWidth: 1,
-    paddingHorizontal: 18,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-  },
-  backBtnText: {
-    fontSize: 15,
-    lineHeight: 22,
-    fontFamily: 'Tajawal_700Bold',
-    includeFontPadding: false,
-  },
-  primaryCta: {
-    minHeight: 52,
-    borderRadius: 14,
-    paddingHorizontal: 22,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-  },
-  nextBtnFlex: {
-    flex: 1,
-  },
-  primaryCtaText: {
-    color: '#ffffff',
+  ctaText: {
+    fontFamily: 'Tajawal_500Medium',
     fontSize: 16,
     lineHeight: 22,
-    fontFamily: 'Tajawal_700Bold',
     includeFontPadding: false,
+    writingDirection: 'rtl',
   },
 });

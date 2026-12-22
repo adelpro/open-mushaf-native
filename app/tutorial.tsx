@@ -5,7 +5,7 @@ export default function TutorialScreen() {
     <>
       <Seo
         title="تعليمي - المصحف المفتوح"
-        description="دليل تعليمي لاستخدام تطبيق المصحف"
+        description="جولة تعريفية بتطبيق المصحف المفتوح: القراءة، التخصيص، والعمل دون اتصال"
       />
       <TutorialGuide />
     </>

@@ -4,7 +4,7 @@
 - **Device:** Android `Resizable` AVD (x86_64, API 36/Android 17, default 420 dpi)
 - **Build:** debug dev-client APK (x86_64) + Metro; headless emulator (`-qt-hide-window`)
 - **Date:** 2026-12-16
-- **Screenshots:** 12 PNGs in this folder (ordered by filename below)
+- **Screenshots:** 16 PNGs in this folder (12 reader captures + 4 onboarding captures)
 
 ## Test matrix and results
 
@@ -54,3 +54,16 @@ adb shell dumpsys window displays | Select-String "overrideConfig={1\.0"
 adb shell screencap -p /sdcard/shot.png
 adb pull /sdcard/shot.png .\screenshots\foldable\<name>.png
 ```
+
+## Onboarding foldable screens (2026-12-22)
+
+The replacement Arabic onboarding (`/tutorial`) was captured at the same foldable window sizes
+used by the reader tests above. It switches from the stacked mobile collage to the wide hero at
+600 dp, so both the folded cover display and the unfolded portrait/landscape states are covered.
+
+| State | App size (dp) | Layout result | Screenshot |
+| --- | --- | --- | --- |
+| Folded cover display | 411×797 | Stacked collage, phone-style footer | `13-onboarding-folded-cover-discover.png` |
+| Unfolded, portrait | 701×841 | Wide hero with unfolded-foldable screenshot | `14-onboarding-unfolded-portrait-discover.png` |
+| Unfolded, landscape | 841×701 | Wide hero with foldable spread screenshot | `15-onboarding-unfolded-landscape-curated.png` |
+| Unfolded, landscape (last slide) | 841×701 | Wide hero, "ابدأ القراءة" CTA | `16-onboarding-unfolded-landscape-delivered.png` |

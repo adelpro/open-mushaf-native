@@ -209,8 +209,12 @@ export default function RootLayout() {
                   <Stack.Screen
                     name="tutorial"
                     options={{
-                      headerShown: !!finishedTutorialValue,
+                      headerShown: false,
                       title: 'جولة تعليمية',
+                      contentStyle: {
+                        maxWidth: '100%',
+                        width: '100%',
+                      },
                     }}
                   />
                   <Stack.Screen name="featureDetails" />
