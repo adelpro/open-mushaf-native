@@ -107,7 +107,7 @@
     "fuse.js": "^7.1.0",
     "jotai": "^2.12.4",
     "jotai-effect": "^2.0.2",
-    "open-quran-view": "1.0.0-rc.9",
+    "open-quran-view": "1.1.0-rc.1",
     "phosphor-react-native": "3.0.6",
     "quran-search-engine": "0.4.0",
     "react": "19.3.0",

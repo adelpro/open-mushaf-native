@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet } from 'react-native';
+import { ScrollView, StyleSheet } from 'react-native';
 
 import { useAtom } from 'jotai/react';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -21,19 +21,25 @@ export function SelectRiwaya() {
   return (
     <SafeAreaView style={styles.safeArea} edges={['top']}>
       <ThemedView style={styles.container}>
-        <ThemedView style={styles.contentContainer}>
-          <ThemedText
-            type="defaultSemiBold"
-            style={[styles.itemText, { width: '100%' }]}
-          >
-            يرجى اختيار الرواية
-          </ThemedText>
-          <RiwayaSelector
-            value={mushafRiwayaValue}
-            onChange={setMushafRiwayaValue}
-            variant="grid"
-          />
-        </ThemedView>
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
+          <ThemedView style={styles.contentContainer}>
+            <ThemedText
+              type="defaultSemiBold"
+              style={[styles.itemText, { width: '100%' }]}
+            >
+              يرجى اختيار الرواية
+            </ThemedText>
+            <RiwayaSelector
+              value={mushafRiwayaValue}
+              onChange={setMushafRiwayaValue}
+              variant="grid"
+            />
+          </ThemedView>
+        </ScrollView>
       </ThemedView>
     </SafeAreaView>
   );
@@ -51,6 +57,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     height: '100%',
+  },
+  scroll: {
+    width: '100%',
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingVertical: 16,
   },
   contentContainer: {
     display: 'flex',

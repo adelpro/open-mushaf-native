@@ -2,6 +2,7 @@ import { useState } from 'react';
 import {
   Linking,
   Modal,
+  ScrollView as ModalScrollView,
   Platform,
   Pressable,
   StyleSheet,
@@ -1068,14 +1069,19 @@ export default function SettingsScreen() {
           <ThemedText type="defaultSemiBold" style={styles.riwayaSheetTitle}>
             اختر الرواية
           </ThemedText>
-          <RiwayaSelector
-            variant="list"
-            value={mushafRiwayaValue}
-            onChange={(id) => {
-              setMushafRiwayaValue(id);
-              setRiwayaSheetOpen(false);
-            }}
-          />
+          <ModalScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.sheetScrollContent}
+          >
+            <RiwayaSelector
+              variant="list"
+              value={mushafRiwayaValue}
+              onChange={(id) => {
+                setMushafRiwayaValue(id);
+                setRiwayaSheetOpen(false);
+              }}
+            />
+          </ModalScrollView>
         </View>
       </NativeBottomSheet>
 
@@ -1158,78 +1164,83 @@ export default function SettingsScreen() {
           <ThemedText type="defaultSemiBold" style={styles.riwayaSheetTitle}>
             {pickerTitle}
           </ThemedText>
-          {pickerOptions.map((option) => {
-            const isSelected =
-              activePicker === 'numbering'
-                ? numberingSystemValue === option.id
-                : activePicker === 'ornament'
-                  ? ornamentStyleValue === option.id
-                  : activePicker === 'fontVariant'
-                    ? activeFontVariantId === option.id
-                    : surahNameFontValue === option.id;
+          <ModalScrollView
+            showsVerticalScrollIndicator={false}
+            contentContainerStyle={styles.sheetScrollContent}
+          >
+            {pickerOptions.map((option) => {
+              const isSelected =
+                activePicker === 'numbering'
+                  ? numberingSystemValue === option.id
+                  : activePicker === 'ornament'
+                    ? ornamentStyleValue === option.id
+                    : activePicker === 'fontVariant'
+                      ? activeFontVariantId === option.id
+                      : surahNameFontValue === option.id;
 
-            return (
-              <Pressable
-                key={option.id}
-                onPress={() => {
-                  if (activePicker === 'numbering') {
-                    setNumberingSystemValue(
-                      option.id as typeof numberingSystemValue,
-                    );
-                  } else if (activePicker === 'ornament') {
-                    setOrnamentStyleValue(
-                      option.id as typeof ornamentStyleValue,
-                    );
-                  } else if (activePicker === 'fontVariant') {
-                    setMushafFontVariantValue((prev) => {
-                      const next = { ...prev };
-                      if (option.id === DEFAULT_FONT_VARIANT_ID) {
-                        delete next[activeEdition.layout];
-                      } else {
-                        next[activeEdition.layout] = option.id;
-                      }
-                      return next;
-                    });
-                  } else {
-                    setSurahNameFontValue(
-                      option.id as typeof surahNameFontValue,
-                    );
-                  }
-                  setActivePicker(null);
-                }}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: isSelected }}
-                style={({ pressed }) => [
-                  styles.pickerOptionRow,
-                  {
-                    borderColor: isSelected ? primaryColor : textColor + '22',
-                    backgroundColor: isSelected
-                      ? primaryColor + '14'
-                      : 'transparent',
-                    opacity: pressed ? 0.72 : 1,
-                  },
-                ]}
-              >
-                <View style={styles.pickerOptionTextWrap}>
-                  <ThemedText
-                    type="defaultSemiBold"
-                    style={[
-                      styles.pickerOptionLabel,
-                      isSelected && { color: primaryColor },
-                    ]}
-                  >
-                    {option.label}
-                  </ThemedText>
-                  <ThemedText style={styles.pickerOptionDesc}>
-                    {option.description}
-                  </ThemedText>
-                </View>
-                {isSelected && (
-                  <CheckIcon size={20} weight="bold" color={primaryColor} />
-                )}
-              </Pressable>
-            );
-          })}
+              return (
+                <Pressable
+                  key={option.id}
+                  onPress={() => {
+                    if (activePicker === 'numbering') {
+                      setNumberingSystemValue(
+                        option.id as typeof numberingSystemValue,
+                      );
+                    } else if (activePicker === 'ornament') {
+                      setOrnamentStyleValue(
+                        option.id as typeof ornamentStyleValue,
+                      );
+                    } else if (activePicker === 'fontVariant') {
+                      setMushafFontVariantValue((prev) => {
+                        const next = { ...prev };
+                        if (option.id === DEFAULT_FONT_VARIANT_ID) {
+                          delete next[activeEdition.layout];
+                        } else {
+                          next[activeEdition.layout] = option.id;
+                        }
+                        return next;
+                      });
+                    } else {
+                      setSurahNameFontValue(
+                        option.id as typeof surahNameFontValue,
+                      );
+                    }
+                    setActivePicker(null);
+                  }}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: isSelected }}
+                  style={({ pressed }) => [
+                    styles.pickerOptionRow,
+                    {
+                      borderColor: isSelected ? primaryColor : textColor + '22',
+                      backgroundColor: isSelected
+                        ? primaryColor + '14'
+                        : 'transparent',
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
+                >
+                  <View style={styles.pickerOptionTextWrap}>
+                    <ThemedText
+                      type="defaultSemiBold"
+                      style={[
+                        styles.pickerOptionLabel,
+                        isSelected && { color: primaryColor },
+                      ]}
+                    >
+                      {option.label}
+                    </ThemedText>
+                    <ThemedText style={styles.pickerOptionDesc}>
+                      {option.description}
+                    </ThemedText>
+                  </View>
+                  {isSelected && (
+                    <CheckIcon size={20} weight="bold" color={primaryColor} />
+                  )}
+                </Pressable>
+              );
+            })}
+          </ModalScrollView>
         </View>
       </NativeBottomSheet>
     </ScrollView>
@@ -1370,8 +1381,13 @@ const styles = StyleSheet.create({
     textAlign: 'right',
   },
   riwayaSheetContent: {
+    flexShrink: 1,
     paddingVertical: 4,
     gap: 8,
+  },
+  sheetScrollContent: {
+    gap: 8,
+    paddingBottom: 8,
   },
   riwayaSheetTitle: {
     fontSize: 17,

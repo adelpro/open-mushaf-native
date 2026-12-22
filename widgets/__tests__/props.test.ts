@@ -74,6 +74,24 @@ describe('widget props Arabic labels', () => {
     expect(toReadingPositionProps(warsh, ARTWORK, '', '').riwayaPillLabel).toBe(
       'رواية ورش',
     );
+
+    const qalun = buildWidgetSnapshot({
+      page: 1,
+      riwaya: 'qalun',
+      today: TODAY,
+    });
+    expect(toReadingPositionProps(qalun, ARTWORK, '', '').riwayaPillLabel).toBe(
+      'رواية قالون',
+    );
+
+    const bazzi = buildWidgetSnapshot({
+      page: 1,
+      riwaya: 'bazzi',
+      today: TODAY,
+    });
+    expect(toReadingPositionProps(bazzi, ARTWORK, '', '').riwayaPillLabel).toBe(
+      'رواية البزي',
+    );
   });
 
   it('formats stats labels with 30/90-day counts and days read', () => {

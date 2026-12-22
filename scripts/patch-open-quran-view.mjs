@@ -8,7 +8,7 @@ const packageDir = path.join(root, 'node_modules', 'open-quran-view');
 const packageJsonPath = path.join(packageDir, 'package.json');
 const targetPath = path.join(packageDir, 'dist', 'view', 'rn', 'index.js');
 const PATCH_MARKER = 'PATCHED_CONTIGUOUS_VERSE_HIGHLIGHT';
-const EXPECTED_VERSION = '1.0.0-rc.9';
+const EXPECTED_VERSION = '1.1.0-rc.1';
 
 if (!fs.existsSync(targetPath)) {
   console.log(
@@ -312,6 +312,43 @@ replaceFunction(
   '// src/view/rn/measure-lines.tsx',
   wordRowReplacement,
   'WordRow',
+);
+
+// 4) Load pack.zip archives via fetch on Web and http(s)/root-relative URIs
+// because expo-file-system's File class is unsupported on Web.
+source = replaceOnce(
+  source,
+  `async function readAssetBytes(assetModule) {
+  if (assetModule instanceof Uint8Array) return assetModule;
+  if (assetModule instanceof ArrayBuffer) return new Uint8Array(assetModule);
+  const asset = Asset.fromModule(assetModule);
+  if (!asset.localUri) await asset.downloadAsync();
+  const uri = asset.localUri ?? asset.uri;
+  const buffer = await new File(uri).arrayBuffer();
+  return new Uint8Array(buffer);
+}`,
+  `async function readAssetBytes(assetModule) {
+  if (assetModule instanceof Uint8Array) return assetModule;
+  if (assetModule instanceof ArrayBuffer) return new Uint8Array(assetModule);
+  const asset = Asset.fromModule(assetModule);
+  if (!asset.localUri && !asset.uri) await asset.downloadAsync();
+  if (Platform.OS === "web") {
+    const targetUri = asset.localUri ?? asset.uri;
+    const response = await fetch(targetUri);
+    if (!response.ok) throw new Error(\`HTTP \${response.status} loading pack archive\`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  if (!asset.localUri) await asset.downloadAsync();
+  const uri = asset.localUri ?? asset.uri;
+  if (uri.startsWith("http://") || uri.startsWith("https://") || uri.startsWith("/")) {
+    const response = await fetch(uri);
+    if (!response.ok) throw new Error(\`HTTP \${response.status} loading pack archive\`);
+    return new Uint8Array(await response.arrayBuffer());
+  }
+  const buffer = await new File(uri).arrayBuffer();
+  return new Uint8Array(buffer);
+}`,
+  'readAssetBytes',
 );
 
 fs.writeFileSync(targetPath, source);

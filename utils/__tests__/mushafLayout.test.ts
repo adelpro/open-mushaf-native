@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { MUSHAF_EDITIONS } from '@/constants/riwayas';
+
 import {
   configureOpenQuranDataSource,
   getPageSizingProps,
@@ -18,15 +20,26 @@ vi.mock('open-quran-view/core', () => ({
 }));
 
 describe('mushafLayout', () => {
-  it('maps riwaya values to open-quran-view MushafLayout IDs', () => {
+  it('maps all 9 riwaya editions and legacy aliases to open-quran-view MushafLayout IDs', () => {
+    expect(MUSHAF_EDITIONS).toHaveLength(9);
     expect(resolveMushafLayout('hafs')).toBe('hafs-tanzil-unicode');
     expect(resolveMushafLayout('hafs-madani')).toBe('hafs-madani-unicode');
     expect(resolveMushafLayout('warsh')).toBe('warsh-azraq-qud-unicode');
     expect(resolveMushafLayout('warsh-madani')).toBe(
       'warsh-azraq-madani-unicode',
     );
+    expect(resolveMushafLayout('qalun')).toBe('qalun-madani-unicode');
+    expect(resolveMushafLayout('duri')).toBe('duri-madani-unicode');
+    expect(resolveMushafLayout('susi')).toBe('susi-madani-unicode');
+    expect(resolveMushafLayout('shubah')).toBe('shubah-madani-unicode');
+    expect(resolveMushafLayout('bazzi')).toBe('bazzi-madani-unicode');
+    expect(resolveMushafLayout('qalon-kfqc')).toBe('qalun-madani-unicode');
+    expect(resolveMushafLayout('douri-kfqc')).toBe('duri-madani-unicode');
+    expect(resolveMushafLayout('shubah-kfqc')).toBe('shubah-madani-unicode');
     expect(resolveMushafLayout(undefined)).toBe('hafs-tanzil-unicode');
-    expect(resolveMushafLayout('qalon-kfqc')).toBe('hafs-tanzil-unicode');
+    expect(resolveMushafLayout('qalon-libya-awqaf')).toBe(
+      'hafs-tanzil-unicode',
+    );
   });
 
   it('prefetches valid N +/- 2 adjacent pages within bounds', () => {

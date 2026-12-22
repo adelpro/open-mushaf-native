@@ -179,4 +179,22 @@ describe('buildWidgetSnapshot', () => {
     expect(snapshot.palette.light.background).toBe('#ffffff');
     expect(snapshot.palette.dark.background).toBe('#19191a');
   });
+
+  it('uses the correct labels and 604 page count for newly added riwayat', () => {
+    const qalun = buildWidgetSnapshot({
+      page: 1,
+      riwaya: 'qalun',
+      today: TODAY,
+    });
+    expect(qalun.riwayaLabel).toBe('قالون عن نافع');
+    expect(qalun.totalPages).toBe(604);
+
+    const bazzi = buildWidgetSnapshot({
+      page: 1,
+      riwaya: 'bazzi',
+      today: TODAY,
+    });
+    expect(bazzi.riwayaLabel).toBe('البزي عن ابن كثير');
+    expect(bazzi.totalPages).toBe(604);
+  });
 });

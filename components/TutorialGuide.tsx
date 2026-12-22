@@ -109,11 +109,11 @@ const SLIDES: readonly OnboardingSlide[] = [
     line1After: ' متعددة',
     line2: 'في مكان واحد',
     description:
-      'تنقّل بين روايتي حفص وورش، واختر بين نسخة التجويد وطبعة المدينة، وبدّل الرواية متى شئت.',
+      'تنقّل بين 9 نسخ من الروايات (حفص، ورش، قالون، الدوري، السوسي، شعبة، البزي)، وبدّل الرواية متى شئت.',
     portraitImage: require('@/assets/images/onboarding/riwaya-selection.png'),
     portraitAspectRatio: 0.45,
     secondaryImage: require('@/assets/images/onboarding/discover-back.png'),
-    imageAlt: 'قائمة اختيار الرواية بين حفص وورش',
+    imageAlt: 'قائمة اختيار الرواية بين الروايات المتاحة',
     secondaryAlt: 'صفحة المصحف برواية حفص',
   },
   {

@@ -56,11 +56,8 @@ export const RIWAYAT_LIST: readonly Riwaya[] = RIWAYAS.map(
 ) as readonly Riwaya[];
 
 /**
- * Interactive Mushaf reading editions bundled for React Native + Web in `open-quran-view`.
- *
- * Note: Additional upstream editions in `open-quran-view` (`qalun`, `duri`, `susi`,
- * `shubah`, `bazzi`) currently ship with `platforms.rn: false` and `bundled: false`
- * and have no remote mobile loader in `open-quran-view@1.0.0-rc.1`.
+ * Interactive Mushaf reading editions bundled for React Native + Web in
+ * `open-quran-view@1.1.0-rc.1` (all 9 layouts ship as compressed per-page packs).
  */
 export const MUSHAF_EDITIONS = [
   {
@@ -95,17 +92,66 @@ export const MUSHAF_EDITIONS = [
     fullLabel: 'ورش عن نافع (الأزرق) — طبعة المدينة',
     metadataFamily: 'warsh',
   },
+  {
+    id: 'qalun',
+    layout: 'qalun-madani-unicode',
+    title: 'قالون عن نافع',
+    subtitle: 'طبعة المدينة',
+    fullLabel: 'قالون عن نافع — طبعة المدينة',
+    metadataFamily: 'hafs',
+  },
+  {
+    id: 'duri',
+    layout: 'duri-madani-unicode',
+    title: 'الدوري عن أبي عمرو',
+    subtitle: 'طبعة المدينة',
+    fullLabel: 'الدوري عن أبي عمرو — طبعة المدينة',
+    metadataFamily: 'hafs',
+  },
+  {
+    id: 'susi',
+    layout: 'susi-madani-unicode',
+    title: 'السوسي عن أبي عمرو',
+    subtitle: 'طبعة المدينة',
+    fullLabel: 'السوسي عن أبي عمرو — طبعة المدينة',
+    metadataFamily: 'hafs',
+  },
+  {
+    id: 'shubah',
+    layout: 'shubah-madani-unicode',
+    title: 'شعبة عن عاصم',
+    subtitle: 'طبعة المدينة',
+    fullLabel: 'شعبة عن عاصم — طبعة المدينة',
+    metadataFamily: 'hafs',
+  },
+  {
+    id: 'bazzi',
+    layout: 'bazzi-madani-unicode',
+    title: 'البزي عن ابن كثير',
+    subtitle: 'طبعة المدينة',
+    fullLabel: 'البزي عن ابن كثير — طبعة المدينة',
+    metadataFamily: 'hafs',
+  },
 ] as const;
 
 export type MushafEditionId = (typeof MUSHAF_EDITIONS)[number]['id'];
 export type MushafEdition = (typeof MUSHAF_EDITIONS)[number];
 export type SelectedMushafRiwaya = Riwaya | MushafEditionId;
 
+const LEGACY_EDITION_ALIASES: Partial<Record<Riwaya, MushafEditionId>> = {
+  'qalon-kfqc': 'qalun',
+  'douri-kfqc': 'duri',
+  'shubah-kfqc': 'shubah',
+};
+
 export function getMushafEdition(
   value: SelectedMushafRiwaya | undefined,
 ): MushafEdition {
+  const normalized = value
+    ? (LEGACY_EDITION_ALIASES[value as Riwaya] ?? value)
+    : undefined;
   return (
-    MUSHAF_EDITIONS.find((edition) => edition.id === value) ??
+    MUSHAF_EDITIONS.find((edition) => edition.id === normalized) ??
     MUSHAF_EDITIONS[0]
   );
 }

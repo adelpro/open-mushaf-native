@@ -109,13 +109,7 @@ const SUWAH_META = surahMetadata as SurahMeta[];
 const HIZB_META = hizbMetadata as HizbMeta[];
 
 function resolveTotalPages(riwaya: SelectedMushafRiwaya): number {
-  const key: Riwaya =
-    riwaya === 'warsh-madani'
-      ? 'warsh'
-      : riwaya === 'hafs-madani'
-        ? 'hafs'
-        : (riwaya as Riwaya);
-  return RIWAYA_PAGE_COUNTS[key] ?? TOTAL_PAGES;
+  return RIWAYA_PAGE_COUNTS[riwaya as Riwaya] ?? TOTAL_PAGES;
 }
 
 function clampPage(page: number, totalPages: number): number {

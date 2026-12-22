@@ -8,6 +8,7 @@ import {
 } from 'expo-audio';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 
+import { getMushafEdition } from '@/constants/riwayas';
 import { useQuranMetadata } from '@/hooks/useQuranMetadata';
 import {
   audioActiveAyah,
@@ -66,9 +67,7 @@ export function useQuranAudioPlayer(
 ) {
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const riwayaFamily: RiwayaFamily =
-    mushafRiwayaValue === 'warsh' || mushafRiwayaValue === 'warsh-madani'
-      ? 'warsh'
-      : 'hafs';
+    getMushafEdition(mushafRiwayaValue).metadataFamily;
 
   const { surahData } = useQuranMetadata();
   const [recitationCodes, setRecitationCodes] = useAtom(selectedRecitationCode);

@@ -4,6 +4,7 @@ import { useAtomValue } from 'jotai/react';
 
 import QURAN_TEXT_GZ_ASSET from '@/assets/quran-metadata/shared/quran.json.gz';
 import { ERROR_MESSAGES } from '@/constants/errorMessages';
+import { getMushafEdition } from '@/constants/riwayas';
 import { mushafRiwaya } from '@/jotai/atoms';
 import { Chapter, Hizb, Page, QuranText, Specs, Surah, Thumn } from '@/types';
 import { loadCompressedJsonAsset } from '@/utils/compressedJsonAsset';
@@ -125,9 +126,7 @@ export function useQuranMetadata(options?: {
   const includeQuranText = options?.includeQuranText ?? false;
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const family: 'hafs' | 'warsh' =
-    mushafRiwayaValue === 'warsh' || mushafRiwayaValue === 'warsh-madani'
-      ? 'warsh'
-      : 'hafs';
+    getMushafEdition(mushafRiwayaValue).metadataFamily;
 
   const initialFamilyCache = metadataCacheByFamily[family];
   const initialReady = Boolean(

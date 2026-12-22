@@ -36,8 +36,9 @@ export const NUMBERING_SYSTEM_OPTIONS: readonly MushafViewOption<NumberingSystem
   ];
 
 /**
- * Only ornament styles that ship rasterised assets in `open-quran-view`'s RN
- * bundle (`mushaf-hafs-madinah-mumtaza` and `mushaf-warsh`), plus `'auto'` and `'none'`.
+ * Ornament styles that ship rasterised assets in `open-quran-view`'s RN
+ * bundle (`mushaf-hafs-madinah-mumtaza`, `mushaf-warsh`, `mushaf-qalon`,
+ * `mushaf-douri`, `mushaf-sousi`, and `mushaf-shubah`), plus `'auto'` and `'none'`.
  */
 export const ORNAMENT_STYLE_OPTIONS: readonly MushafViewOption<OrnamentChoice>[] =
   [
@@ -55,6 +56,26 @@ export const ORNAMENT_STYLE_OPTIONS: readonly MushafViewOption<OrnamentChoice>[]
       id: 'mushaf-warsh',
       label: 'زخرفة ورش',
       description: 'إطار عناوين مصحف ورش',
+    },
+    {
+      id: 'mushaf-qalon',
+      label: 'زخرفة قالون',
+      description: 'إطار عناوين مصحف قالون',
+    },
+    {
+      id: 'mushaf-douri',
+      label: 'زخرفة الدوري',
+      description: 'إطار عناوين مصحف الدوري',
+    },
+    {
+      id: 'mushaf-sousi',
+      label: 'زخرفة السوسي',
+      description: 'إطار عناوين مصحف السوسي',
+    },
+    {
+      id: 'mushaf-shubah',
+      label: 'زخرفة شعبة',
+      description: 'إطار عناوين مصحف شعبة',
     },
     {
       id: 'none',
@@ -115,6 +136,26 @@ const MUSHAF_FONT_LABELS: Record<
   'kfgqpc-warsh-v30': {
     label: 'مجمع الملك فهد — ورش',
     description: 'خط مصحف المدينة المطبوع (ورش V3)',
+  },
+  'kfgqpc-qalun-v30': {
+    label: 'مجمع الملك فهد — قالون',
+    description: 'خط مصحف المدينة المطبوع (قالون V3)',
+  },
+  'kfgqpc-douri-v20': {
+    label: 'مجمع الملك فهد — الدوري',
+    description: 'خط مصحف المدينة المطبوع (الدوري V2)',
+  },
+  'kfgqpc-susi-v30': {
+    label: 'مجمع الملك فهد — السوسي',
+    description: 'خط مصحف المدينة المطبوع (السوسي V3)',
+  },
+  'kfgqpc-shubah-v30': {
+    label: 'مجمع الملك فهد — شعبة',
+    description: 'خط مصحف المدينة المطبوع (شعبة V3)',
+  },
+  'kfgqpc-bazzi-v30': {
+    label: 'مجمع الملك فهد — البزي',
+    description: 'خط مصحف المدينة المطبوع (البزي V3)',
   },
   amiri: {
     label: 'أميري',

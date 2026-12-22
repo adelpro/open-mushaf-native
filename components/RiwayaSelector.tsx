@@ -19,7 +19,7 @@ interface Props {
 }
 
 /**
- * Selector for the 4 RN-bundled Mushaf editions in `open-quran-view`.
+ * Selector for the 9 RN-bundled Mushaf editions in `open-quran-view`.
  */
 export function RiwayaSelector({ value, onChange, variant = 'list' }: Props) {
   const { primaryColor, textColor, iconColor, hairlineColor } = useColors();
