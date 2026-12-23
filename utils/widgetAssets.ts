@@ -55,7 +55,8 @@ async function ensureFile(fileName: string, source: number): Promise<string> {
   return file.uri;
 }
 
-let cachedRingKey = '';
+let cachedDailyKey = '';
+let cachedPageKey = '';
 let cachedRings: WidgetRingArtwork = EMPTY_RINGS;
 
 function clampPercent(value: number): number {
@@ -63,22 +64,12 @@ function clampPercent(value: number): number {
   return Math.max(0, Math.min(100, value));
 }
 
-type RenderedRings = {
-  daily: Uint8Array;
-  notification: Uint8Array;
-  pageBadge: Uint8Array;
-  reading: Uint8Array;
-  mushaf: Uint8Array;
-};
-
-function renderRingFiles(
+function renderDailyRingFiles(
   snapshot: WidgetSnapshot,
   theme: WidgetThemeColors,
-): RenderedRings {
+) {
   const daily = clampPercent(snapshot.dailyProgress);
   const roundedDaily = Math.round(daily);
-  const pageProgress = clampPercent(snapshot.pageProgress);
-  const pageText = String(snapshot.page);
   return {
     daily: renderRingPng({
       progress: daily,
@@ -103,6 +94,16 @@ function renderRingFiles(
       maxTextHeight: 68,
       maxTextScale: 1.8,
     }),
+  };
+}
+
+function renderPageRingFiles(
+  snapshot: WidgetSnapshot,
+  theme: WidgetThemeColors,
+) {
+  const pageProgress = clampPercent(snapshot.pageProgress);
+  const pageText = String(snapshot.page);
+  return {
     pageBadge: renderRingPng({
       progress: pageProgress,
       radius: 43,
@@ -146,15 +147,11 @@ export async function ensureWidgetRingArtwork(
   snapshot: WidgetSnapshot,
 ): Promise<WidgetRingArtwork> {
   if (Platform.OS === 'web' || !widgetsDirectory) return EMPTY_RINGS;
-  const tokens: (string | number)[] = [
-    snapshot.page,
-    snapshot.totalPages,
-    snapshot.pageProgress,
-    snapshot.dailyProgress,
-  ];
+
+  const paletteTokens: string[] = [];
   for (const mode of ['light', 'dark'] as const) {
     const t = snapshot.palette[mode];
-    tokens.push(
+    paletteTokens.push(
       t.panel,
       t.panelTrack,
       t.arc,
@@ -164,10 +161,16 @@ export async function ensureWidgetRingArtwork(
       t.accent,
     );
   }
-  const key = tokens.join('|');
-  if (key === cachedRingKey) return cachedRings;
+  const paletteKey = paletteTokens.join('|');
+  const dailyKey = `${snapshot.dailyProgress}|${paletteKey}`;
+  const pageKey = `${snapshot.page}|${snapshot.totalPages}|${snapshot.pageProgress}|${paletteKey}`;
+
+  const needsDaily = dailyKey !== cachedDailyKey;
+  const needsPage = pageKey !== cachedPageKey;
+  if (!needsDaily && !needsPage) return cachedRings;
+
   try {
-    const files: Partial<WidgetRingArtwork> = {};
+    const files: WidgetRingArtwork = { ...cachedRings };
     const write = async (
       baseName: string,
       bytes: Uint8Array,
@@ -176,54 +179,66 @@ export async function ensureWidgetRingArtwork(
       await file.write(bytes);
       return file.uri;
     };
+
     for (const mode of ['light', 'dark'] as const) {
-      const rendered = renderRingFiles(snapshot, snapshot.palette[mode]);
-      if (mode === 'light') {
-        files.dailyRingLightUri = await write(
-          'widget-daily-ring-light.png',
-          rendered.daily,
-        );
-        files.notificationRingLightUri = await write(
-          'widget-notification-ring-light.png',
-          rendered.notification,
-        );
-        files.pageBadgeLightUri = await write(
-          'widget-page-badge-light.png',
-          rendered.pageBadge,
-        );
-        files.readingRingLightUri = await write(
-          'widget-reading-ring-light.png',
-          rendered.reading,
-        );
-        files.mushafRingLightUri = await write(
-          'widget-mushaf-ring-light.png',
-          rendered.mushaf,
-        );
-      } else {
-        files.dailyRingDarkUri = await write(
-          'widget-daily-ring-dark.png',
-          rendered.daily,
-        );
-        files.notificationRingDarkUri = await write(
-          'widget-notification-ring-dark.png',
-          rendered.notification,
-        );
-        files.pageBadgeDarkUri = await write(
-          'widget-page-badge-dark.png',
-          rendered.pageBadge,
-        );
-        files.readingRingDarkUri = await write(
-          'widget-reading-ring-dark.png',
-          rendered.reading,
-        );
-        files.mushafRingDarkUri = await write(
-          'widget-mushaf-ring-dark.png',
-          rendered.mushaf,
-        );
+      const theme = snapshot.palette[mode];
+      if (needsDaily) {
+        const rendered = renderDailyRingFiles(snapshot, theme);
+        if (mode === 'light') {
+          files.dailyRingLightUri = await write(
+            'widget-daily-ring-light.png',
+            rendered.daily,
+          );
+          files.notificationRingLightUri = await write(
+            'widget-notification-ring-light.png',
+            rendered.notification,
+          );
+        } else {
+          files.dailyRingDarkUri = await write(
+            'widget-daily-ring-dark.png',
+            rendered.daily,
+          );
+          files.notificationRingDarkUri = await write(
+            'widget-notification-ring-dark.png',
+            rendered.notification,
+          );
+        }
+      }
+      if (needsPage) {
+        const rendered = renderPageRingFiles(snapshot, theme);
+        if (mode === 'light') {
+          files.pageBadgeLightUri = await write(
+            'widget-page-badge-light.png',
+            rendered.pageBadge,
+          );
+          files.readingRingLightUri = await write(
+            'widget-reading-ring-light.png',
+            rendered.reading,
+          );
+          files.mushafRingLightUri = await write(
+            'widget-mushaf-ring-light.png',
+            rendered.mushaf,
+          );
+        } else {
+          files.pageBadgeDarkUri = await write(
+            'widget-page-badge-dark.png',
+            rendered.pageBadge,
+          );
+          files.readingRingDarkUri = await write(
+            'widget-reading-ring-dark.png',
+            rendered.reading,
+          );
+          files.mushafRingDarkUri = await write(
+            'widget-mushaf-ring-dark.png',
+            rendered.mushaf,
+          );
+        }
       }
     }
-    cachedRings = { ...EMPTY_RINGS, ...files };
-    cachedRingKey = key;
+
+    cachedRings = files;
+    cachedDailyKey = dailyKey;
+    cachedPageKey = pageKey;
     return cachedRings;
   } catch (error) {
     console.warn('Failed to render widget rings', error);

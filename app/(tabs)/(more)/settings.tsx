@@ -1070,7 +1070,7 @@ export default function SettingsScreen() {
             اختر الرواية
           </ThemedText>
           <ModalScrollView
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator
             contentContainerStyle={styles.sheetScrollContent}
           >
             <RiwayaSelector
@@ -1165,7 +1165,7 @@ export default function SettingsScreen() {
             {pickerTitle}
           </ThemedText>
           <ModalScrollView
-            showsVerticalScrollIndicator={false}
+            showsVerticalScrollIndicator
             contentContainerStyle={styles.sheetScrollContent}
           >
             {pickerOptions.map((option) => {

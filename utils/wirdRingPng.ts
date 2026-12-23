@@ -34,17 +34,35 @@ function decodeBase64(input: string): Uint8Array {
 
 let glyphCache: Record<
   string,
-  { w: number; h: number; alpha: Uint8Array }
+  { w: number; h: number; minY: number; maxY: number; alpha: Uint8Array }
 > | null = null;
 
 function getGlyph(char: string) {
   if (!glyphCache) {
     glyphCache = {};
     for (const [key, glyph] of Object.entries(RING_GLYPHS)) {
+      const alpha = decodeBase64(glyph.data);
+      let minY = glyph.height;
+      let maxY = -1;
+      for (let y = 0; y < glyph.height; y++) {
+        const rowOffset = y * glyph.width;
+        for (let x = 0; x < glyph.width; x++) {
+          if (alpha[rowOffset + x] > 8) {
+            if (y < minY) minY = y;
+            if (y > maxY) maxY = y;
+          }
+        }
+      }
+      if (maxY < minY) {
+        minY = 0;
+        maxY = glyph.height - 1;
+      }
       glyphCache[key] = {
         w: glyph.width,
         h: glyph.height,
-        alpha: decodeBase64(glyph.data),
+        minY,
+        maxY,
+        alpha,
       };
     }
   }
@@ -186,7 +204,13 @@ function drawCenteredText(
 
   const spacing = 1;
   let totalWidth = 0;
-  for (const item of glyphs) totalWidth += item.glyph.w + spacing;
+  let minInkY = Number.POSITIVE_INFINITY;
+  let maxInkY = Number.NEGATIVE_INFINITY;
+  for (const item of glyphs) {
+    totalWidth += item.glyph.w + spacing;
+    if (item.glyph.minY < minInkY) minInkY = item.glyph.minY;
+    if (item.glyph.maxY > maxInkY) maxInkY = item.glyph.maxY;
+  }
   totalWidth -= spacing;
   const baseHeight = glyphs[0].glyph.h;
   const scale = Math.min(
@@ -195,9 +219,12 @@ function drawCenteredText(
     maxHeight / baseHeight,
   );
   const width = totalWidth * scale;
-  const height = baseHeight * scale;
+  const inkCenterY =
+    Number.isFinite(minInkY) && Number.isFinite(maxInkY)
+      ? (minInkY + maxInkY + 1) / 2
+      : baseHeight / 2;
   const startX = cx - width / 2;
-  const topY = cy - height / 2;
+  const topY = cy - inkCenterY * scale;
 
   let cursor = 0;
   for (const { glyph } of glyphs) {
@@ -284,7 +311,7 @@ function encodeRgbaPng(buffer: Uint8Array, size: number): Uint8Array {
     raw[y * stride] = 0;
     raw.set(buffer.subarray(y * size * 4, (y + 1) * size * 4), y * stride + 1);
   }
-  const idat = zlibSync(raw, { level: 9 });
+  const idat = zlibSync(raw, { level: 1 });
 
   const signature = new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]);
   const chunks = [
@@ -361,7 +388,7 @@ export function renderRingPng(options: RingPngOptions): Uint8Array {
       buffer,
       size,
       cx,
-      cy + 1,
+      cy,
       options.text,
       hexToRgb(options.textColor ?? options.arcColor),
       options.maxTextWidth ?? 58,

@@ -5,7 +5,7 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { LayoutChangeEvent, StyleSheet, View } from 'react-native';
+import { LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
 
 import { FlashList, FlashListRef, ViewToken } from '@shopify/flash-list';
 import { useAtomValue, useSetAtom } from 'jotai/react';
@@ -21,8 +21,8 @@ import {
   type OrnamentChoice,
   type SurahNameFontId,
 } from 'open-quran-view/view/rn';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { GestureDetector, useTapGesture } from 'react-native-gesture-handler';
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
 
 import { type PaletteMode, resolveMushafSurface } from '@/constants';
 import {
@@ -33,10 +33,12 @@ import {
   useWebWordLongPress,
 } from '@/hooks';
 import {
+  ahkamPanelVisible,
   audioActiveAyah,
   audioActiveWord,
   audioAyahHighlightEnabled,
   audioPlayerVisible,
+  bottomMenuState,
   mushafAhkamEnabled,
   mushafContrast,
   mushafFontVariantByLayout,
@@ -44,8 +46,11 @@ import {
   mushafOrnamentStyle,
   mushafRiwaya,
   mushafSurahNameFont,
+  readerDisplayMode,
   topMenuState,
 } from '@/jotai/atoms';
+import { getAhkamAvailability } from '@/utils/ahkamCapability';
+import { sanitizeReaderDisplayMode } from '@/utils/displayMode';
 import { layoutDirectionStyle } from '@/utils/layoutDirection';
 import { getMushafHighlightColors } from '@/utils/mushafHighlight';
 import {
@@ -107,19 +112,44 @@ export function VerticalMushafList({
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const isAhkamVisible = useAtomValue(ahkamPanelVisible);
+  const showBottomMenu = useAtomValue(bottomMenuState);
+  const displayMode = sanitizeReaderDisplayMode(
+    useAtomValue(readerDisplayMode),
+  );
   const ayahHighlightEnabled = useAtomValue(audioAyahHighlightEnabled);
   const setShowTopMenu = useSetAtom(topMenuState);
   const handlePageTap = usePageTapHandler();
-  const pageTapGesture = useMemo(
-    () =>
-      Gesture.Tap()
-        .runOnJS(true)
-        .onEnd((_event, success) => {
-          if (success) handlePageTap();
-        }),
-    [handlePageTap],
+  const handlePageTapRef = useRef(handlePageTap);
+  handlePageTapRef.current = handlePageTap;
+  const pageTapConfig = useMemo(
+    () => ({
+      runOnJS: true,
+      onDeactivate: (event: { canceled: boolean }) => {
+        if (!event.canceled) {
+          handlePageTapRef.current();
+        }
+      },
+    }),
+    [],
   );
+  const pageTapGesture = useTapGesture(pageTapConfig);
   const layout = resolveMushafLayout(mushafRiwayaValue);
+  const hasBottomDock =
+    isAudioVisible ||
+    (isAhkamVisible &&
+      getAhkamAvailability(layout, ahkamEnabledValue) === 'available');
+  const isAndroidImmersive =
+    Platform.OS === 'android' && displayMode === 'immersive';
+  const needsBottomSafeArea =
+    !showBottomMenu && !hasBottomDock && !isAndroidImmersive;
+  const safeAreaEdges = useMemo<Edge[]>(
+    () => [
+      ...(isTemporaryNavigation ? [] : (['top'] as const)),
+      ...(needsBottomSafeArea ? (['bottom'] as const) : []),
+    ],
+    [isTemporaryNavigation, needsBottomSafeArea],
+  );
   const fontVariant = fontVariantByLayout[layout];
   const highlightedVerse = useMemo(
     () =>
@@ -258,7 +288,7 @@ export function VerticalMushafList({
     <>
       <SafeAreaView
         style={[styles.safeArea, { backgroundColor: pageBackground }]}
-        edges={isTemporaryNavigation ? [] : ['top']}
+        edges={safeAreaEdges}
       >
         <GestureDetector gesture={pageTapGesture}>
           <View style={styles.listContainer} onLayout={handleListLayout}>

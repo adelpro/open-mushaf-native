@@ -9,14 +9,17 @@ import {
   resolveMushafLayout,
 } from '../mushafLayout';
 
-const { mockLoadPage, mockSetDataBaseUrl } = vi.hoisted(() => ({
-  mockLoadPage: vi.fn().mockResolvedValue(null),
+const { mockGetFirstVerseOfPage, mockSetDataBaseUrl } = vi.hoisted(() => ({
+  mockGetFirstVerseOfPage: vi.fn().mockResolvedValue(null),
   mockSetDataBaseUrl: vi.fn(),
 }));
 
 vi.mock('open-quran-view/core', () => ({
-  loadPage: mockLoadPage,
   setDataBaseUrl: mockSetDataBaseUrl,
+}));
+
+vi.mock('open-quran-view/view/rn', () => ({
+  getFirstVerseOfPage: mockGetFirstVerseOfPage,
 }));
 
 describe('mushafLayout', () => {
@@ -43,17 +46,21 @@ describe('mushafLayout', () => {
   });
 
   it('prefetches valid N +/- 2 adjacent pages within bounds', () => {
-    mockLoadPage.mockClear();
+    mockGetFirstVerseOfPage.mockClear();
     prefetchAdjacentPages('hafs-tanzil-unicode', 1, 604);
-    expect(mockLoadPage.mock.calls.map((c) => c[1])).toEqual([2, 3]);
+    expect(mockGetFirstVerseOfPage.mock.calls.map((c) => c[0])).toEqual([2, 3]);
 
-    mockLoadPage.mockClear();
+    mockGetFirstVerseOfPage.mockClear();
     prefetchAdjacentPages('hafs-tanzil-unicode', 10, 604);
-    expect(mockLoadPage.mock.calls.map((c) => c[1])).toEqual([8, 9, 11, 12]);
+    expect(mockGetFirstVerseOfPage.mock.calls.map((c) => c[0])).toEqual([
+      8, 9, 11, 12,
+    ]);
 
-    mockLoadPage.mockClear();
+    mockGetFirstVerseOfPage.mockClear();
     prefetchAdjacentPages('hafs-tanzil-unicode', 604, 604);
-    expect(mockLoadPage.mock.calls.map((c) => c[1])).toEqual([602, 603]);
+    expect(mockGetFirstVerseOfPage.mock.calls.map((c) => c[0])).toEqual([
+      602, 603,
+    ]);
   });
 
   it('configures custom CDN base URL when EXPO_PUBLIC_QURAN_DATA_CDN is set', () => {

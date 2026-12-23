@@ -1,3 +1,4 @@
+import { unzlibSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 
 import { renderRingPng, renderWirdRingPng } from '@/utils/wirdRingPng';
@@ -84,5 +85,69 @@ describe('renderRingPng', () => {
     const c = renderRingPng({ ...base, text: '53' });
     expect(Buffer.from(a).equals(Buffer.from(b))).toBe(false);
     expect(Buffer.from(a).equals(Buffer.from(c))).toBe(false);
+  });
+
+  it('optically centers percentage digits vertically and horizontally inside the ring', () => {
+    const size = 256;
+    const png = renderRingPng({
+      size,
+      progress: 50,
+      radius: 40,
+      stroke: 9,
+      trackColor: '#E5DFD2',
+      arcColor: '#1E5243',
+      text: '50%',
+      textColor: '#FF00FF',
+      maxTextWidth: 112,
+      maxTextHeight: 68,
+      maxTextScale: 1.8,
+    });
+    // Extract IDAT chunk payload
+    const view = new DataView(png.buffer, png.byteOffset, png.byteLength);
+    let offset = 8;
+    let idat: Uint8Array = new Uint8Array(0);
+    while (offset < png.length) {
+      const length = view.getUint32(offset);
+      const type = String.fromCharCode(
+        png[offset + 4],
+        png[offset + 5],
+        png[offset + 6],
+        png[offset + 7],
+      );
+      if (type === 'IDAT') {
+        idat = png.subarray(offset + 8, offset + 8 + length);
+        break;
+      }
+      offset += 12 + length;
+    }
+    const raw = unzlibSync(idat);
+    const stride = size * 4 + 1;
+    let minX = size;
+    let maxX = -1;
+    let minY = size;
+    let maxY = -1;
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const idx = y * stride + 1 + x * 4;
+        // Match the magenta text pixels (#FF00FF) inside the inner ring
+        if (
+          raw[idx] > 200 &&
+          raw[idx + 1] < 50 &&
+          raw[idx + 2] > 200 &&
+          raw[idx + 3] > 128
+        ) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    expect(maxX).toBeGreaterThan(minX);
+    expect(maxY).toBeGreaterThan(minY);
+    const centerX = (minX + maxX) / 2;
+    const centerY = (minY + maxY) / 2;
+    expect(Math.abs(centerX - size / 2)).toBeLessThanOrEqual(2);
+    expect(Math.abs(centerY - size / 2)).toBeLessThanOrEqual(2);
   });
 });

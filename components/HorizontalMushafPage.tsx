@@ -17,9 +17,14 @@ import { useAudioPlayer } from 'expo-audio';
 import { useAtomValue, useSetAtom } from 'jotai/react';
 import { type WordClickedData } from 'open-quran-view/core';
 import { getAyahWordPosition, OpenQuranViewRN } from 'open-quran-view/view/rn';
-import { Gesture, GestureDetector } from 'react-native-gesture-handler';
-import Animated, { runOnJS, useAnimatedStyle } from 'react-native-reanimated';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import {
+  GestureDetector,
+  useExclusiveGestures,
+  useTapGesture,
+} from 'react-native-gesture-handler';
+import Animated, { useAnimatedStyle } from 'react-native-reanimated';
+import { type Edge, SafeAreaView } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 
 import {
   type PaletteMode,
@@ -39,11 +44,13 @@ import {
   useWebWordLongPress,
 } from '@/hooks';
 import {
+  ahkamPanelVisible,
   audioActiveAyah,
   audioActiveWord,
   audioAyahHighlightEnabled,
   audioPlayerVisible,
   bookViewMode,
+  bottomMenuState,
   flipSound,
   mushafAhkamEnabled,
   mushafContrast,
@@ -53,9 +60,12 @@ import {
   mushafRiwaya,
   mushafSurahNameFont,
   panGestureSensitivity,
+  readerDisplayMode,
   topMenuState,
 } from '@/jotai/atoms';
+import { getAhkamAvailability } from '@/utils/ahkamCapability';
 import { getPageAyahs, resolveEffectiveBookView } from '@/utils/bookView';
+import { sanitizeReaderDisplayMode } from '@/utils/displayMode';
 import { layoutDirectionStyle } from '@/utils/layoutDirection';
 import { getMushafHighlightColors } from '@/utils/mushafHighlight';
 import {
@@ -214,6 +224,11 @@ export function HorizontalMushafPage({
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
+  const isAhkamVisible = useAtomValue(ahkamPanelVisible);
+  const showBottomMenu = useAtomValue(bottomMenuState);
+  const displayMode = sanitizeReaderDisplayMode(
+    useAtomValue(readerDisplayMode),
+  );
   const ayahHighlightEnabled = useAtomValue(audioAyahHighlightEnabled);
   const setShowTopMenu = useSetAtom(topMenuState);
   const highlightedVerse = useMemo(
@@ -232,6 +247,24 @@ export function HorizontalMushafPage({
     [highlightedVerse, selectedAya.aya, selectedAya.surah, splitTafseerMode],
   );
   const layout = resolveMushafLayout(mushafRiwayaValue);
+  const hasBottomDock =
+    isAudioVisible ||
+    (isAhkamVisible &&
+      getAhkamAvailability(layout, ahkamEnabledValue) === 'available');
+  // In Android immersive mode the system navigation bar is hidden so the page
+  // can use the full bottom edge; in fullscreen mode (and iOS where the Home
+  // Indicator stays visible) keep bottom safe-area padding above the system bar.
+  const isAndroidImmersive =
+    Platform.OS === 'android' && displayMode === 'immersive';
+  const needsBottomSafeArea =
+    !showBottomMenu && !hasBottomDock && !isAndroidImmersive;
+  const safeAreaEdges = useMemo<Edge[]>(
+    () => [
+      ...(topOffset > 0 ? (['top'] as const) : []),
+      ...(needsBottomSafeArea ? (['bottom'] as const) : []),
+    ],
+    [needsBottomSafeArea, topOffset],
+  );
   const fontVariant = fontVariantByLayout[layout];
   const highlightedWords = useAudioHighlightedWords(
     ayahHighlightEnabled && isAudioVisible,
@@ -383,20 +416,27 @@ export function HorizontalMushafPage({
     effectivePanSensitivity,
   );
 
-  // Tap and pan live in one RNGH composition (T24): a JS Pressable above the
-  // detector never receives the touch, so the tap gesture toggles the menu.
+  // Tap and pan live in one native RNGH v3 composition (T24): a JS Pressable
+  // above the detector never receives the touch, so the tap gesture toggles the menu.
   const handlePageTap = usePageTapHandler();
-  const pageTapGesture = useMemo(
-    () =>
-      Gesture.Tap().onEnd((_event, success) => {
-        if (success) runOnJS(handlePageTap)();
-      }),
-    [handlePageTap],
+  const handlePageTapRef = useRef(handlePageTap);
+  handlePageTapRef.current = handlePageTap;
+  const triggerPageTap = useCallback(() => {
+    handlePageTapRef.current();
+  }, []);
+  const pageTapConfig = useMemo(
+    () => ({
+      onDeactivate: (event: { canceled: boolean }) => {
+        'worklet';
+        if (!event.canceled) {
+          scheduleOnRN(triggerPageTap);
+        }
+      },
+    }),
+    [triggerPageTap],
   );
-  const readerGesture = useMemo(
-    () => Gesture.Exclusive(panGestureHandler, pageTapGesture),
-    [panGestureHandler, pageTapGesture],
-  );
+  const pageTapGesture = useTapGesture(pageTapConfig);
+  const readerGesture = useExclusiveGestures(panGestureHandler, pageTapGesture);
 
   useEffect(() => {
     if (Platform.OS !== 'web') return;
@@ -468,10 +508,7 @@ export function HorizontalMushafPage({
           animatedStyle,
         ]}
       >
-        <SafeAreaView
-          style={styles.safeArea}
-          edges={topOffset > 0 ? ['top'] : []}
-        >
+        <SafeAreaView style={styles.safeArea} edges={safeAreaEdges}>
           <View ref={containerRef} style={styles.deckContainer}>
             <SharedFitScaleGroup
               requiredPages={activeSpreadPages}
@@ -487,7 +524,7 @@ export function HorizontalMushafPage({
 
                 return (
                   <View
-                    key={activeSpreadSlot.key}
+                    key={doublePageMode ? 'spread' : 'single'}
                     style={[styles.spreadLayer, styles.activeLayer]}
                   >
                     {doublePageMode && leftPage !== undefined ? (
@@ -624,10 +661,7 @@ export function HorizontalMushafPage({
         </View>
         <View style={[styles.spineDivider, { backgroundColor: spineColor }]} />
         <View style={styles.splitTafseerPane}>
-          <SafeAreaView
-            style={styles.safeArea}
-            edges={topOffset > 0 ? ['top'] : []}
-          >
+          <SafeAreaView style={styles.safeArea} edges={safeAreaEdges}>
             <SplitTafseerPane
               currentPage={currentPage}
               selectedAya={selectedAya}

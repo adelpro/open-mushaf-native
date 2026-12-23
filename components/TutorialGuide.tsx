@@ -225,9 +225,16 @@ export function TutorialGuide() {
     ONBOARDING_PALETTES[colorScheme === 'dark' ? 'dark' : 'light'];
   const metrics = getOnboardingMetrics(width);
   const isWide = metrics.layout === 'wide';
+  const footerHeight = 10 + 56 + Math.max(insets.bottom, isWide ? 20 : 22);
+  const topPadding = insets.top + 48;
+  const stackedCopyBudget = width < 360 ? 284 : 300;
+  const availableStackedHeroHeight = Math.max(
+    180,
+    height - topPadding - footerHeight - stackedCopyBudget - 24,
+  );
   const stackedStageHeight = Math.min(
     metrics.stageHeight,
-    Math.max(380, height * 0.55),
+    availableStackedHeroHeight,
   );
 
   const [step, setStep] = useState<OnboardingStep>(0);
@@ -484,9 +491,11 @@ export function TutorialGuide() {
       ? 44
       : 40
     : width < 360
-      ? 34
-      : 40;
-  const headlineLineHeight = Math.round(headlineSize * 1.22);
+      ? 30
+      : 36;
+  const headlineLineHeight = Math.round(headlineSize * 1.48);
+  const headlineLine2Size = Math.round(headlineSize * 0.82);
+  const headlineLine2LineHeight = Math.round(headlineLine2Size * 1.48);
 
   const mediaShadow = {
     shadowColor: palette.shadow,
@@ -498,12 +507,18 @@ export function TutorialGuide() {
 
   const renderStackedHero = () => {
     if (slide.id === 'discover' && slide.secondaryImage) {
-      const backHeight = metrics.stageWidth * 0.96;
+      const stageScale =
+        metrics.stageHeight > 0
+          ? Math.min(1, stackedStageHeight / metrics.stageHeight)
+          : 1;
+      const effectiveStageWidth = metrics.stageWidth * stageScale;
+      const backHeight = effectiveStageWidth * 0.96;
       const backWidth = backHeight * slide.portraitAspectRatio;
-      const frontHeight = metrics.stageWidth * 0.8;
+      const frontHeight = effectiveStageWidth * 0.8;
       const frontWidth = frontHeight * slide.portraitAspectRatio;
-      const backLeft = metrics.stageWidth * 0.023;
-      const frontLeft = backLeft + backWidth - metrics.stageWidth * 0.085;
+      const stageOffsetX = (metrics.stageWidth - effectiveStageWidth) / 2;
+      const backLeft = stageOffsetX + effectiveStageWidth * 0.023;
+      const frontLeft = backLeft + backWidth - effectiveStageWidth * 0.085;
 
       return (
         <View
@@ -567,20 +582,18 @@ export function TutorialGuide() {
       );
     }
 
-    const reservedHeight = slide.id === 'delivered' ? 344 : 352;
-    const maxSingleHeight = Math.max(
-      400,
-      height - reservedHeight - insets.top - insets.bottom,
-    );
     const baseImageHeight = Math.min(
       metrics.singleImageWidth / 0.6,
-      maxSingleHeight,
+      availableStackedHeroHeight,
     );
     const imageHeight = Math.min(
-      maxSingleHeight,
-      baseImageHeight * (slide.id === 'delivered' ? 1.06 : 1),
+      availableStackedHeroHeight,
+      baseImageHeight * (slide.id === 'delivered' ? 1.04 : 1),
     );
-    const imageWidth = imageHeight * slide.portraitAspectRatio;
+    const imageWidth = Math.min(
+      metrics.stageWidth,
+      imageHeight * slide.portraitAspectRatio,
+    );
 
     return (
       <View
@@ -855,8 +868,8 @@ export function TutorialGuide() {
                 style={[
                   styles.headlineLine2,
                   {
-                    fontSize: Math.round(headlineSize * 0.82),
-                    lineHeight: headlineLineHeight,
+                    fontSize: headlineLine2Size,
+                    lineHeight: headlineLine2LineHeight,
                   },
                 ]}
               >
@@ -881,6 +894,7 @@ export function TutorialGuide() {
         style={[
           styles.footer,
           {
+            backgroundColor: palette.background,
             paddingBottom: Math.max(insets.bottom, isWide ? 20 : 22),
             paddingLeft: (isWide ? 24 : 20) + insets.left,
             paddingRight: (isWide ? 24 : 20) + insets.right,
@@ -949,7 +963,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 12,
+    paddingBottom: 24,
   },
   slide: {
     width: '100%',
@@ -969,8 +983,8 @@ const styles = StyleSheet.create({
   skipText: {
     fontFamily: 'Tajawal_500Medium',
     fontSize: 15,
-    lineHeight: 20,
-    includeFontPadding: false,
+    lineHeight: 24,
+    paddingVertical: 2,
     writingDirection: 'rtl',
   },
   brandMark: {
@@ -995,6 +1009,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   imageCard: {
+    alignSelf: 'center',
     overflow: 'hidden',
     borderWidth: 1,
   },
@@ -1027,7 +1042,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
   },
   copyStacked: {
-    marginTop: 24,
+    marginTop: 18,
   },
   copyWide: {
     marginTop: 30,
@@ -1036,36 +1051,37 @@ const styles = StyleSheet.create({
   eyebrow: {
     fontFamily: 'Tajawal_500Medium',
     fontSize: 13,
-    lineHeight: 20,
-    includeFontPadding: false,
+    lineHeight: 24,
+    paddingVertical: 2,
     writingDirection: 'rtl',
   },
   headline: {
-    marginTop: 10,
+    marginTop: 6,
+    paddingVertical: 4,
     fontFamily: 'Amiri_700Bold',
     textAlign: 'right',
     writingDirection: 'rtl',
-    includeFontPadding: false,
   },
   headlineLine2: {
     fontFamily: 'Tajawal_700Bold',
     writingDirection: 'rtl',
   },
   body: {
-    marginTop: 12,
+    marginTop: 10,
+    paddingVertical: 4,
     fontFamily: 'Tajawal_400Regular',
     textAlign: 'right',
     writingDirection: 'rtl',
   },
   bodyStacked: {
     maxWidth: 380,
-    fontSize: 17,
-    lineHeight: 26,
+    fontSize: 16,
+    lineHeight: 28,
   },
   bodyWide: {
     maxWidth: 520,
     fontSize: 18,
-    lineHeight: 30,
+    lineHeight: 32,
   },
   footer: {
     width: '100%',
@@ -1101,8 +1117,8 @@ const styles = StyleSheet.create({
   ctaText: {
     fontFamily: 'Tajawal_500Medium',
     fontSize: 16,
-    lineHeight: 22,
-    includeFontPadding: false,
+    lineHeight: 26,
+    paddingVertical: 2,
     writingDirection: 'rtl',
   },
 });

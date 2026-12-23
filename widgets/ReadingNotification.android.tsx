@@ -61,7 +61,10 @@ const ReadingNotification = (
       contentAlignment="center"
       modifiers={[size(40, 40), background(theme.soft), cornerRadius(20)]}
     >
-      <Text color={theme.accent} style={{ fontSize: 11, fontWeight: '700' }}>
+      <Text
+        color={theme.accent}
+        style={{ fontSize: 11, fontWeight: '700', textAlign: 'center' }}
+      >
         {`\u2066${progress}%\u2069`}
       </Text>
     </Box>
@@ -97,7 +100,10 @@ const ReadingNotification = (
       contentAlignment="center"
       modifiers={[size(54, 54), background(theme.soft), cornerRadius(27)]}
     >
-      <Text color={theme.accent} style={{ fontSize: 14, fontWeight: '700' }}>
+      <Text
+        color={theme.accent}
+        style={{ fontSize: 14, fontWeight: '700', textAlign: 'center' }}
+      >
         {`\u2066${progress}%\u2069`}
       </Text>
     </Box>

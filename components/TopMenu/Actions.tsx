@@ -12,13 +12,17 @@ import { DotsThreeIcon } from '@/components/icons';
 import {
   ahkamPanelVisible,
   audioPlayerVisible,
-  bottomMenuState,
   mushafAhkamEnabled,
   mushafRiwaya,
   pinnedTopMenuActions,
+  readerDisplayMode,
   topMenuState,
 } from '@/jotai/atoms';
 import { getAhkamAvailability } from '@/utils/ahkamCapability';
+import {
+  getNextDisplayModeActionLabel,
+  sanitizeReaderDisplayMode,
+} from '@/utils/displayMode';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 
 import { executeTopMenuAction, renderTopMenuActionIcon } from './actionHelpers';
@@ -53,7 +57,8 @@ export function TopMenuActions({
   const pinnedIds = sanitizePinnedActions(rawPinned);
   const [audioVisible, setAudioVisible] = useAtom(audioPlayerVisible);
   const [ahkamVisible, setAhkamVisible] = useAtom(ahkamPanelVisible);
-  const [showBottomMenu, setBottomMenu] = useAtom(bottomMenuState);
+  const [rawDisplayMode, setDisplayMode] = useAtom(readerDisplayMode);
+  const displayMode = sanitizeReaderDisplayMode(rawDisplayMode);
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
   const ahkamEnabled = useAtomValue(mushafAhkamEnabled);
   const ahkamAvailability = getAhkamAvailability(
@@ -71,7 +76,11 @@ export function TopMenuActions({
         const isActive =
           (id === 'audio' && audioVisible) ||
           (id === 'ahkam' && ahkamVisible && !isAhkamUnavailable) ||
-          (id === 'fullscreen' && !showBottomMenu);
+          (id === 'fullscreen' && displayMode !== 'normal');
+        const accessibilityLabel =
+          id === 'fullscreen'
+            ? getNextDisplayModeActionLabel(displayMode)
+            : meta.label;
 
         return (
           <Pressable
@@ -79,7 +88,8 @@ export function TopMenuActions({
             onPress={() =>
               executeTopMenuAction(id, {
                 dismissTopMenu: dismiss,
-                setBottomMenu,
+                displayMode,
+                setDisplayMode,
                 setAudioVisible,
                 setAhkamVisible,
                 ahkamAvailability,
@@ -88,7 +98,7 @@ export function TopMenuActions({
             }
             hitSlop={4}
             accessibilityRole="button"
-            accessibilityLabel={meta.label}
+            accessibilityLabel={accessibilityLabel}
             accessibilityHint={
               isAhkamUnavailable
                 ? 'اضغط لمعرفة سبب عدم توفر دليل الأحكام'
@@ -120,7 +130,7 @@ export function TopMenuActions({
             {renderTopMenuActionIcon(id, {
               size: ICON_SIZE,
               color: theme.iconColor,
-              showBottomMenu,
+              displayMode,
               audioVisible,
               ahkamVisible,
               ahkamAvailability,

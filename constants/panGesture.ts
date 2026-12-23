@@ -19,11 +19,17 @@ export const PAN_GESTURE_CONFIG = {
   SPRING_DAMPING: 20,
   SPRING_STIFFNESS: 90,
 
+  // Minimum horizontal flick velocity (px/s) and distance (px) that commits
+  // a quick page turn even if total drag distance is below the slow-drag threshold.
+  FLICK_VELOCITY_X: 400,
+  FLICK_MIN_DISTANCE_X: 24,
+
   // Force activation of pan when X travels past these bounds
   ACTIVATION_OFFSET_X: [-10, 10] as [number, number],
 
-  // Fail horizontal pan if Y travels past these bounds
-  FAIL_OFFSET_Y: [-20, 20] as [number, number],
+  // Fail horizontal pan only on clearly vertical drags so natural thumb arcs
+  // still register as page swipes.
+  FAIL_OFFSET_Y: [-48, 48] as [number, number],
 };
 
 /**

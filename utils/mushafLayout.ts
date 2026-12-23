@@ -1,8 +1,5 @@
-import {
-  loadPage,
-  type MushafLayout,
-  setDataBaseUrl,
-} from 'open-quran-view/core';
+import { type MushafLayout, setDataBaseUrl } from 'open-quran-view/core';
+import { getFirstVerseOfPage } from 'open-quran-view/view/rn';
 
 import { getMushafEdition } from '@/constants/riwayas';
 import { type SelectedMushafRiwaya } from '@/types/riwaya';
@@ -58,7 +55,9 @@ export function prefetchAdjacentPages(
   for (const offset of offsets) {
     const page = currentPage + offset;
     if (page >= 1 && page <= totalPages) {
-      void loadPage(layout, page).catch(() => undefined);
+      // Warm the RN view bundle's own pageCache/archiveCache (not open-quran-view/core's
+      // separate HTTP cache) so OpenQuranViewRN renders adjacent pages immediately.
+      void getFirstVerseOfPage(page, layout).catch(() => undefined);
     }
   }
 }

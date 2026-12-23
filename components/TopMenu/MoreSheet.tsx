@@ -17,14 +17,19 @@ import {
   ahkamPanelVisible,
   audioPlayerVisible,
   bookViewMode,
-  bottomMenuState,
   mushafAhkamEnabled,
   mushafRiwaya,
   pinnedTopMenuActions,
+  readerDisplayMode,
   topMenuState,
 } from '@/jotai/atoms';
 import { getAhkamAvailability } from '@/utils/ahkamCapability';
 import { BOOK_VIEW_LABELS, BOOK_VIEW_MODES } from '@/utils/bookView';
+import {
+  getDisplayModeShortLabel,
+  getNextDisplayModeActionLabel,
+  sanitizeReaderDisplayMode,
+} from '@/utils/displayMode';
 import { resolveMushafLayout } from '@/utils/mushafLayout';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
 
@@ -56,7 +61,8 @@ export function TopMenuMoreSheet({
   const progressValue = useDailyProgress();
   const { isSpread: canUseWideLayout } = useResponsiveLayout();
   const [bookViewModeValue, setBookViewModeValue] = useAtom(bookViewMode);
-  const [showBottomMenu, setBottomMenu] = useAtom(bottomMenuState);
+  const [rawDisplayMode, setDisplayMode] = useAtom(readerDisplayMode);
+  const displayMode = sanitizeReaderDisplayMode(rawDisplayMode);
   const [audioVisible, setAudioVisible] = useAtom(audioPlayerVisible);
   const [ahkamVisible, setAhkamVisible] = useAtom(ahkamPanelVisible);
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
@@ -81,12 +87,13 @@ export function TopMenuMoreSheet({
 
   const resolveLabel = (id: TopMenuActionId, defaultLabel: string) => {
     if (id === 'fullscreen') {
-      return showBottomMenu ? 'وضع ملء الشاشة' : 'إظهار الشريط السفلي';
+      return getNextDisplayModeActionLabel(displayMode);
     }
     return defaultLabel;
   };
 
   const resolveValueText = (id: TopMenuActionId): string | null => {
+    if (id === 'fullscreen') return getDisplayModeShortLabel(displayMode);
     if (id === 'tracker') return progressPercent;
     if (id === 'audio' && audioVisible) return 'قيد التشغيل';
     if (id === 'ahkam' && ahkamAvailability === 'unsupported') {
@@ -175,7 +182,8 @@ export function TopMenuMoreSheet({
                   onPress={() =>
                     executeTopMenuAction(action.id, {
                       dismissTopMenu,
-                      setBottomMenu,
+                      displayMode,
+                      setDisplayMode,
                       setAudioVisible,
                       setAhkamVisible,
                       ahkamAvailability,
@@ -210,7 +218,7 @@ export function TopMenuMoreSheet({
                     {renderTopMenuActionIcon(action.id, {
                       size: 20,
                       color: theme.iconColor,
-                      showBottomMenu,
+                      displayMode,
                       audioVisible,
                       ahkamVisible,
                       ahkamAvailability,

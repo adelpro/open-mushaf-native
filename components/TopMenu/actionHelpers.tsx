@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 
 import { router } from 'expo-router';
 import * as Progress from 'react-native-progress';
@@ -7,6 +7,7 @@ import * as Progress from 'react-native-progress';
 import type { AhkamUnavailableReason } from '@/components/AhkamUnavailableModal';
 import {
   ArrowsInSimpleIcon,
+  ArrowsOutIcon,
   ArrowsOutSimpleIcon,
   BookmarkSimpleIcon,
   CheckIcon,
@@ -16,13 +17,21 @@ import {
   PaletteIcon,
 } from '@/components/icons';
 import type { AhkamAvailability } from '@/utils/ahkamCapability';
+import {
+  enterWebFullscreen,
+  exitWebFullscreen,
+  nextReaderDisplayMode,
+  type ReaderDisplayMode,
+  sanitizeReaderDisplayMode,
+} from '@/utils/displayMode';
 
 import type { TopMenuActionId } from './actionsRegistry';
 import { styles } from './styles';
 
 interface ExecuteActionDeps {
   dismissTopMenu: (visible: boolean) => void;
-  setBottomMenu: React.Dispatch<React.SetStateAction<boolean>>;
+  displayMode: ReaderDisplayMode;
+  setDisplayMode: React.Dispatch<React.SetStateAction<ReaderDisplayMode>>;
   setAudioVisible: React.Dispatch<React.SetStateAction<boolean>>;
   setAhkamVisible: React.Dispatch<React.SetStateAction<boolean>>;
   ahkamAvailability: AhkamAvailability;
@@ -35,7 +44,8 @@ export function executeTopMenuAction(
   id: TopMenuActionId,
   {
     dismissTopMenu,
-    setBottomMenu,
+    displayMode,
+    setDisplayMode,
     setAudioVisible,
     setAhkamVisible,
     ahkamAvailability,
@@ -46,9 +56,18 @@ export function executeTopMenuAction(
   onBeforeExecute?.();
   dismissTopMenu(false);
   switch (id) {
-    case 'fullscreen':
-      setBottomMenu((prev) => !prev);
+    case 'fullscreen': {
+      const nextMode = nextReaderDisplayMode(displayMode);
+      setDisplayMode(nextMode);
+      if (Platform.OS === 'web') {
+        if (nextMode === 'immersive') {
+          void enterWebFullscreen();
+        } else {
+          void exitWebFullscreen();
+        }
+      }
       break;
+    }
     case 'tracker':
       router.push('/tracker');
       break;
@@ -77,7 +96,7 @@ export function executeTopMenuAction(
 interface RenderActionIconOptions {
   size: number;
   color: string;
-  showBottomMenu: boolean;
+  displayMode: ReaderDisplayMode;
   audioVisible: boolean;
   ahkamVisible: boolean;
   ahkamAvailability: AhkamAvailability;
@@ -91,7 +110,7 @@ export function renderTopMenuActionIcon(
   {
     size,
     color,
-    showBottomMenu,
+    displayMode,
     audioVisible,
     ahkamVisible,
     ahkamAvailability,
@@ -100,12 +119,16 @@ export function renderTopMenuActionIcon(
   }: RenderActionIconOptions,
 ): React.ReactNode {
   switch (id) {
-    case 'fullscreen':
-      return showBottomMenu ? (
-        <ArrowsOutSimpleIcon size={size} color={color} />
-      ) : (
-        <ArrowsInSimpleIcon size={size} color={color} />
-      );
+    case 'fullscreen': {
+      const mode = sanitizeReaderDisplayMode(displayMode);
+      if (mode === 'normal') {
+        return <ArrowsOutSimpleIcon size={size} color={color} />;
+      }
+      if (mode === 'fullscreen') {
+        return <ArrowsOutIcon size={size} color={color} />;
+      }
+      return <ArrowsInSimpleIcon size={size} color={color} />;
+    }
     case 'tracker':
       return (
         <View style={styles.progressContainer}>

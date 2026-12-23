@@ -1,7 +1,7 @@
 import { DEFAULT_PAPER } from '@/constants/Colors';
 
 export const STATE_SCHEMA_VERSION_KEY = 'StateSchemaVersion';
-export const CURRENT_STATE_SCHEMA_VERSION = 4;
+export const CURRENT_STATE_SCHEMA_VERSION = 5;
 
 export interface KeyValueStorageAdapter {
   getItem(key: string): string | null;
@@ -84,6 +84,21 @@ export const DEFAULT_MIGRATIONS: Record<number, StateMigration> = {
   4: (storage) => {
     storage.removeItem('AppearanceHighContrast');
     storage.removeItem('LiveReadingEnabled');
+  },
+  // v4 -> v5: promote legacy boolean BottomMenuState into the 3-state
+  // ReaderDisplayMode ('normal' | 'fullscreen' | 'immersive').
+  5: (storage) => {
+    if (storage.getItem('ReaderDisplayMode') !== null) return;
+    const rawBottomMenu = storage.getItem('BottomMenuState');
+    if (rawBottomMenu === null) return;
+    try {
+      const parsed: unknown = JSON.parse(rawBottomMenu);
+      if (parsed === false) {
+        storage.setItem('ReaderDisplayMode', JSON.stringify('fullscreen'));
+      }
+    } catch {
+      // Leave default 'normal' when unparseable.
+    }
   },
 };
 

@@ -20,6 +20,10 @@ import {
   DEFAULT_AUDIO_STREAM_QUALITY,
 } from '@/utils/audioQuality';
 import { type BookViewMode, DEFAULT_BOOK_VIEW_MODE } from '@/utils/bookView';
+import {
+  isBottomMenuVisibleForMode,
+  type ReaderDisplayMode,
+} from '@/utils/displayMode';
 
 import { createAtomWithStorage } from './createAtomWithStorage';
 
@@ -45,9 +49,19 @@ export const mushafFontVariantByLayout = createAtomWithStorage<
   Record<string, string>
 >('MushafFontVariantByLayout', {});
 
-export const bottomMenuState = createAtomWithStorage<boolean>(
-  'BottomMenuState',
-  true,
+export const readerDisplayMode = createAtomWithStorage<ReaderDisplayMode>(
+  'ReaderDisplayMode',
+  'normal',
+);
+
+export const bottomMenuState = atom(
+  (get) => isBottomMenuVisibleForMode(get(readerDisplayMode)),
+  (_get, set, update: boolean | ((prev: boolean) => boolean)) => {
+    const prevVisible = isBottomMenuVisibleForMode(_get(readerDisplayMode));
+    const nextVisible =
+      typeof update === 'function' ? update(prevVisible) : update;
+    set(readerDisplayMode, nextVisible ? 'normal' : 'fullscreen');
+  },
 );
 export const advancedSearch = createAtomWithStorage<boolean>(
   'AdvancedSearch',

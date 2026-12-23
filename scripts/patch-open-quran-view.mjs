@@ -7,7 +7,8 @@ const root = path.resolve(scriptDir, '..');
 const packageDir = path.join(root, 'node_modules', 'open-quran-view');
 const packageJsonPath = path.join(packageDir, 'package.json');
 const targetPath = path.join(packageDir, 'dist', 'view', 'rn', 'index.js');
-const PATCH_MARKER = 'PATCHED_CONTIGUOUS_VERSE_HIGHLIGHT';
+const PATCH_MARKER = 'PATCHED_OPEN_QURAN_VIEW_V2';
+const LEGACY_PATCH_MARKER = 'PATCHED_CONTIGUOUS_VERSE_HIGHLIGHT';
 const EXPECTED_VERSION = '1.1.0-rc.1';
 
 if (!fs.existsSync(targetPath)) {
@@ -31,7 +32,7 @@ if (pkg.version !== EXPECTED_VERSION) {
 
 let source = fs.readFileSync(targetPath, 'utf8');
 if (source.includes(PATCH_MARKER)) {
-  console.log('[patch-open-quran-view] Already patched.');
+  console.log('[patch-open-quran-view] Already patched (v2).');
   process.exit(0);
 }
 
@@ -51,9 +52,11 @@ function replaceFunction(startMarker, endMarker, replacement, label) {
   source = source.slice(0, start) + replacement + source.slice(end);
 }
 
+const hadLegacyPatch = source.includes(LEGACY_PATCH_MARKER);
+
 // 1) WordRun accepts a per-word layout callback so WordRow can paint a single
 // contiguous verse highlight behind every word of the ayah.
-{
+if (!hadLegacyPatch) {
   const start = source.indexOf('function WordRun({');
   const end = source.indexOf('function wordFamily', start);
   if (start === -1 || end === -1) throw new Error('Missing WordRun');
@@ -176,6 +179,8 @@ replaceFunction(
 
 // 3) Justified lines: keep the flex row layout intact and paint a measured
 // backdrop behind consecutive highlighted verse words, spanning the gaps.
+// Only attach per-word onLayout when a verse highlight is active so normal
+// reading and MeasureLines avoid hundreds of unnecessary layout callbacks.
 const wordRowReplacement = `function WordRow({
   words,
   mushafLayout,
@@ -195,10 +200,11 @@ const wordRowReplacement = `function WordRow({
   justify = true,
   onLayout
 }) {
+  // ${LEGACY_PATCH_MARKER}
   // ${PATCH_MARKER}
   const layoutsRef = React.useRef({});
   const [, setLayoutTick] = React.useState(0);
-  const hasVerse = highlightedVerse != null;
+  const hasVerse = interactive && highlightedVerse != null;
   const handleWordLayout = (wordId, layout) => {
     const previous = layoutsRef.current[wordId];
     if (previous &&
@@ -299,7 +305,7 @@ const wordRowReplacement = `function WordRow({
           color,
           fontSize,
           numberingSystem,
-          onWordLayout: handleWordLayout
+          onWordLayout: hasVerse ? handleWordLayout : void 0
         }, \`\${word.id}:\${index}\`))
       ]
     }
@@ -316,9 +322,10 @@ replaceFunction(
 
 // 4) Load pack.zip archives via fetch on Web and http(s)/root-relative URIs
 // because expo-file-system's File class is unsupported on Web.
-source = replaceOnce(
-  source,
-  `async function readAssetBytes(assetModule) {
+if (!hadLegacyPatch) {
+  source = replaceOnce(
+    source,
+    `async function readAssetBytes(assetModule) {
   if (assetModule instanceof Uint8Array) return assetModule;
   if (assetModule instanceof ArrayBuffer) return new Uint8Array(assetModule);
   const asset = Asset.fromModule(assetModule);
@@ -327,7 +334,7 @@ source = replaceOnce(
   const buffer = await new File(uri).arrayBuffer();
   return new Uint8Array(buffer);
 }`,
-  `async function readAssetBytes(assetModule) {
+    `async function readAssetBytes(assetModule) {
   if (assetModule instanceof Uint8Array) return assetModule;
   if (assetModule instanceof ArrayBuffer) return new Uint8Array(assetModule);
   const asset = Asset.fromModule(assetModule);
@@ -348,10 +355,208 @@ source = replaceOnce(
   const buffer = await new File(uri).arrayBuffer();
   return new Uint8Array(buffer);
 }`,
-  'readAssetBytes',
+    'readAssetBytes',
+  );
+}
+
+// 5) Synchronously return prefetched/cached pages in usePageData so page flips
+// never flash a loading spinner when pageCache already holds the target page.
+const usePageDataReplacement = `function usePageData(layout, page) {
+  const cacheKey = \`\${layout}:\${page}\`;
+  const syncCached = pageCache.get(cacheKey) ?? null;
+  const [state, setState] = useState(() => ({
+    key: cacheKey,
+    data: syncCached,
+    loading: !syncCached,
+    error: null
+  }));
+  const cancelRef = useRef(0);
+  const load = useCallback(() => {
+    const token = ++cancelRef.current;
+    const cached = pageCache.get(cacheKey);
+    if (cached) {
+      setState((prev) =>
+        prev.key === cacheKey && prev.data === cached && !prev.loading && !prev.error
+          ? prev
+          : { key: cacheKey, data: cached, loading: false, error: null }
+      );
+      return;
+    }
+    setState((prev) => ({ ...prev, key: cacheKey, loading: true, error: null }));
+    getPageFromJson(layout, page).then((data) => {
+      if (token === cancelRef.current) {
+        setState({ key: cacheKey, data, loading: false, error: null });
+      }
+    }).catch((err) => {
+      if (token === cancelRef.current) {
+        setState({
+          key: cacheKey,
+          data: null,
+          loading: false,
+          error: err instanceof Error ? err : new Error(String(err))
+        });
+      }
+    });
+  }, [cacheKey, layout, page]);
+  useEffect(() => {
+    load();
+  }, [load]);
+  if (syncCached) {
+    return { data: syncCached, loading: false, error: null };
+  }
+  return {
+    data: state.key === cacheKey ? state.data : null,
+    loading: state.key === cacheKey ? state.loading : true,
+    error: state.key === cacheKey ? state.error : null
+  };
+}
+
+`;
+replaceFunction(
+  'function usePageData(layout, page) {',
+  '// src/view/rn/hooks/use-bismillah.ts',
+  usePageDataReplacement,
+  'usePageData',
+);
+
+// 6) Keep global-font layouts ready synchronously across page turns instead of
+// resetting fontsState.ready to false on every page change.
+const useFontsReplacement = `var readyFontKeys = /* @__PURE__ */ new Set();
+function useFonts(layout, page, variant, surahNameFont) {
+  const isGlobal = usesGlobalFont(layout);
+  const fontKey = isGlobal
+    ? \`\${layout}:\${variant ?? ""}:\${surahNameFont ?? ""}\`
+    : \`\${layout}:\${page}:\${variant ?? ""}:\${surahNameFont ?? ""}\`;
+  const isSyncReady = readyFontKeys.has(fontKey);
+  const [state, setState] = useState2(() => ({
+    key: fontKey,
+    ready: isSyncReady,
+    error: null
+  }));
+  useEffect2(() => {
+    if (readyFontKeys.has(fontKey)) {
+      setState((prev) =>
+        prev.key === fontKey && prev.ready && !prev.error
+          ? prev
+          : { key: fontKey, ready: true, error: null }
+      );
+      return;
+    }
+    let cancelled = false;
+    setState({ key: fontKey, ready: false, error: null });
+    (async () => {
+      try {
+        await loadFont(layout, isGlobal ? 1 : page, variant);
+        await loadBismillahFont(layout);
+        await loadSurahNameFont(surahNameFont);
+        if (getLayout(layout)?.fonts.ayah) {
+          await loadAyatMarkerFont(layout);
+        }
+        readyFontKeys.add(fontKey);
+        if (!cancelled) {
+          setState({ key: fontKey, ready: true, error: null });
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setState({
+            key: fontKey,
+            ready: false,
+            error: err instanceof Error ? err : new Error(String(err))
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [fontKey, isGlobal, layout, page, variant, surahNameFont]);
+  if (isSyncReady) {
+    return { ready: true, error: null };
+  }
+  return {
+    ready: state.key === fontKey ? state.ready : false,
+    error: state.key === fontKey ? state.error : null
+  };
+}
+
+`;
+replaceFunction(
+  'function useFonts(layout, page, variant, surahNameFont) {',
+  '// src/view/rn/measure-lines.tsx',
+  useFontsReplacement,
+  'useFonts',
+);
+
+// 7) Cache measured fitScale per measureKey and trim MeasureLines fallback
+// timeout from 1500ms to 300ms so revisiting pages renders in 0ms and initial
+// page measurements never stall for 1.5s.
+source = replaceOnce(
+  source,
+  'var FALLBACK_MS = 1500;',
+  'var FALLBACK_MS = 300;\nvar fitScaleCache = /* @__PURE__ */ new Map();',
+  'FALLBACK_MS',
+);
+
+source = replaceOnce(
+  source,
+  `  const [measuredFitScale, setMeasuredFitScale] = useState3(1);
+  const fitScale = typeof fitScaleOverride === "number" ? fitScaleOverride : measuredFitScale;
+  const [fitKey, setFitKey] = useState3(null);`,
+  `  const [measuredFitScale, setMeasuredFitScale] = useState3(1);
+  const [fitKey, setFitKey] = useState3(null);`,
+  'OpenQuranViewRN fitScale state',
+);
+
+source = replaceOnce(
+  source,
+  `  const baseFontSize = (textLineHeight ?? pageLayout?.metrics.lineHeight ?? 24) / 1.42;
+  const fontSize = baseFontSize * fitScale;
+  const measureKey = \`\${mushafLayout}:\${page}:\${effectiveVariant ?? ""}:\${Math.round(baseFontSize)}\`;
+  const hasFit = fitKey === measureKey;
+  const isReady = !isLoading && hasFit;
+  const handleFitScale = useCallback3(
+    (scale) => {
+      setMeasuredFitScale(scale);
+      setFitKey(measureKey);
+      onFitScale?.(scale);
+    },
+    [measureKey, onFitScale]
+  );`,
+  `  const baseFontSize = (textLineHeight ?? pageLayout?.metrics.lineHeight ?? 24) / 1.42;
+  const measureKey = \`\${mushafLayout}:\${page}:\${effectiveVariant ?? ""}:\${Math.round(baseFontSize)}\`;
+  const cachedFitScale = fitScaleCache.get(measureKey);
+  const resolvedMeasuredFitScale = cachedFitScale !== void 0 ? cachedFitScale : measuredFitScale;
+  const fitScale = typeof fitScaleOverride === "number" ? fitScaleOverride : resolvedMeasuredFitScale;
+  const fontSize = baseFontSize * fitScale;
+  const hasFit = cachedFitScale !== void 0 || fitKey === measureKey || typeof fitScaleOverride === "number";
+  const isReady = !isLoading && hasFit;
+  useEffect4(() => {
+    if (cachedFitScale !== void 0) {
+      onFitScale?.(cachedFitScale);
+    }
+  }, [cachedFitScale, measureKey, onFitScale]);
+  const handleFitScale = useCallback3(
+    (scale) => {
+      fitScaleCache.set(measureKey, scale);
+      setMeasuredFitScale(scale);
+      setFitKey(measureKey);
+      onFitScale?.(scale);
+    },
+    [measureKey, onFitScale]
+  );`,
+  'OpenQuranViewRN fitScaleCache',
+);
+
+source = replaceOnce(
+  source,
+  `        !isLoading && pageLayout && /* @__PURE__ */ jsx6(
+          MeasureLines,`,
+  `        !isLoading && pageLayout && !hasFit && /* @__PURE__ */ jsx6(
+          MeasureLines,`,
+  'OpenQuranViewRN skip MeasureLines when cached',
 );
 
 fs.writeFileSync(targetPath, source);
 console.log(
-  '[patch-open-quran-view] Patched contiguous verse highlight in open-quran-view.',
+  '[patch-open-quran-view] Patched contiguous verse highlight and RN page load performance in open-quran-view.',
 );

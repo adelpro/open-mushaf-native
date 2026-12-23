@@ -158,6 +158,16 @@ describe('runStateMigrations', () => {
     expect(storage.getItem('LiveReadingEnabled')).toBeNull();
   });
 
+  it('promotes legacy BottomMenuState=false to ReaderDisplayMode=fullscreen during 4 -> 5 migration', () => {
+    const storage = createMemoryStorage({
+      [STATE_SCHEMA_VERSION_KEY]: '4',
+      BottomMenuState: 'false',
+    });
+
+    expect(runStateMigrations(storage)).toBe(CURRENT_STATE_SCHEMA_VERSION);
+    expect(storage.getItem('ReaderDisplayMode')).toBe('"fullscreen"');
+  });
+
   it('is idempotent when already at CURRENT_STATE_SCHEMA_VERSION', () => {
     const storage = createMemoryStorage({
       [STATE_SCHEMA_VERSION_KEY]: String(CURRENT_STATE_SCHEMA_VERSION),

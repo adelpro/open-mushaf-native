@@ -25,8 +25,9 @@ export interface TopMenuActionDefinition {
 export const TOP_MENU_ACTIONS: readonly TopMenuActionDefinition[] = [
   {
     id: 'fullscreen',
-    label: 'وضع ملء الشاشة',
-    accessibilityHint: 'اضغط للتبديل بين وضع ملء الشاشة وإظهار الشريط السفلي',
+    label: 'وضع العرض',
+    accessibilityHint:
+      'اضغط للتبديل بين الوضع العادي ووضع ملء الشاشة والوضع الغامر',
   },
   {
     id: 'tracker',

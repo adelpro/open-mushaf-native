@@ -11,6 +11,7 @@ export { ArrowsClockwiseIcon } from 'phosphor-react-native/src/icons/ArrowsClock
 export { ArrowsDownUpIcon } from 'phosphor-react-native/src/icons/ArrowsDownUp';
 export { ArrowsInSimpleIcon } from 'phosphor-react-native/src/icons/ArrowsInSimple';
 export { ArrowsLeftRightIcon } from 'phosphor-react-native/src/icons/ArrowsLeftRight';
+export { ArrowsOutIcon } from 'phosphor-react-native/src/icons/ArrowsOut';
 export { ArrowsOutSimpleIcon } from 'phosphor-react-native/src/icons/ArrowsOutSimple';
 export { ArrowUpRightIcon } from 'phosphor-react-native/src/icons/ArrowUpRight';
 export { BellIcon } from 'phosphor-react-native/src/icons/Bell';
