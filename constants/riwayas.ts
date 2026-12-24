@@ -57,7 +57,7 @@ export const RIWAYAT_LIST: readonly Riwaya[] = RIWAYAS.map(
 
 /**
  * Interactive Mushaf reading editions bundled for React Native + Web in
- * `open-quran-view@1.1.0-rc.2` (all 9 layouts ship as compressed per-page packs).
+ * `open-quran-view@1.2.0` (all 9 layouts ship as compressed per-page packs).
  */
 export const MUSHAF_EDITIONS = [
   {
