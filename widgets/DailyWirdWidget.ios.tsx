@@ -42,8 +42,6 @@ const INITIAL_PROPS: DailyWirdWidgetProps = {
   artwork: INITIAL_ARTWORK,
 };
 
-const EMPTY_WEEK = [false, false, false, false, false, false, false];
-
 const DailyWirdWidget = (
   props: DailyWirdWidgetProps,
   environment: WidgetEnvironment,
@@ -55,7 +53,7 @@ const DailyWirdWidget = (
   const weekDays =
     Array.isArray(props.weekDays) && props.weekDays.length === 7
       ? props.weekDays
-      : EMPTY_WEEK;
+      : [false, false, false, false, false, false, false];
   const weekFraction = Math.max(
     0,
     Math.min(1, (props.weekCompletedDays || 0) / 7),

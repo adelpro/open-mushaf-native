@@ -43,8 +43,14 @@ export const useUpdateWidgets = () => {
         toDailyWirdProps(
           snapshot,
           artwork,
-          rings.dailyRingLightUri,
-          rings.dailyRingDarkUri,
+          // Android draws the daily ring on the plain widget background (no
+          // panel), so it uses the accent-on-background ring artwork.
+          Platform.OS === 'android'
+            ? rings.notificationRingLightUri
+            : rings.dailyRingLightUri,
+          Platform.OS === 'android'
+            ? rings.notificationRingDarkUri
+            : rings.dailyRingDarkUri,
         ),
       );
       ContinueReadingWidget.updateSnapshot(

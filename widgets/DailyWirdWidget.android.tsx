@@ -1,5 +1,3 @@
-import { Fragment } from 'react';
-
 import {
   Box,
   Column,
@@ -12,9 +10,7 @@ import {
 import {
   background,
   cornerRadius,
-  fillMaxHeight,
   fillMaxSize,
-  fillMaxWidth,
   height,
   openURL,
   padding,
@@ -43,8 +39,10 @@ const INITIAL_PROPS: DailyWirdWidgetProps = {
   artwork: INITIAL_ARTWORK,
 };
 
-const EMPTY_WEEK = [false, false, false, false, false, false, false];
-
+// Widget functions are serialized and run in an isolated runtime: every
+// helper/constant must live inside the function body. Glance also caps
+// Row/Column at 10 children, so the 7 week dots are spaced with per-dot
+// padding instead of Spacer siblings.
 const DailyWirdWidget = (
   props: DailyWirdWidgetProps,
   environment: WidgetEnvironment,
@@ -57,7 +55,7 @@ const DailyWirdWidget = (
   const weekDays =
     Array.isArray(props.weekDays) && props.weekDays.length === 7
       ? props.weekDays
-      : EMPTY_WEEK;
+      : [false, false, false, false, false, false, false];
   const weekFraction = Math.max(
     0,
     Math.min(1, (props.weekCompletedDays || 0) / 7),
@@ -78,27 +76,26 @@ const DailyWirdWidget = (
       ]}
     >
       <Column
-        horizontalAlignment="end"
+        horizontalAlignment="center"
         verticalAlignment="center"
-        modifiers={[width(118), padding(4, 0, 8, 0)]}
+        modifiers={[width(150), padding(12, 0, 12, 0)]}
       >
         <Text
           color={theme.text}
           maxLines={1}
-          style={{ fontSize: 11.5, fontWeight: '700', textAlign: 'right' }}
-          modifiers={[width(110)]}
+          style={{ fontSize: 12, fontWeight: '700', textAlign: 'center' }}
+          modifiers={[width(126), padding(0, 4, 0, 4)]}
         >
           هذا الأسبوع
         </Text>
-        <Spacer modifiers={[height(10)]} />
-        <Row
-          horizontalAlignment="center"
-          verticalAlignment="center"
-          modifiers={[width(118)]}
-        >
+        <Spacer modifiers={[height(8)]} />
+        <Row horizontalAlignment="center" verticalAlignment="center">
           {weekDays.map((read, index) => (
-            <Fragment key={index}>
-              {index > 0 ? <Spacer modifiers={[width(5)]} /> : null}
+            <Box
+              key={index}
+              contentAlignment="center"
+              modifiers={[padding(3, 0, 3, 0)]}
+            >
               {read ? (
                 <Box
                   modifiers={[
@@ -125,7 +122,7 @@ const DailyWirdWidget = (
                   />
                 </Box>
               )}
-            </Fragment>
+            </Box>
           ))}
         </Row>
         <Spacer modifiers={[height(8)]} />
@@ -133,7 +130,7 @@ const DailyWirdWidget = (
           color={theme.accent}
           maxLines={1}
           style={{ fontSize: 10.5, fontWeight: '700', textAlign: 'center' }}
-          modifiers={[width(118)]}
+          modifiers={[width(126)]}
         >
           {props.weekLabel}
         </Text>
@@ -142,28 +139,18 @@ const DailyWirdWidget = (
           progress={weekFraction}
           color={theme.accent}
           trackColor={theme.weekTrack}
-          modifiers={[width(112), height(6)]}
+          modifiers={[width(120), height(6)]}
         />
       </Column>
-      <Spacer modifiers={[width(8)]} />
+      <Spacer modifiers={[width(28)]} />
       <Column
         horizontalAlignment="center"
         verticalAlignment="center"
-        modifiers={[
-          width(104),
-          fillMaxHeight(),
-          background(theme.panel),
-          cornerRadius(24),
-          padding(8, 8, 8, 8),
-        ]}
+        modifiers={[width(100)]}
       >
-        <Row
-          horizontalAlignment="end"
-          verticalAlignment="center"
-          modifiers={[fillMaxWidth()]}
-        >
+        <Row horizontalAlignment="center" verticalAlignment="center">
           <Text
-            color={theme.onPanel}
+            color={theme.text}
             maxLines={1}
             style={{ fontSize: 10.5, fontWeight: '700', textAlign: 'right' }}
           >
@@ -174,7 +161,7 @@ const DailyWirdWidget = (
             <Image
               source={{ uri: dropUri }}
               contentScale="fit"
-              tint={theme.arc}
+              tint={theme.accent}
               modifiers={[size(12, 12)]}
             />
           ) : null}
@@ -189,7 +176,7 @@ const DailyWirdWidget = (
         ) : (
           <Box contentAlignment="center" modifiers={[size(72, 72)]}>
             <Text
-              color={theme.onPanel}
+              color={theme.accent}
               style={{ fontSize: 20, fontWeight: '700' }}
             >
               {dailyPercent + '%'}
@@ -198,19 +185,19 @@ const DailyWirdWidget = (
         )}
         <Spacer modifiers={[height(4)]} />
         <Text
-          color={theme.onPanel}
+          color={theme.text}
           maxLines={1}
           style={{ fontSize: 9.5, fontWeight: '700', textAlign: 'center' }}
-          modifiers={[width(88)]}
+          modifiers={[width(100)]}
         >
           {props.todayLabel}
         </Text>
         <Spacer modifiers={[height(2)]} />
         <Text
-          color={theme.onPanelMuted}
+          color={theme.muted}
           maxLines={1}
           style={{ fontSize: 8.5, fontWeight: '500', textAlign: 'center' }}
-          modifiers={[width(88)]}
+          modifiers={[width(100)]}
         >
           {props.goalLabel}
         </Text>

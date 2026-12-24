@@ -37,15 +37,13 @@ const INITIAL_PROPS: WirdStatsWidgetProps = {
   artwork: INITIAL_ARTWORK,
 };
 
-function clampPercent(value: number): number {
-  return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
-}
-
 const WirdStatsWidget = (
   props: WirdStatsWidgetProps,
   environment: WidgetEnvironment,
 ) => {
   'widget';
+  const clampPercent = (value: number): number =>
+    Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 0;
   const isDark = environment?.colorScheme === 'dark';
   const theme = isDark ? props.palette.dark : props.palette.light;
   const iconUri = props.artwork.chartLineUpUri;
