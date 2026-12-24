@@ -93,6 +93,8 @@ export function VerticalMushafList({
   const [selectedAya, setSelectedAya] = useState<{
     surah: number;
     aya: number;
+    wordId?: number;
+    page?: number;
     wordText?: string;
     wordPosition?: number | null;
     charType?: string;
@@ -251,7 +253,7 @@ export function VerticalMushafList({
   };
 
   const handleWordLongPress = useCallback(
-    (data: WordClickedData) => {
+    (data: WordClickedData, page: number) => {
       if (!data.surahNumber || !data.ayahNumber) return;
       markWordLongPress();
       triggerSelectionHaptic();
@@ -260,6 +262,8 @@ export function VerticalMushafList({
       setSelectedAya({
         surah: data.surahNumber,
         aya: data.ayahNumber,
+        wordId: data.id,
+        page,
         wordText: data.text,
         wordPosition: data.position,
         charType: data.charType,
@@ -314,13 +318,18 @@ export function VerticalMushafList({
                     ahkam={ahkamEnabledValue}
                     fontVariant={fontVariant}
                     viewportKey={`${Math.round(listWidth)}x${Math.round(listHeight)}:${fillPageHeight ? 'fill' : 'ratio'}`}
-                    onWordLongPress={handleWordLongPress}
+                    selectedWordId={
+                      showTafseer && selectedAya.page === item
+                        ? (selectedAya.wordId ?? null)
+                        : null
+                    }
+                    onWordLongPress={(data) => handleWordLongPress(data, item)}
                   />
                 )}
                 keyExtractor={(item) => item.toString()}
                 initialScrollIndex={currentPage - 1}
                 drawDistance={listHeight * 4}
-                extraData={`${listWidth}-${listHeight}-${fillPageHeight ? 'fill' : 'ratio'}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}-${fontVariant ?? ''}`}
+                extraData={`${listWidth}-${listHeight}-${fillPageHeight ? 'fill' : 'ratio'}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}-${fontVariant ?? ''}-${showTafseer ? `${selectedAya.page ?? ''}:${selectedAya.wordId ?? ''}` : ''}`}
                 onViewableItemsChanged={onViewableItemsChanged}
                 viewabilityConfig={viewabilityConfig}
                 showsVerticalScrollIndicator={false}
@@ -359,6 +368,7 @@ function VerticalPageItem({
   ahkam,
   fontVariant,
   viewportKey,
+  selectedWordId,
   onWordLongPress,
 }: {
   page: number;
@@ -377,6 +387,7 @@ function VerticalPageItem({
   ahkam: boolean;
   fontVariant?: string;
   viewportKey: string;
+  selectedWordId: number | null;
   onWordLongPress: (data: WordClickedData) => void;
 }) {
   const { containerRef, webWordPressProps } =
@@ -390,6 +401,7 @@ function VerticalPageItem({
       <MushafTextScaler fillHeight={fillHeight}>
         <OpenQuranViewRN
           key={viewportKey}
+          selectedWordId={selectedWordId}
           page={page}
           mushafLayout={layout}
           theme={readerTheme}

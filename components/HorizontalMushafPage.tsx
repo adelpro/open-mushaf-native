@@ -199,6 +199,8 @@ export function HorizontalMushafPage({
   const [selectedAya, setSelectedAya] = useState<{
     surah: number;
     aya: number;
+    wordId?: number;
+    page?: number;
     wordText?: string;
     wordPosition?: number | null;
     charType?: string;
@@ -327,7 +329,7 @@ export function HorizontalMushafPage({
   }, [currentPage, layout, totalPages]);
 
   const handleWordLongPress = useCallback(
-    (data: WordClickedData) => {
+    (data: WordClickedData, page: number) => {
       if (!data.surahNumber || !data.ayahNumber) return;
       markWordLongPress();
       triggerSelectionHaptic();
@@ -336,6 +338,8 @@ export function HorizontalMushafPage({
       setSelectedAya({
         surah: data.surahNumber,
         aya: data.ayahNumber,
+        wordId: data.id,
+        page,
         wordText: data.text,
         wordPosition: data.position,
         charType: data.charType,
@@ -361,8 +365,20 @@ export function HorizontalMushafPage({
     },
     [layout, setShowTopMenu, splitTafseerMode],
   );
-  const { containerRef, webWordPressProps } =
-    useWebWordLongPress(handleWordLongPress);
+  const { containerRef, webWordPressProps } = useWebWordLongPress((data) =>
+    handleWordLongPress(data, currentPage),
+  );
+  const getWebWordPressProps = (page: number) =>
+    Platform.OS === 'web'
+      ? {
+          onWordPress: (data: WordClickedData) =>
+            handleWordLongPress(data, page),
+        }
+      : {};
+  const selectedWordIdForPage = (page: number) =>
+    (showTafseer || splitTafseerMode) && selectedAya.page === page
+      ? (selectedAya.wordId ?? null)
+      : null;
 
   const handlePageChange = useCallback(
     (delta: number) => {
@@ -534,6 +550,7 @@ export function HorizontalMushafPage({
                             <OpenQuranViewRN
                               key={`${viewportKey}:left`}
                               page={leftPage}
+                              selectedWordId={selectedWordIdForPage(leftPage)}
                               mushafLayout={layout}
                               theme={readerTheme}
                               backgroundColor={pageBackground}
@@ -551,8 +568,11 @@ export function HorizontalMushafPage({
                                 fillHeight: true,
                               })}
                               {...getScaleProps(leftPage)}
-                              onWordLongPress={handleWordLongPress}
+                              onWordLongPress={(data) =>
+                                handleWordLongPress(data, leftPage)
+                              }
                               {...webWordPressProps}
+                              {...getWebWordPressProps(leftPage)}
                             />
                           </MushafTextScaler>
                         </View>
@@ -567,6 +587,7 @@ export function HorizontalMushafPage({
                             <OpenQuranViewRN
                               key={`${viewportKey}:right`}
                               page={rightPage}
+                              selectedWordId={selectedWordIdForPage(rightPage)}
                               mushafLayout={layout}
                               theme={readerTheme}
                               backgroundColor={pageBackground}
@@ -584,8 +605,11 @@ export function HorizontalMushafPage({
                                 fillHeight: true,
                               })}
                               {...getScaleProps(rightPage)}
-                              onWordLongPress={handleWordLongPress}
+                              onWordLongPress={(data) =>
+                                handleWordLongPress(data, rightPage)
+                              }
                               {...webWordPressProps}
+                              {...getWebWordPressProps(rightPage)}
                             />
                           </MushafTextScaler>
                         </View>
@@ -599,6 +623,7 @@ export function HorizontalMushafPage({
                           <OpenQuranViewRN
                             key={viewportKey}
                             page={rightPage}
+                            selectedWordId={selectedWordIdForPage(rightPage)}
                             mushafLayout={layout}
                             theme={readerTheme}
                             backgroundColor={pageBackground}
@@ -615,8 +640,11 @@ export function HorizontalMushafPage({
                             {...getPageSizingProps(rightPage, {
                               fillHeight: pageFillHeight,
                             })}
-                            onWordLongPress={handleWordLongPress}
+                            onWordLongPress={(data) =>
+                              handleWordLongPress(data, rightPage)
+                            }
                             {...webWordPressProps}
+                            {...getWebWordPressProps(rightPage)}
                           />
                         </MushafTextScaler>
                       </View>
