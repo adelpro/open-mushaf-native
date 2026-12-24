@@ -29,9 +29,9 @@ const INITIAL_PROPS: DailyWirdWidgetProps = {
   dailyProgress: 0,
   weekDays: [false, false, false, false, false, false, false],
   weekCompletedDays: 0,
-  todayLabel: 'Ø£Ù†Ø¬Ø²Øª: 0 Ø£Ø­Ø²Ø§Ø¨',
-  goalLabel: 'Ø§Ù„Ù‡Ø¯Ù: Ø­Ø²Ø¨ ÙˆØ§Ø­Ø¯',
-  weekLabel: '0 Ø£ÙŠØ§Ù… Ù‡Ø°Ø§ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹',
+  todayLabel: 'أنجزت: 0 أحزاب',
+  goalLabel: 'الهدف: حزب واحد',
+  weekLabel: '0 أيام هذا الأسبوع',
   ringLightUri: '',
   ringDarkUri: '',
   deepLink: 'myapp:///tracker',
@@ -90,7 +90,7 @@ const DailyWirdWidget = (
             style={{ fontSize: 12, fontWeight: '700', textAlign: 'center' }}
             modifiers={[width(126), padding(0, 4, 0, 4)]}
           >
-            Ù‡Ø°Ø§ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹
+            هذا الأسبوع
           </Text>
           <Spacer modifiers={[height(8)]} />
           <Row horizontalAlignment="center" verticalAlignment="center">
@@ -159,7 +159,7 @@ const DailyWirdWidget = (
               maxLines={1}
               style={{ fontSize: 10.5, fontWeight: '700', textAlign: 'right' }}
             >
-              Ø§Ù„ÙˆØ±Ø¯ Ø§Ù„ÙŠÙˆÙ…ÙŠ
+              الورد اليومي
             </Text>
             <Spacer modifiers={[width(4)]} />
             {dropUri ? (
