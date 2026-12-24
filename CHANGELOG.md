@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [7.0.2] - 2026-12-24
 
 ### Added
 
@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Upgraded `open-quran-view` to `1.0.0-rc.7` from npm with the surah-header theme, optical centring, and QUL fallback fixes upstreamed; removed `scripts/patch-open-quran-view.mjs` and the `postinstall` hook
 - Upgraded `open-quran-view` to `1.0.0-rc.8` from npm with the Android word-clipping, Page 603 ellipsis overflow, surah-header height (`1.8 -> 1.35`), and horizontal padding (`0.08 -> 0.065`) fixes upstreamed; removed `scripts/patch-open-quran-view.mjs` and the `postinstall` hook
 - Upgraded `open-quran-view` to `1.1.0-rc.2` from npm with Web/HTTP `pack.zip` loading, contiguous verse highlighting, synchronous page/global-font/`fitScale` caching (width-keyed with non-poisoning partial fallback), and `prefetchPage` upstreamed; removed `scripts/patch-open-quran-view.mjs` and the `postinstall` hook
+- Upgraded `open-quran-view` to `1.1.0-rc.3` from npm with the controlled `selectedWordId` RN prop, replacing the local page-remount workaround for clearing word selection
 - Foldable spreads now fill the available height and centre the two pages as an open book; multi-surah pages no longer clip glyphs
 - Refined the Surah Info sheet header with a calm editorial header and 3-column metadata strip, and removed the top ayah tag strip from the companion Tafseer split pane
 - Refreshed documentation pages (`README.md`, `CHANGELOG.md`, `mushaf_interface.md`, `tafseer.md`, `lists.md`, `settings.md`, `top_menu.md`) and screenshots for double-page spread, Mushaf + Tafseer split view, Arabic Surah Info sheet, and Settings
@@ -37,6 +38,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Cleared the selected Mushaf word highlight when the tafseer popup closes (`OpenQuranViewRN` now receives a controlled `selectedWordId`)
 - Corrected the surah calligraphy glyph to match the current surah (for example, page 57 now shows the Surah 3 / آل عمران glyph instead of the Surah 57 glyph)
 - Fixed Settings selector rows where the selected value overlapped the row title (`app/(tabs)/(more)/settings.tsx`)
 - Removed the obsolete Khatm widget, which had no corresponding in-app feature
