@@ -9471,10 +9471,10 @@ onetime@^7.0.0:
   dependencies:
     mimic-function "^5.0.0"
 
-open-quran-view@1.2.0:
-  version "1.2.0"
-  resolved "https://registry.yarnpkg.com/open-quran-view/-/open-quran-view-1.2.0.tgz#4d9b767fc1edd9c924244a06e52f6aefb664fd3d"
-  integrity sha512-NeeSoGNzIGaNdywg5rJ2XSRHwN2EWog1V7cPhxUZ9U3xpFrN06kkrYC0SSCbmAy+cY2tPS/JwC27s7WR24+aJg==
+open-quran-view@1.2.0-rc.2:
+  version "1.2.0-rc.2"
+  resolved "https://registry.yarnpkg.com/open-quran-view/-/open-quran-view-1.2.0-rc.2.tgz#c5e4b2be835532382cfe92f7a450f393ecec8f14"
+  integrity sha512-mqFTV0uij49aXKwxakgGdsrv1ttCzCNrvHkzhNpYBFpV3VtcYSc5OZyub0pW1L1gpwGi3ZRnTftyf6z14toWtA==
 
 open@^7.0.3:
   version "7.4.2"
