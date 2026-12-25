@@ -25,6 +25,7 @@ import {
   ThemedView,
 } from '@/components';
 import {
+  ArrowsOutSimpleIcon,
   BellIcon,
   BookOpenIcon,
   BroadcastIcon,
@@ -89,6 +90,7 @@ import {
   mushafRiwaya,
   mushafSurahNameFont,
   mushafTextScale,
+  pageFitMode,
   panGestureSensitivity,
   passengerMotionCuesEnabled,
   readingMode,
@@ -102,6 +104,12 @@ import {
 } from '@/utils/bookView';
 import { getHizbNotificationInterval } from '@/utils/hizbProgress';
 import { requestNotificationPermissions } from '@/utils/notifications';
+import {
+  getPageFitModeByIndex,
+  getPageFitModeIndex,
+  PAGE_FIT_DESCRIPTIONS,
+  PAGE_FIT_LABELS,
+} from '@/utils/pageFitMode';
 import {
   getReadingModeByIndex,
   getReadingModeIndex,
@@ -160,6 +168,7 @@ export default function SettingsScreen() {
   const colorSchemeKeys: AppearanceColorScheme[] = ['system', 'light', 'dark'];
   const [readingModeValue, setReadingModeValue] = useAtom(readingMode);
   const [bookViewModeValue, setBookViewModeValue] = useAtom(bookViewMode);
+  const [pageFitModeValue, setPageFitModeValue] = useAtom(pageFitMode);
   const [confirmModalVisible, setConfirmModalVisible] = useState(false);
   const [riwayaSheetOpen, setRiwayaSheetOpen] = useState(false);
   const [activePicker, setActivePicker] = useState<
@@ -666,6 +675,57 @@ export default function SettingsScreen() {
             }}
           />
         </Pressable>
+      </ThemedView>
+
+      <ThemedView
+        style={[
+          styles.settingsSection,
+          styles.columnSection,
+          { backgroundColor: cardColor },
+        ]}
+      >
+        <ThemedView
+          style={[
+            styles.fullWidthContainer,
+            styles.iconTextContainer,
+            { backgroundColor: cardColor, alignItems: 'flex-start' },
+          ]}
+        >
+          <ArrowsOutSimpleIcon
+            size={24}
+            color={iconColor}
+            style={styles.iconStyle}
+          />
+          <ThemedView style={{ backgroundColor: 'transparent', flexShrink: 1 }}>
+            <ThemedText type="defaultSemiBold" style={styles.itemText}>
+              ملاءمة الصفحة في الوضع الأفقي (Landscape):
+            </ThemedText>
+            <ThemedText style={{ fontSize: 13, opacity: 0.7 }}>
+              للشاشات العريضة فقط
+            </ThemedText>
+          </ThemedView>
+        </ThemedView>
+        <Pressable
+          style={styles.fullWidth}
+          accessibilityRole="radiogroup"
+          accessibilityLabel="ملاءمة الصفحة في الوضع الأفقي (Landscape)"
+          accessibilityHint="اختر طريقة احتواء صفحة المصحف داخل الشاشة العريضة"
+        >
+          <SegmentedControl
+            options={[...PAGE_FIT_LABELS]}
+            initialSelectedIndex={getPageFitModeIndex(pageFitModeValue)}
+            activeColor={primaryColor}
+            activeTextColor={onPrimaryColor}
+            textColor={primaryColor}
+            compact
+            onSelectionChange={(index: number) => {
+              setPageFitModeValue(getPageFitModeByIndex(index));
+            }}
+          />
+        </Pressable>
+        <ThemedText style={styles.pageFitDescription}>
+          {PAGE_FIT_DESCRIPTIONS[pageFitModeValue]}
+        </ThemedText>
       </ThemedView>
 
       <Pressable
@@ -1269,6 +1329,13 @@ const styles = StyleSheet.create({
   },
   columnSection: {
     flexDirection: 'column',
+  },
+  pageFitDescription: {
+    fontSize: 13,
+    lineHeight: 20,
+    opacity: 0.7,
+    marginTop: 8,
+    alignSelf: 'stretch',
   },
   rowContainer: {
     alignItems: 'center',

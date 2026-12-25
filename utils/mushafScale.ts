@@ -22,6 +22,18 @@ export function shouldFillMushafHeight(
 }
 
 /**
+ * True for landscape panes (wider than tall). Sizing the page from the pane
+ * height would leave it a narrow column, so the page fills the pane width at
+ * the printed 0.7 ratio and scrolls vertically inside the pane instead.
+ */
+export function shouldScrollMushafVertically(
+  paneWidth: number,
+  paneHeight: number,
+): boolean {
+  return paneWidth > 0 && paneHeight > 0 && paneWidth > paneHeight;
+}
+
+/**
  * open-quran-view (fit="height", ratio=0.7) draws a 0.7-aspect page centred in
  * its container: width = min(paneWidth, paneHeight * ratio). With ratio: false
  * the page fills the pane instead.

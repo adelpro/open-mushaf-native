@@ -8,6 +8,7 @@ import React, {
 import {
   type LayoutChangeEvent,
   Platform,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -59,6 +60,7 @@ import {
   mushafOrnamentStyle,
   mushafRiwaya,
   mushafSurahNameFont,
+  pageFitMode,
   panGestureSensitivity,
   readerDisplayMode,
   topMenuState,
@@ -77,6 +79,7 @@ import {
   getSharedFitScale,
   MUSHAF_PAGE_RATIO,
   shouldFillMushafHeight,
+  shouldScrollMushafVertically,
 } from '@/utils/mushafScale';
 import { markWordLongPress } from '@/utils/readerGestures';
 import {
@@ -155,6 +158,45 @@ function SharedFitScaleGroup({
   return <>{children(getScaleProps)}</>;
 }
 
+/**
+ * Wide panes render the printed-ratio page at full pane width; its height
+ * overflows the pane, so the page scrolls vertically inside the pane while
+ * horizontal swipes still turn pages.
+ */
+function MushafPageSurface({
+  scrollable,
+  pageWidth,
+  pageHeight,
+  resetKey,
+  children,
+}: {
+  scrollable: boolean;
+  pageWidth: number;
+  pageHeight: number;
+  resetKey: string | number;
+  children: React.ReactNode;
+}) {
+  const scrollRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
+
+  useEffect(() => {
+    if (scrollable) {
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
+    }
+  }, [resetKey, scrollable]);
+
+  if (!scrollable) return <>{children}</>;
+  return (
+    <ScrollView
+      ref={scrollRef}
+      style={styles.pageScroll}
+      showsVerticalScrollIndicator={false}
+      bounces={false}
+    >
+      <View style={{ width: pageWidth, height: pageHeight }}>{children}</View>
+    </ScrollView>
+  );
+}
+
 export function HorizontalMushafPage({
   handleSetPage,
   topOffset,
@@ -170,6 +212,8 @@ export function HorizontalMushafPage({
   const fontVariantByLayout = useAtomValue(mushafFontVariantByLayout);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const panGestureSensitivityValue = useAtomValue(panGestureSensitivity);
+  const pageFitModeValue = useAtomValue(pageFitMode);
+  const lockPageToWidth = pageFitModeValue === 'width';
 
   const colorScheme = useAppColorScheme();
   const palette = useAppPalette();
@@ -179,7 +223,6 @@ export function HorizontalMushafPage({
     width: windowWidth,
     height: windowHeight,
     isSpread: canUseWideLayout,
-    fillMushafHeight,
   } = useResponsiveLayout();
   const effectiveBookView = resolveEffectiveBookView(
     bookViewModeValue,
@@ -191,6 +234,10 @@ export function HorizontalMushafPage({
   const [postureCueVisible, setPostureCueVisible] = useState(false);
   const [splitPaneSize, setSplitPaneSize] = useState({ width: 0, height: 0 });
   const [singlePaneSize, setSinglePaneSize] = useState({ width: 0, height: 0 });
+  const [spreadPaneSize, setSpreadPaneSize] = useState({
+    width: 0,
+    height: 0,
+  });
   const { currentPage } = useCurrentPage();
   const { ayaData, surahData, specsData } = useQuranMetadata();
   const totalPages = specsData?.defaultNumberOfPages || 604;
@@ -309,20 +356,50 @@ export function HorizontalMushafPage({
     );
   }, []);
 
+  const handleSpreadPaneLayout = useCallback((event: LayoutChangeEvent) => {
+    const { width, height } = event.nativeEvent.layout;
+    setSpreadPaneSize((previous) =>
+      Math.abs(previous.width - width) < 0.5 &&
+      Math.abs(previous.height - height) < 0.5
+        ? previous
+        : { width, height },
+    );
+  }, []);
+
+  const singlePaneWidth =
+    singlePaneSize.width > 0 ? singlePaneSize.width : windowWidth;
+  const singlePaneHeight =
+    singlePaneSize.height > 0 ? singlePaneSize.height : windowHeight;
   const splitFillHeight =
     splitTafseerMode &&
     shouldFillMushafHeight(splitPaneSize.width, splitPaneSize.height);
-  const singleFillHeight =
-    singlePaneSize.width > 0 || singlePaneSize.height > 0
-      ? shouldFillMushafHeight(singlePaneSize.width, singlePaneSize.height)
-      : fillMushafHeight;
+  const splitScrollVertically =
+    splitTafseerMode &&
+    lockPageToWidth &&
+    shouldScrollMushafVertically(splitPaneSize.width, splitPaneSize.height);
+  const singleFillHeight = shouldFillMushafHeight(
+    singlePaneWidth,
+    singlePaneHeight,
+  );
+  const singleScrollVertically =
+    lockPageToWidth &&
+    shouldScrollMushafVertically(singlePaneWidth, singlePaneHeight);
+  const spreadScrollVertically =
+    lockPageToWidth &&
+    shouldScrollMushafVertically(spreadPaneSize.width, spreadPaneSize.height);
   const pageFillHeight = splitTafseerMode ? splitFillHeight : singleFillHeight;
+  const pageScrollVertically = splitTafseerMode
+    ? splitScrollVertically
+    : singleScrollVertically;
+  const pagePaneWidth = splitTafseerMode
+    ? splitPaneSize.width
+    : singlePaneWidth;
   const paneKey = doublePageMode
-    ? `${Math.round(windowWidth)}x${Math.round(windowHeight)}:spread`
+    ? `${Math.round(windowWidth)}x${Math.round(windowHeight)}:${Math.round(spreadPaneSize.width)}x${Math.round(spreadPaneSize.height)}:spread:${spreadScrollVertically ? 'scroll' : 'fill'}`
     : splitTafseerMode
-      ? `${Math.round(splitPaneSize.width)}x${Math.round(splitPaneSize.height)}:${splitFillHeight ? 'fill' : 'ratio'}`
-      : `${Math.round(windowWidth)}x${Math.round(windowHeight)}:${singleFillHeight ? 'fill' : 'ratio'}`;
-  const viewportKey = `${layout}:${fontVariant ?? 'default'}:${effectiveBookView}:${paneKey}`;
+      ? `${Math.round(splitPaneSize.width)}x${Math.round(splitPaneSize.height)}:${splitScrollVertically ? 'scroll' : splitFillHeight ? 'fill' : 'ratio'}`
+      : `${Math.round(singlePaneWidth)}x${Math.round(singlePaneHeight)}:${singleScrollVertically ? 'scroll' : singleFillHeight ? 'fill' : 'ratio'}`;
+  const viewportKey = `${layout}:${fontVariant ?? 'default'}:${effectiveBookView}:${pageFitModeValue}:${paneKey}`;
 
   useEffect(() => {
     prefetchAdjacentPages(layout, currentPage, totalPages);
@@ -545,36 +622,60 @@ export function HorizontalMushafPage({
                   >
                     {doublePageMode && leftPage !== undefined ? (
                       <View style={styles.spreadRow}>
-                        <View style={styles.spreadPane}>
-                          <MushafTextScaler fillHeight>
-                            <OpenQuranViewRN
-                              key={`${viewportKey}:left`}
-                              page={leftPage}
-                              selectedWordId={selectedWordIdForPage(leftPage)}
-                              mushafLayout={layout}
-                              theme={readerTheme}
-                              backgroundColor={pageBackground}
-                              fit="height"
-                              highlightedWords={highlightedWords}
-                              wordHighlightColor={wordHighlightColor}
-                              highlightedVerse={effectiveHighlightedVerse}
-                              verseHighlightColor={verseHighlightColor}
-                              numberingSystem={numberingSystemValue}
-                              ornamentStyle={ornamentStyleValue}
-                              surahNameFont={surahNameFontValue}
-                              ahkam={ahkamEnabledValue}
-                              fontVariant={fontVariant}
-                              {...getPageSizingProps(leftPage, {
-                                fillHeight: true,
-                              })}
-                              {...getScaleProps(leftPage)}
-                              onWordLongPress={(data) =>
-                                handleWordLongPress(data, leftPage)
-                              }
-                              {...webWordPressProps}
-                              {...getWebWordPressProps(leftPage)}
-                            />
-                          </MushafTextScaler>
+                        <View
+                          style={[
+                            styles.spreadPane,
+                            lockPageToWidth
+                              ? styles.spreadPaneFillWidth
+                              : styles.spreadPaneFitHeight,
+                          ]}
+                          onLayout={handleSpreadPaneLayout}
+                        >
+                          <MushafPageSurface
+                            scrollable={spreadScrollVertically}
+                            pageWidth={spreadPaneSize.width}
+                            pageHeight={
+                              spreadPaneSize.width / MUSHAF_PAGE_RATIO
+                            }
+                            resetKey={`${leftPage}-${rightPage}`}
+                          >
+                            <MushafTextScaler
+                              fillHeight={!spreadScrollVertically}
+                            >
+                              <OpenQuranViewRN
+                                key={`${viewportKey}:left`}
+                                page={leftPage}
+                                selectedWordId={selectedWordIdForPage(leftPage)}
+                                mushafLayout={layout}
+                                theme={readerTheme}
+                                backgroundColor={pageBackground}
+                                fit="height"
+                                highlightedWords={highlightedWords}
+                                wordHighlightColor={wordHighlightColor}
+                                highlightedVerse={effectiveHighlightedVerse}
+                                verseHighlightColor={verseHighlightColor}
+                                numberingSystem={numberingSystemValue}
+                                ornamentStyle={ornamentStyleValue}
+                                surahNameFont={surahNameFontValue}
+                                ahkam={ahkamEnabledValue}
+                                fontVariant={fontVariant}
+                                width={
+                                  spreadScrollVertically
+                                    ? spreadPaneSize.width
+                                    : undefined
+                                }
+                                {...getPageSizingProps(leftPage, {
+                                  fillHeight: !spreadScrollVertically,
+                                })}
+                                {...getScaleProps(leftPage)}
+                                onWordLongPress={(data) =>
+                                  handleWordLongPress(data, leftPage)
+                                }
+                                {...webWordPressProps}
+                                {...getWebWordPressProps(leftPage)}
+                              />
+                            </MushafTextScaler>
+                          </MushafPageSurface>
                         </View>
                         <View
                           style={[
@@ -582,10 +683,77 @@ export function HorizontalMushafPage({
                             { backgroundColor: spineColor },
                           ]}
                         />
-                        <View style={styles.spreadPane}>
-                          <MushafTextScaler fillHeight>
+                        <View
+                          style={[
+                            styles.spreadPane,
+                            lockPageToWidth
+                              ? styles.spreadPaneFillWidth
+                              : styles.spreadPaneFitHeight,
+                          ]}
+                        >
+                          <MushafPageSurface
+                            scrollable={spreadScrollVertically}
+                            pageWidth={spreadPaneSize.width}
+                            pageHeight={
+                              spreadPaneSize.width / MUSHAF_PAGE_RATIO
+                            }
+                            resetKey={`${leftPage}-${rightPage}`}
+                          >
+                            <MushafTextScaler
+                              fillHeight={!spreadScrollVertically}
+                            >
+                              <OpenQuranViewRN
+                                key={`${viewportKey}:right`}
+                                page={rightPage}
+                                selectedWordId={selectedWordIdForPage(
+                                  rightPage,
+                                )}
+                                mushafLayout={layout}
+                                theme={readerTheme}
+                                backgroundColor={pageBackground}
+                                fit="height"
+                                highlightedWords={highlightedWords}
+                                wordHighlightColor={wordHighlightColor}
+                                highlightedVerse={effectiveHighlightedVerse}
+                                verseHighlightColor={verseHighlightColor}
+                                numberingSystem={numberingSystemValue}
+                                ornamentStyle={ornamentStyleValue}
+                                surahNameFont={surahNameFontValue}
+                                ahkam={ahkamEnabledValue}
+                                fontVariant={fontVariant}
+                                width={
+                                  spreadScrollVertically
+                                    ? spreadPaneSize.width
+                                    : undefined
+                                }
+                                {...getPageSizingProps(rightPage, {
+                                  fillHeight: !spreadScrollVertically,
+                                })}
+                                {...getScaleProps(rightPage)}
+                                onWordLongPress={(data) =>
+                                  handleWordLongPress(data, rightPage)
+                                }
+                                {...webWordPressProps}
+                                {...getWebWordPressProps(rightPage)}
+                              />
+                            </MushafTextScaler>
+                          </MushafPageSurface>
+                        </View>
+                      </View>
+                    ) : (
+                      <View
+                        style={styles.singlePane}
+                        onLayout={handleSinglePaneLayout}
+                      >
+                        <MushafPageSurface
+                          scrollable={pageScrollVertically}
+                          pageWidth={pagePaneWidth}
+                          pageHeight={pagePaneWidth / MUSHAF_PAGE_RATIO}
+                          resetKey={rightPage}
+                        >
+                          <MushafTextScaler fillHeight={pageFillHeight}>
                             <OpenQuranViewRN
-                              key={`${viewportKey}:right`}
+                              key={viewportKey}
                               page={rightPage}
                               selectedWordId={selectedWordIdForPage(rightPage)}
                               mushafLayout={layout}
@@ -601,10 +769,12 @@ export function HorizontalMushafPage({
                               surahNameFont={surahNameFontValue}
                               ahkam={ahkamEnabledValue}
                               fontVariant={fontVariant}
+                              width={
+                                pageScrollVertically ? pagePaneWidth : undefined
+                              }
                               {...getPageSizingProps(rightPage, {
-                                fillHeight: true,
+                                fillHeight: pageFillHeight,
                               })}
-                              {...getScaleProps(rightPage)}
                               onWordLongPress={(data) =>
                                 handleWordLongPress(data, rightPage)
                               }
@@ -612,41 +782,7 @@ export function HorizontalMushafPage({
                               {...getWebWordPressProps(rightPage)}
                             />
                           </MushafTextScaler>
-                        </View>
-                      </View>
-                    ) : (
-                      <View
-                        style={styles.singlePane}
-                        onLayout={handleSinglePaneLayout}
-                      >
-                        <MushafTextScaler fillHeight={pageFillHeight}>
-                          <OpenQuranViewRN
-                            key={viewportKey}
-                            page={rightPage}
-                            selectedWordId={selectedWordIdForPage(rightPage)}
-                            mushafLayout={layout}
-                            theme={readerTheme}
-                            backgroundColor={pageBackground}
-                            fit="height"
-                            highlightedWords={highlightedWords}
-                            wordHighlightColor={wordHighlightColor}
-                            highlightedVerse={effectiveHighlightedVerse}
-                            verseHighlightColor={verseHighlightColor}
-                            numberingSystem={numberingSystemValue}
-                            ornamentStyle={ornamentStyleValue}
-                            surahNameFont={surahNameFontValue}
-                            ahkam={ahkamEnabledValue}
-                            fontVariant={fontVariant}
-                            {...getPageSizingProps(rightPage, {
-                              fillHeight: pageFillHeight,
-                            })}
-                            onWordLongPress={(data) =>
-                              handleWordLongPress(data, rightPage)
-                            }
-                            {...webWordPressProps}
-                            {...getWebWordPressProps(rightPage)}
-                          />
-                        </MushafTextScaler>
+                        </MushafPageSurface>
                       </View>
                     )}
                   </View>
@@ -742,6 +878,10 @@ const styles = StyleSheet.create({
     opacity: 1,
     zIndex: 2,
   },
+  pageScroll: {
+    flex: 1,
+    width: '100%',
+  },
   singlePane: {
     flex: 1,
     width: '100%',
@@ -757,6 +897,12 @@ const styles = StyleSheet.create({
   },
   spreadPane: {
     height: '100%',
+  },
+  spreadPaneFillWidth: {
+    flex: 1,
+    minWidth: 0,
+  },
+  spreadPaneFitHeight: {
     aspectRatio: MUSHAF_PAGE_RATIO,
     maxWidth: '49.95%',
   },

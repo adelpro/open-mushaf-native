@@ -26,7 +26,7 @@ export function configureOpenQuranDataSource(): void {
 }
 
 export interface PageSizingOptions {
-  /** Tall single-page panes (phone portrait) fill the full pane height. */
+  /** Fill the available pane instead of the printed 0.7 box. */
   fillHeight?: boolean;
 }
 
@@ -37,9 +37,9 @@ export function getPageSizingProps(
   ratio: number | false;
   verticalPadding: number;
 } {
-  // Tall panes are narrower than the printed 0.7 page, so keeping 0.7 leaves
-  // blank bands above and below. Fill the pane height instead; wide panes
-  // (spread/landscape/tablet) stay on the printed 0.7 aspect.
+  // Tall panes fill the available box (ratio: false); wide panes keep the
+  // printed 0.7 ratio at full pane width and scroll vertically inside the pane.
+  // The 0.7 fallback also covers unmeasured/pending panes.
   if (options.fillHeight) {
     return { ratio: false, verticalPadding: 0.05 };
   }

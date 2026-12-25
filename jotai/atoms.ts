@@ -24,6 +24,7 @@ import {
   isBottomMenuVisibleForMode,
   type ReaderDisplayMode,
 } from '@/utils/displayMode';
+import { DEFAULT_PAGE_FIT_MODE, type PageFitMode } from '@/utils/pageFitMode';
 
 import { createAtomWithStorage } from './createAtomWithStorage';
 
@@ -85,6 +86,10 @@ export const readingMode = createAtomWithStorage<ReadingMode>(
 export const bookViewMode = createAtomWithStorage<BookViewMode>(
   'BookViewMode',
   DEFAULT_BOOK_VIEW_MODE,
+);
+export const pageFitMode = createAtomWithStorage<PageFitMode>(
+  'PageFitMode',
+  DEFAULT_PAGE_FIT_MODE,
 );
 export const tafseerTab = createAtomWithStorage<TafseerTabs>(
   'TafseerTab',

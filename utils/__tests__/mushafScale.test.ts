@@ -8,6 +8,7 @@ import {
   MUSHAF_PAGE_RATIO,
   MUSHAF_VERTICAL_PADDING,
   shouldFillMushafHeight,
+  shouldScrollMushafVertically,
 } from '../mushafScale';
 
 describe('mushafScale', () => {
@@ -21,18 +22,30 @@ describe('mushafScale', () => {
     });
     // height-limited landscape/spread pane: page width = height * 0.7
     expect(getMushafPageBox(457, 400)).toEqual({ width: 280, height: 400 });
-    // ratio: false fills the full pane on tall phone screens
+    // ratio: false fills the full pane in any orientation
     expect(getMushafPageBox(390, 800, false)).toEqual({
       width: 390,
       height: 800,
     });
+    expect(getMushafPageBox(844, 390, false)).toEqual({
+      width: 844,
+      height: 390,
+    });
   });
 
-  it('fills tall panes but keeps the printed aspect on wide panes', () => {
+  it('fills tall panes, scrolls landscape panes, and keeps portrait printed boxes', () => {
     expect(shouldFillMushafHeight(390, 800)).toBe(true);
     expect(shouldFillMushafHeight(700, 700)).toBe(false);
     expect(shouldFillMushafHeight(457, 400)).toBe(false);
     expect(shouldFillMushafHeight(0, 800)).toBe(false);
+
+    expect(shouldScrollMushafVertically(390, 800)).toBe(false);
+    expect(shouldScrollMushafVertically(768, 1024)).toBe(false);
+    expect(shouldScrollMushafVertically(700, 700)).toBe(false);
+    expect(shouldScrollMushafVertically(457, 400)).toBe(true);
+    expect(shouldScrollMushafVertically(844, 390)).toBe(true);
+    expect(shouldScrollMushafVertically(0, 800)).toBe(false);
+    expect(shouldScrollMushafVertically(800, 0)).toBe(false);
   });
 
   it('clamps the text scale against the full-height page box when filling', () => {
