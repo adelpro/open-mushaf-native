@@ -6,8 +6,7 @@ import { type SelectedMushafRiwaya } from '@/types/riwaya';
 
 /**
  * Maps an app riwaya/edition selection to its `open-quran-view` MushafLayout ID.
- * Legacy edition IDs (`qalon-kfqc`, `douri-kfqc`, `shubah-kfqc`) are aliased
- * in `getMushafEdition`; unknown values fall back to `hafs-tanzil-unicode`.
+ * Unknown or undefined values fall back to `hafs-tanzil-unicode`.
  */
 export function resolveMushafLayout(
   riwaya: SelectedMushafRiwaya | undefined,

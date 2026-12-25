@@ -22,7 +22,18 @@ export const MP3QURAN_AUDIO_CDN_URL = trimTrailingSlashes(
     : '') || DEFAULT_MP3QURAN_AUDIO_CDN_URL,
 );
 
-export type RiwayaFamily = 'hafs' | 'warsh';
+export type RiwayaFamily =
+  'hafs' | 'warsh' | 'qalun' | 'duri' | 'susi' | 'shubah' | 'bazzi';
+
+export const RIWAYA_FAMILY_MP3QURAN_CODE: Record<RiwayaFamily, string> = {
+  hafs: 'hafs_an_asim',
+  warsh: 'warsh_an_nafi',
+  qalun: 'qalun_an_nafi',
+  duri: 'duri_an_abu_amr',
+  susi: 'susi_an_abu_amr',
+  shubah: 'shubah_an_asim',
+  bazzi: 'bazzi_an_ibn_kathir',
+};
 
 export interface Mp3QuranV4Recitation {
   id: number;
@@ -281,6 +292,72 @@ export const FOLLOW_ALONG_WARSH_V4_IDS: ReadonlySet<string> = new Set([
   'yassen-jazairi/r1',
 ]);
 
+/**
+ * Audited Qalun ('an Nafi') recitations with verified MP3Quran v4 word & ayah timings.
+ * Excludes multi-repetition Jame tracks (e.g. `saber-abdulhakam/r9`).
+ */
+export const FOLLOW_ALONG_QALUN_V4_IDS: ReadonlySet<string> = new Set([
+  'ahmad-deeban/r5',
+  'ahmad-tarabulsi/r1',
+  'ali-hudhaifi/r2',
+  'dokali-alim/r1',
+  'ibrahim-kshidan/r1',
+  'mahmoud-husary/r5',
+  'marwan-akri/r1',
+  'muhammad-abusnaina/r1',
+  'muhammad-qeniwa/r1',
+  'nour-al-din-al-maslati/r1',
+  'saber-abdulhakam/r3',
+  'saber-abdulhakam/r10',
+  'tareq-daawob/r1',
+  'waleed-naehi/r1',
+]);
+
+/**
+ * Audited Duri ('an Abi 'Amr) recitations with verified MP3Quran v4 word & ayah timings.
+ * Excludes multi-repetition Jame tracks (e.g. `saber-abdulhakam/r8`).
+ */
+export const FOLLOW_ALONG_DURI_V4_IDS: ReadonlySet<string> = new Set([
+  'ahmad-deeban/r6',
+  'fateh-zubair/r1',
+  'mahmoud-husary/r4',
+  'muftah-saltani/r1',
+  'noreen-siddiq/r1',
+  'saber-abdulhakam/r4',
+]);
+
+/** Audited Susi ('an Abi 'Amr) recitations with verified MP3Quran v4 timings. */
+export const FOLLOW_ALONG_SUSI_V4_IDS: ReadonlySet<string> = new Set([
+  'abdulrasheed-sufi/r2',
+]);
+
+/** Audited Shu'bah ('an 'Asim) recitations with verified MP3Quran v4 timings. */
+export const FOLLOW_ALONG_SHUBAH_V4_IDS: ReadonlySet<string> = new Set([
+  'ahmad-deeban/r2',
+  'ali-hudhaifi/r3',
+  'muftah-saltani/r4',
+  'saber-abdulhakam/r7',
+]);
+
+/** Audited Bazzi ('an Ibn Kathir) recitations with verified MP3Quran v4 timings. */
+export const FOLLOW_ALONG_BAZZI_V4_IDS: ReadonlySet<string> = new Set([
+  'ahmad-deeban/r4',
+  'okasha-kameny/r2',
+]);
+
+const FOLLOW_ALONG_ALLOWLIST_BY_FAMILY: Record<
+  RiwayaFamily,
+  ReadonlySet<string>
+> = {
+  hafs: FOLLOW_ALONG_HAFS_V4_IDS,
+  warsh: FOLLOW_ALONG_WARSH_V4_IDS,
+  qalun: FOLLOW_ALONG_QALUN_V4_IDS,
+  duri: FOLLOW_ALONG_DURI_V4_IDS,
+  susi: FOLLOW_ALONG_SUSI_V4_IDS,
+  shubah: FOLLOW_ALONG_SHUBAH_V4_IDS,
+  bazzi: FOLLOW_ALONG_BAZZI_V4_IDS,
+};
+
 export const FALLBACK_HAFS_RECITATIONS: Mp3QuranV4Recitation[] = [
   {
     id: 118,
@@ -375,6 +452,197 @@ export const FALLBACK_WARSH_RECITATIONS: Mp3QuranV4Recitation[] = [
   },
 ];
 
+export const FALLBACK_QALUN_RECITATIONS: Mp3QuranV4Recitation[] = [
+  {
+    id: 221,
+    code: 'mahmoud-husary/r5',
+    reciterName: 'محمود خليل الحصري',
+    riwayahCode: 'qalun_an_nafi',
+    riwayahName: 'قَالُون عَن نَافِع',
+    riwayaFamily: 'qalun',
+    audioBase: 'https://server13.mp3quran.net/husr/Rewayat-Qalon-A-n-Nafi/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 73,
+    code: 'ali-hudhaifi/r2',
+    reciterName: 'علي بن عبدالرحمن الحذيفي',
+    riwayahCode: 'qalun_an_nafi',
+    riwayahName: 'قَالُون عَن نَافِع',
+    riwayaFamily: 'qalun',
+    audioBase: 'https://server9.mp3quran.net/huthifi_qalon/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 167,
+    code: 'ahmad-tarabulsi/r1',
+    reciterName: 'أحمد خضر الطرابلسي',
+    riwayahCode: 'qalun_an_nafi',
+    riwayahName: 'قَالُون عَن نَافِع',
+    riwayaFamily: 'qalun',
+    audioBase: 'https://server10.mp3quran.net/trablsi/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 175,
+    code: 'dokali-alim/r1',
+    reciterName: 'الدوكالي محمد العالم',
+    riwayahCode: 'qalun_an_nafi',
+    riwayahName: 'قَالُون عَن نَافِع',
+    riwayaFamily: 'qalun',
+    audioBase: 'https://server7.mp3quran.net/dokali/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+];
+
+export const FALLBACK_DURI_RECITATIONS: Mp3QuranV4Recitation[] = [
+  {
+    id: 220,
+    code: 'mahmoud-husary/r4',
+    reciterName: 'محمود خليل الحصري',
+    riwayahCode: 'duri_an_abu_amr',
+    riwayahName: 'الدُّورِي عَن أَبِي عَمْرو',
+    riwayaFamily: 'duri',
+    audioBase: 'https://server13.mp3quran.net/husr/Rewayat-Aldori-A-n-Abi-Amr/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 130,
+    code: 'noreen-siddiq/r1',
+    reciterName: 'نورين محمد صديق',
+    riwayahCode: 'duri_an_abu_amr',
+    riwayahName: 'الدُّورِي عَن أَبِي عَمْرو',
+    riwayaFamily: 'duri',
+    audioBase:
+      'https://server16.mp3quran.net/nourin_siddig/Rewayat-Aldori-A-n-Abi-Amr/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 178,
+    code: 'fateh-zubair/r1',
+    reciterName: 'الفاتح محمد الزبير',
+    riwayahCode: 'duri_an_abu_amr',
+    riwayahName: 'الدُّورِي عَن أَبِي عَمْرو',
+    riwayaFamily: 'duri',
+    audioBase: 'https://server6.mp3quran.net/fateh/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 124,
+    code: 'muftah-saltani/r1',
+    reciterName: 'مفتاح السلطني',
+    riwayahCode: 'duri_an_abu_amr',
+    riwayahName: 'الدُّورِي عَن أَبِي عَمْرو',
+    riwayaFamily: 'duri',
+    audioBase:
+      'https://server14.mp3quran.net/muftah_sultany/Rewayat-Aldori-A-n-Abi-Amr/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+];
+
+export const FALLBACK_SUSI_RECITATIONS: Mp3QuranV4Recitation[] = [
+  {
+    id: 63,
+    code: 'abdulrasheed-sufi/r2',
+    reciterName: 'عبدالرشيد صوفي',
+    riwayahCode: 'susi_an_abu_amr',
+    riwayahName: 'السُّوسِي عَن أَبِي عَمْرو',
+    riwayaFamily: 'susi',
+    audioBase:
+      'https://server16.mp3quran.net/soufi/Rewayat-Assosi-A-n-Abi-Amr/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+];
+
+export const FALLBACK_SHUBAH_RECITATIONS: Mp3QuranV4Recitation[] = [
+  {
+    id: 256,
+    code: 'ali-hudhaifi/r3',
+    reciterName: 'علي بن عبدالرحمن الحذيفي',
+    riwayahCode: 'shubah_an_asim',
+    riwayahName: 'شُعْبَة عَن عَاصِم',
+    riwayaFamily: 'shubah',
+    audioBase: 'https://server9.mp3quran.net/hthfi/Rewayat-Sho-bah-A-n-Asim/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 227,
+    code: 'ahmad-deeban/r2',
+    reciterName: 'أحمد ديبان',
+    riwayahCode: 'shubah_an_asim',
+    riwayahName: 'شُعْبَة عَن عَاصِم',
+    riwayaFamily: 'shubah',
+    audioBase: 'https://server16.mp3quran.net/deban/Rewayat-Sho-bah-A-n-Asim/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 163,
+    code: 'muftah-saltani/r4',
+    reciterName: 'مفتاح السلطني',
+    riwayahCode: 'shubah_an_asim',
+    riwayahName: 'شُعْبَة عَن عَاصِم',
+    riwayaFamily: 'shubah',
+    audioBase:
+      'https://server14.mp3quran.net/muftah_sultany/Rewayat_Sho-bah-A-n-Asim/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+];
+
+export const FALLBACK_BAZZI_RECITATIONS: Mp3QuranV4Recitation[] = [
+  {
+    id: 230,
+    code: 'ahmad-deeban/r4',
+    reciterName: 'أحمد ديبان',
+    riwayahCode: 'bazzi_an_ibn_kathir',
+    riwayahName: 'البَزِّي عَن ابْن كَثِير',
+    riwayaFamily: 'bazzi',
+    audioBase:
+      'https://server16.mp3quran.net/deban/Rewayat-Albizi-A-n-Ibn-Katheer/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+  {
+    id: 247,
+    code: 'okasha-kameny/r2',
+    reciterName: 'عكاشة كميني',
+    riwayahCode: 'bazzi_an_ibn_kathir',
+    riwayahName: 'البَزِّي عَن ابْن كَثِير',
+    riwayaFamily: 'bazzi',
+    audioBase:
+      'https://server16.mp3quran.net/okasha/Rewayat-Albizi-A-n-Ibn-Katheer/',
+    audioFilePattern: '{surah:03d}.mp3',
+    hasWordTimings: true,
+  },
+];
+
+const FALLBACK_BY_FAMILY: Record<RiwayaFamily, Mp3QuranV4Recitation[]> = {
+  hafs: FALLBACK_HAFS_RECITATIONS,
+  warsh: FALLBACK_WARSH_RECITATIONS,
+  qalun: FALLBACK_QALUN_RECITATIONS,
+  duri: FALLBACK_DURI_RECITATIONS,
+  susi: FALLBACK_SUSI_RECITATIONS,
+  shubah: FALLBACK_SHUBAH_RECITATIONS,
+  bazzi: FALLBACK_BAZZI_RECITATIONS,
+};
+
+export function getFallbackRecitationsForFamily(
+  family: RiwayaFamily,
+): Mp3QuranV4Recitation[] {
+  return FALLBACK_BY_FAMILY[family] ?? FALLBACK_HAFS_RECITATIONS;
+}
+
 const FEATURED_HAFS_ORDER = [
   'mishary-alafasy/r1',
   'mahmoud-husary/r1',
@@ -400,6 +668,26 @@ const FEATURED_WARSH_ORDER = [
   'mahmoud-husary/r3',
   'ibrahim-dosari/r1',
 ];
+
+const FEATURED_BY_FAMILY: Partial<Record<RiwayaFamily, readonly string[]>> = {
+  hafs: FEATURED_HAFS_ORDER,
+  warsh: FEATURED_WARSH_ORDER,
+  qalun: [
+    'mahmoud-husary/r5',
+    'ali-hudhaifi/r2',
+    'ahmad-tarabulsi/r1',
+    'dokali-alim/r1',
+  ],
+  duri: [
+    'mahmoud-husary/r4',
+    'noreen-siddiq/r1',
+    'fateh-zubair/r1',
+    'muftah-saltani/r1',
+  ],
+  susi: ['abdulrasheed-sufi/r2'],
+  shubah: ['ali-hudhaifi/r3', 'ahmad-deeban/r2', 'muftah-saltani/r4'],
+  bazzi: ['ahmad-deeban/r4', 'okasha-kameny/r2'],
+};
 
 /**
  * MP3Quran v4 splits `بَعْدَمَا` into two timed words in these three Hafs ayat.
@@ -693,8 +981,7 @@ function sortRecitations(
   items: Mp3QuranV4Recitation[],
   family: RiwayaFamily,
 ): Mp3QuranV4Recitation[] {
-  const featured =
-    family === 'warsh' ? FEATURED_WARSH_ORDER : FEATURED_HAFS_ORDER;
+  const featured = FEATURED_BY_FAMILY[family] ?? [];
   const featuredRank = new Map(featured.map((code, index) => [code, index]));
 
   return [...items].sort((a, b) => {
@@ -739,10 +1026,9 @@ async function fetchRawCatalog(): Promise<RawRecitationItem[]> {
 export async function fetchMp3QuranV4Recitations(
   family: RiwayaFamily,
 ): Promise<Mp3QuranV4Recitation[]> {
-  const allowlist =
-    family === 'warsh' ? FOLLOW_ALONG_WARSH_V4_IDS : FOLLOW_ALONG_HAFS_V4_IDS;
-  const fallback =
-    family === 'warsh' ? FALLBACK_WARSH_RECITATIONS : FALLBACK_HAFS_RECITATIONS;
+  const allowlist = FOLLOW_ALONG_ALLOWLIST_BY_FAMILY[family];
+  const fallback = getFallbackRecitationsForFamily(family);
+  const requiredRiwayahCode = RIWAYA_FAMILY_MP3QURAN_CODE[family];
 
   try {
     const rawItems = await fetchRawCatalog();
@@ -752,20 +1038,21 @@ export async function fetchMp3QuranV4Recitations(
       if (!item.code || !allowlist.has(item.code) || !item.audio?.base) {
         continue;
       }
+      const matchedRiwayah = item.riwayahs?.find(
+        (r) => r.code === requiredRiwayahCode,
+      );
+      if (!matchedRiwayah) {
+        continue;
+      }
       if (family === 'warsh' && isAsbahani(item)) {
         continue;
       }
-      const riwayah = item.riwayahs?.[0];
       mapped.push({
         id: item.id,
         code: item.code,
         reciterName: item.reciter?.name ?? item.code,
-        riwayahCode:
-          riwayah?.code ??
-          (family === 'warsh' ? 'warsh_an_nafi' : 'hafs_an_asim'),
-        riwayahName:
-          riwayah?.name ??
-          (family === 'warsh' ? 'وَرْش عَن نَافِع' : 'حَفْص عَن عَاصِم'),
+        riwayahCode: matchedRiwayah.code ?? requiredRiwayahCode,
+        riwayahName: matchedRiwayah.name ?? fallback[0]?.riwayahName ?? '',
         riwayaFamily: family,
         audioBase: item.audio.base,
         audioFilePattern: item.audio.files?.original ?? '{surah:03d}.mp3',

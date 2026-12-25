@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   buildMp3QuranCdnAudioUrl,
@@ -9,6 +9,7 @@ import {
   findActiveAyahAtPosition,
   findActiveWordAtPosition,
   findStartMsForTarget,
+  getFallbackRecitationsForFamily,
   groupWordsByAyah,
   parseMp3quranV4Words,
   storedFromMp3quranV4,
@@ -124,5 +125,85 @@ describe('mp3quranV4Audio helpers', () => {
     expect(buildMp3QuranCdnAudioUrl('omar-kazabri/r1', 114, 'mp3_64')).toBe(
       'https://cdn.mp3quran.net/audio/omar-kazabri/r1/114-64k.mp3',
     );
+  });
+
+  it('returns riwaya-matched fallback recitations for every supported family', () => {
+    const cases = [
+      ['hafs', 'hafs_an_asim'],
+      ['warsh', 'warsh_an_nafi'],
+      ['qalun', 'qalun_an_nafi'],
+      ['duri', 'duri_an_abu_amr'],
+      ['susi', 'susi_an_abu_amr'],
+      ['shubah', 'shubah_an_asim'],
+      ['bazzi', 'bazzi_an_ibn_kathir'],
+    ] as const;
+
+    for (const [family, riwayahCode] of cases) {
+      const list = getFallbackRecitationsForFamily(family);
+      expect(list.length).toBeGreaterThan(0);
+      expect(list.every((r) => r.riwayaFamily === family)).toBe(true);
+      expect(list.every((r) => r.riwayahCode === riwayahCode)).toBe(true);
+    }
+  });
+});
+
+describe('fetchMp3QuranV4Recitations riwaya filtering', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.resetModules();
+  });
+
+  it('filters catalog entries strictly by the selected riwaya code', async () => {
+    vi.resetModules();
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: true,
+        json: async () => ({
+          data: [
+            {
+              id: 221,
+              code: 'mahmoud-husary/r5',
+              reciter: { name: 'محمود خليل الحصري' },
+              riwayahs: [{ code: 'hafs_an_asim', name: 'حَفْص عَن عَاصِم' }],
+              audio: {
+                base: 'https://server13.mp3quran.net/husr/Rewayat-Qalon-A-n-Nafi/',
+              },
+            },
+            {
+              id: 73,
+              code: 'ali-hudhaifi/r2',
+              reciter: { name: 'علي بن عبدالرحمن الحذيفي' },
+              riwayahs: [{ code: 'qalun_an_nafi', name: 'قَالُون عَن نَافِع' }],
+              audio: { base: 'https://server9.mp3quran.net/huthifi_qalon/' },
+            },
+            {
+              id: 247,
+              code: 'okasha-kameny/r2',
+              reciter: { name: 'عكاشة كميني' },
+              riwayahs: [
+                {
+                  code: 'bazzi_an_ibn_kathir',
+                  name: 'البَزِّي عَن ابْن كَثِير',
+                },
+              ],
+              audio: {
+                base: 'https://server16.mp3quran.net/okasha/Rewayat-Albizi-A-n-Ibn-Katheer/',
+              },
+            },
+          ],
+          links: {},
+        }),
+      })),
+    );
+
+    const mod = await import('../mp3quranV4Audio');
+    const qalunList = await mod.fetchMp3QuranV4Recitations('qalun');
+    expect(qalunList.map((r) => r.code)).toEqual(['ali-hudhaifi/r2']);
+    expect(qalunList[0].riwayaFamily).toBe('qalun');
+
+    const bazziList = await mod.fetchMp3QuranV4Recitations('bazzi');
+    expect(bazziList.map((r) => r.code)).toEqual(['okasha-kameny/r2']);
+    expect(bazziList[0].riwayaFamily).toBe('bazzi');
   });
 });

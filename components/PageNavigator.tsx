@@ -31,6 +31,17 @@ interface PageNavigatorProps {
 }
 
 /**
+ * Normalizes Arabic-Indic (`٠-٩`) and Persian (`۰-۹`) digits to ASCII `0-9`
+ * and strips any non-numeric characters.
+ */
+function normalizeNumericInput(text: string): string {
+  return text
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x06f0))
+    .replace(/[^0-9]/g, '');
+}
+
+/**
  * A horizontal pagination control component for traversing the Mushaf pages.
  * Adaptively renders a scrolling number slider on larger layouts or a compact
  * tap-to-edit indicator on tighter layouts.
@@ -51,7 +62,7 @@ export function PageNavigator({
   const { cardColor, onPrimaryColor } = useColors();
   const { contentMaxWidth } = useResponsiveLayout();
 
-  const [inputValue, setInputValue] = useState(currentPage.toString());
+  const [inputValue, setInputValue] = useState('');
   const [showInput, setShowInput] = useState(false);
 
   // Pagination logic: iterate all pages, show page 1, last page, and pages around currentPage.
@@ -79,23 +90,28 @@ export function PageNavigator({
   };
 
   const handleInputChange = (text: string) => {
-    const numericValue = text.replace(/[^0-9]/g, '');
-    setInputValue(numericValue);
+    setInputValue(normalizeNumericInput(text));
   };
 
   const handleInputSubmit = () => {
+    if (inputValue.trim() === '') {
+      setShowInput(false);
+      return;
+    }
     const pageNumber = parseInt(inputValue, 10);
     if (!isNaN(pageNumber) && pageNumber >= 1 && pageNumber <= totalPages) {
       onPageChange(pageNumber);
-    } else {
-      setInputValue(currentPage.toString());
     }
+    setInputValue('');
     setShowInput(false);
   };
 
   const toggleInput = () => {
-    setShowInput(!showInput);
-    setInputValue(currentPage.toString());
+    setShowInput((prev) => {
+      const next = !prev;
+      setInputValue('');
+      return next;
+    });
   };
 
   return (
@@ -103,30 +119,36 @@ export function PageNavigator({
       {/* Navigation row with page selection/input */}
       <ThemedView style={styles.navRow}>
         {showInput ? (
-          <ThemedView style={[styles.inputContainer, { flex: 1 }]}>
+          <ThemedView style={styles.inputContainer}>
             <TextInput
               style={[
                 styles.pageInput,
                 { color: primaryColor, borderColor: primaryColor },
-                width < 600 && { minWidth: 40, paddingHorizontal: 2 },
               ]}
               value={inputValue}
               onChangeText={handleInputChange}
+              placeholder={currentPage.toString()}
+              placeholderTextColor={primaryColor + '88'}
               keyboardType="numeric"
+              returnKeyType="go"
               maxLength={4}
               autoFocus
-              onBlur={handleInputSubmit}
               onSubmitEditing={handleInputSubmit}
               accessibilityLabel="أدخل رقم الصفحة"
             />
             <TouchableOpacity
-              style={styles.submitButton}
+              style={[styles.submitButton, { backgroundColor: primaryColor }]}
               onPress={handleInputSubmit}
               accessibilityLabel="تأكيد رقم الصفحة"
               accessibilityHint="اضغط للانتقال إلى رقم الصفحة المدخل"
               accessibilityRole="button"
             >
-              <CheckIcon size={18} weight="bold" color={primaryColor} />
+              <CheckIcon size={18} weight="bold" color={onPrimaryColor} />
+              <ThemedText
+                style={[styles.submitButtonText, { color: onPrimaryColor }]}
+              >
+                انتقال
+              </ThemedText>
             </TouchableOpacity>
           </ThemedView>
         ) : (
@@ -283,25 +305,37 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    maxWidth: '80%',
+    width: '100%',
+    maxWidth: 320,
+    gap: 10,
   },
   pageInput: {
+    flex: 1,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    minWidth: 64,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    minWidth: 96,
     minHeight: 44,
     textAlign: 'center',
-    fontSize: 14,
+    fontSize: 16,
+    fontFamily: 'Tajawal_500Medium',
   },
   submitButton: {
-    minWidth: 44,
+    minWidth: 92,
     minHeight: 44,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 8,
-    marginLeft: 4,
+    gap: 6,
+  },
+  submitButtonText: {
+    fontSize: 15,
+    fontFamily: 'Tajawal_700Bold',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
   },
   compactContainer: {
     flex: 1,

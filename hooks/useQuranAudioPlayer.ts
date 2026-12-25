@@ -8,7 +8,7 @@ import {
 } from 'expo-audio';
 import { useAtom, useAtomValue, useSetAtom } from 'jotai/react';
 
-import { getMushafEdition } from '@/constants/riwayas';
+import { getAudioRiwayaFamily } from '@/constants/riwayas';
 import { useQuranMetadata } from '@/hooks/useQuranMetadata';
 import {
   audioActiveAyah,
@@ -38,13 +38,12 @@ import {
   ActiveAyahMatch,
   ActiveWordMatch,
   buildSurahAudioQualityUrl,
-  FALLBACK_HAFS_RECITATIONS,
-  FALLBACK_WARSH_RECITATIONS,
   fetchMp3QuranV4Recitations,
   fetchMp3QuranV4SurahTrack,
   findActiveAyahAtPosition,
   findActiveWordAtPosition,
   findStartMsForTarget,
+  getFallbackRecitationsForFamily,
   Mp3QuranV4Recitation,
   Mp3QuranV4SurahTrack,
   resolveSurahAudioFileUrl,
@@ -66,8 +65,7 @@ export function useQuranAudioPlayer(
   pageBounds?: PageVerseBounds | null,
 ) {
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
-  const riwayaFamily: RiwayaFamily =
-    getMushafEdition(mushafRiwayaValue).metadataFamily;
+  const riwayaFamily: RiwayaFamily = getAudioRiwayaFamily(mushafRiwayaValue);
 
   const { surahData } = useQuranMetadata();
   const [recitationCodes, setRecitationCodes] = useAtom(selectedRecitationCode);
@@ -86,10 +84,7 @@ export function useQuranAudioPlayer(
   const setAudioActiveWord = useSetAtom(audioActiveWord);
 
   const fallbackList = useMemo(
-    () =>
-      riwayaFamily === 'warsh'
-        ? FALLBACK_WARSH_RECITATIONS
-        : FALLBACK_HAFS_RECITATIONS,
+    () => getFallbackRecitationsForFamily(riwayaFamily),
     [riwayaFamily],
   );
   const [recitations, setRecitations] =
@@ -383,6 +378,9 @@ export function useQuranAudioPlayer(
           if (playRequestSeqRef.current !== requestSeq) return;
 
           const remoteUri = resolveSurahAudioFileUrl(track, quality);
+          // Capture load state before replacing: when switching from an already-loaded
+          // surah, `player.isLoaded` can still read true synchronously for the old track.
+          const wasLoadedBeforeReplace = player.isLoaded;
           pendingSeekMsRef.current = seekMs;
           pendingPlayAfterSeekRef.current = true;
           player.replace({ uri: cachedUri ?? remoteUri });
@@ -394,7 +392,7 @@ export function useQuranAudioPlayer(
           if (!cachedUri) {
             void cacheSurahAudio(reciter.code, surahNumber, remoteUri, quality);
           }
-          if (player.isLoaded) {
+          if (!wasLoadedBeforeReplace && player.isLoaded) {
             pendingSeekMsRef.current = null;
             pendingPlayAfterSeekRef.current = false;
             executeSeekAndMaybePlay(seekMs, true, requestSeq);

@@ -23,7 +23,7 @@ vi.mock('open-quran-view/view/rn', () => ({
 }));
 
 describe('mushafLayout', () => {
-  it('maps all 9 riwaya editions and legacy aliases to open-quran-view MushafLayout IDs', () => {
+  it('maps all 9 riwaya editions to open-quran-view MushafLayout IDs with route metadata', () => {
     expect(MUSHAF_EDITIONS).toHaveLength(9);
     expect(resolveMushafLayout('hafs')).toBe('hafs-tanzil-unicode');
     expect(resolveMushafLayout('hafs-madani')).toBe('hafs-madani-unicode');
@@ -36,13 +36,23 @@ describe('mushafLayout', () => {
     expect(resolveMushafLayout('susi')).toBe('susi-madani-unicode');
     expect(resolveMushafLayout('shubah')).toBe('shubah-madani-unicode');
     expect(resolveMushafLayout('bazzi')).toBe('bazzi-madani-unicode');
-    expect(resolveMushafLayout('qalon-kfqc')).toBe('qalun-madani-unicode');
-    expect(resolveMushafLayout('douri-kfqc')).toBe('duri-madani-unicode');
-    expect(resolveMushafLayout('shubah-kfqc')).toBe('shubah-madani-unicode');
     expect(resolveMushafLayout(undefined)).toBe('hafs-tanzil-unicode');
-    expect(resolveMushafLayout('qalon-libya-awqaf')).toBe(
-      'hafs-tanzil-unicode',
-    );
+
+    const validAudioFamilies = new Set([
+      'hafs',
+      'warsh',
+      'qalun',
+      'duri',
+      'susi',
+      'shubah',
+      'bazzi',
+    ]);
+    for (const edition of MUSHAF_EDITIONS) {
+      expect(edition.qari.trim().length).toBeGreaterThan(0);
+      expect(edition.rawi.trim().length).toBeGreaterThan(0);
+      expect(edition.tariq.trim().length).toBeGreaterThan(0);
+      expect(validAudioFamilies.has(edition.audioFamily)).toBe(true);
+    }
   });
 
   it('prefetches valid N +/- 2 adjacent pages within bounds', () => {

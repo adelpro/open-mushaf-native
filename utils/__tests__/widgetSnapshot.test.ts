@@ -107,13 +107,13 @@ describe('buildWidgetSnapshot', () => {
       expect(snapshot.page).toBe(expected);
       expect(snapshot.deepLink).toBe('myapp:///');
     }
-    const libya = buildWidgetSnapshot({
+    const qalun = buildWidgetSnapshot({
       page: 9999,
-      riwaya: 'qalon-libya-awqaf',
+      riwaya: 'qalun',
       today: TODAY,
     });
-    expect(libya.totalPages).toBe(612);
-    expect(libya.page).toBe(612);
+    expect(qalun.totalPages).toBe(604);
+    expect(qalun.page).toBe(604);
   });
 
   it('computes 30-day, 90-day and weekly reading days from history and today', () => {
@@ -174,7 +174,7 @@ describe('buildWidgetSnapshot', () => {
       today: TODAY,
     });
 
-    expect(snapshot.riwayaLabel).toBe('ورش عن نافع (الأزرق)');
+    expect(snapshot.riwayaLabel).toBe('ورش عن نافع');
     expect(snapshot.dailyProgress).toBe(50);
     expect(snapshot.palette.light.background).toBe('#ffffff');
     expect(snapshot.palette.dark.background).toBe('#19191a');

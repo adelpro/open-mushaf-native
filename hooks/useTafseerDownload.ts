@@ -1,5 +1,5 @@
 /**
- * Hook for managing a single tafseer offline download at a time.
+ * Hook for managing concurrent tafseer offline downloads with per-key cancellation.
  */
 
 import { useCallback, useMemo, useRef } from 'react';
@@ -19,6 +19,9 @@ import {
   resourceKeyOf,
 } from '@/utils/downloads/types';
 
+export type TafseerDownloadOutcome =
+  'completed' | 'cancelled' | 'already-running';
+
 export const downloadProgressAtom = atom<ProgressMap>({});
 
 /** Lightweight read-only accessor for active download progress. */
@@ -28,7 +31,9 @@ export function useDownloadProgress(): ProgressMap {
 
 export function useTafseerDownload() {
   const [progressMap, setProgressMap] = useAtom(downloadProgressAtom);
-  const abortRef = useRef<AbortController | null>(null);
+  const abortControllersRef = useRef<Map<TafseerKey, AbortController>>(
+    new Map(),
+  );
 
   const isBusy = useMemo(
     () =>
@@ -38,26 +43,39 @@ export function useTafseerDownload() {
     [progressMap],
   );
 
-  const cancel = useCallback(() => {
-    abortRef.current?.abort();
+  const cancel = useCallback((key?: TafseerKey) => {
+    if (key) {
+      abortControllersRef.current.get(key)?.abort();
+      return;
+    }
+    for (const controller of abortControllersRef.current.values()) {
+      controller.abort();
+    }
   }, []);
 
   const startTafseer = useCallback(
-    async (key: TafseerKey): Promise<void> => {
-      if (abortRef.current) {
-        throw new Error('تنزيل آخر قيد التقدم بالفعل.');
+    async (key: TafseerKey): Promise<TafseerDownloadOutcome> => {
+      if (abortControllersRef.current.has(key)) {
+        return 'already-running';
       }
+
       const id = resourceKeyOf({ kind: 'tafseer', key });
-      const abort = new AbortController();
-      abortRef.current = abort;
 
       if (await isTafseerCached(key)) {
         setProgressMap((prev) => ({
           ...prev,
           [id]: { downloaded: 1, total: 1, status: 'done' },
         }));
-        return;
+        return 'completed';
       }
+
+      // Re-check after awaiting cache probe in case another tap started this key.
+      if (abortControllersRef.current.has(key)) {
+        return 'already-running';
+      }
+
+      const abort = new AbortController();
+      abortControllersRef.current.set(key, abort);
 
       setProgressMap((prev) => ({
         ...prev,
@@ -70,7 +88,7 @@ export function useTafseerDownload() {
             ...prev,
             [id]: { downloaded: 0, total: 1, status: 'cancelled' },
           }));
-          return;
+          return 'cancelled';
         }
         await downloadTafseer(key, abort.signal);
         if (abort.signal.aborted) {
@@ -78,7 +96,7 @@ export function useTafseerDownload() {
             ...prev,
             [id]: { downloaded: 0, total: 1, status: 'cancelled' },
           }));
-          return;
+          return 'cancelled';
         }
         const final: DownloadProgress = {
           downloaded: 1,
@@ -86,13 +104,14 @@ export function useTafseerDownload() {
           status: 'done',
         };
         setProgressMap((prev) => ({ ...prev, [id]: final }));
+        return 'completed';
       } catch (err) {
         if (abort.signal.aborted) {
           setProgressMap((prev) => ({
             ...prev,
             [id]: { downloaded: 0, total: 1, status: 'cancelled' },
           }));
-          return;
+          return 'cancelled';
         }
         setProgressMap((prev) => ({
           ...prev,
@@ -105,7 +124,9 @@ export function useTafseerDownload() {
         }));
         throw err;
       } finally {
-        abortRef.current = null;
+        if (abortControllersRef.current.get(key) === abort) {
+          abortControllersRef.current.delete(key);
+        }
       }
     },
     [setProgressMap],

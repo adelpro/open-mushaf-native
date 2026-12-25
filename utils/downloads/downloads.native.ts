@@ -69,40 +69,32 @@ export async function persistTafseerBytes(
   key: TafseerKey,
   rawBytes: Uint8Array,
 ): Promise<number> {
-  try {
-    const dir = ensureTafseerDir();
-    const gzFile = new File(dir, tafseerGzFilename(key));
-    if (!gzFile.info().exists) gzFile.create();
-    const compressed = await ensureGzipBytesAsync(rawBytes);
-    await gzFile.write(compressed);
+  const dir = ensureTafseerDir();
+  const gzFile = new File(dir, tafseerGzFilename(key));
+  if (!gzFile.info().exists) gzFile.create();
+  const compressed = await ensureGzipBytesAsync(rawBytes);
+  await gzFile.write(compressed);
 
-    const legacyFile = new File(dir, tafseerFilename(key));
-    if (legacyFile.info().exists) legacyFile.delete();
+  const legacyFile = new File(dir, tafseerFilename(key));
+  if (legacyFile.info().exists) legacyFile.delete();
 
-    return compressed.byteLength;
-  } catch {
-    return 0;
-  }
+  return compressed.byteLength;
 }
 
 export async function persistTafseer(
   key: TafseerKey,
   json: string,
 ): Promise<number> {
-  try {
-    const dir = ensureTafseerDir();
-    const gzFile = new File(dir, tafseerGzFilename(key));
-    if (!gzFile.info().exists) gzFile.create();
-    const compressed = await compressUtf8ToGzipAsync(json);
-    await gzFile.write(compressed);
+  const dir = ensureTafseerDir();
+  const gzFile = new File(dir, tafseerGzFilename(key));
+  if (!gzFile.info().exists) gzFile.create();
+  const compressed = await compressUtf8ToGzipAsync(json);
+  await gzFile.write(compressed);
 
-    const legacyFile = new File(dir, tafseerFilename(key));
-    if (legacyFile.info().exists) legacyFile.delete();
+  const legacyFile = new File(dir, tafseerFilename(key));
+  if (legacyFile.info().exists) legacyFile.delete();
 
-    return compressed.byteLength;
-  } catch {
-    return 0;
-  }
+  return compressed.byteLength;
 }
 
 export async function downloadTafseer(

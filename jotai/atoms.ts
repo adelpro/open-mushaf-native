@@ -11,6 +11,7 @@ import {
   type TopMenuActionId,
 } from '@/components/TopMenu/actionsRegistry';
 import { type AppearanceColorScheme, type PaperId } from '@/constants/Colors';
+import { type AudioRiwayaFamily } from '@/constants/riwayas';
 import { TafseerKey } from '@/constants/TafseerCdn';
 import { Reminder, TafseerTabs } from '@/types';
 import { type ReadingMode } from '@/types/reading-mode';
@@ -344,7 +345,9 @@ export type AudioActiveWord = {
   aya: number;
   position: number;
 };
-export type SelectedRecitationByRiwaya = {
+export type SelectedRecitationByRiwaya = Partial<
+  Record<AudioRiwayaFamily, string>
+> & {
   hafs: string;
   warsh: string;
 };
@@ -355,6 +358,11 @@ export const selectedRecitationCode =
     {
       hafs: 'mishary-alafasy/r1',
       warsh: 'yassen-jazairi/r1',
+      qalun: 'mahmoud-husary/r5',
+      duri: 'mahmoud-husary/r4',
+      susi: 'abdulrasheed-sufi/r2',
+      shubah: 'ali-hudhaifi/r3',
+      bazzi: 'ahmad-deeban/r4',
     },
   );
 export const pinnedReciterCodes = createAtomWithStorage<string[]>(

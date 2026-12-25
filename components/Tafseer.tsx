@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useRouter } from 'expo-router';
-import { useAtom } from 'jotai/react';
+import { useAtom, useSetAtom } from 'jotai/react';
 
 import {
   ArrowClockwiseIcon,
@@ -37,6 +37,7 @@ import {
   type WordTafseerMap,
 } from '@/hooks';
 import {
+  downloadedTafseers,
   tafseerMode,
   type TafseerMode,
   tafseerTab,
@@ -89,6 +90,7 @@ export function Tafseer({
   const [persistedMode, setPersistedMode] = useAtom(tafseerMode);
   const [ayahBookRaw, setAyahBookRaw] = useAtom(tafseerTab);
   const [wordBookRaw, setWordBookRaw] = useAtom(wordTafseerTab);
+  const setDownloadedTafseers = useSetAtom(downloadedTafseers);
 
   const [modeOverride, setModeOverride] = useState<PanelTab | null>(null);
   const [booksExpanded, setBooksExpanded] = useState(false);
@@ -181,7 +183,13 @@ export function Tafseer({
 
         // Defer disk write so the UI renders immediately.
         persistTimer = setTimeout(() => {
-          void persistTafseerBytes(selectedBook, bytes).catch(() => undefined);
+          void persistTafseerBytes(selectedBook, bytes)
+            .then(() => {
+              setDownloadedTafseers((prev) =>
+                prev.includes(selectedBook) ? prev : [...prev, selectedBook],
+              );
+            })
+            .catch(() => undefined);
         }, 150);
       } catch (err) {
         if (!isActive || controller.signal.aborted) return;
@@ -201,7 +209,7 @@ export function Tafseer({
       controller.abort();
       if (persistTimer) clearTimeout(persistTimer);
     };
-  }, [selectedBook, surah, aya, retryTick]);
+  }, [selectedBook, setDownloadedTafseers, surah, aya, retryTick]);
 
   const displayedParagraphs = useMemo(() => {
     if (!tafseerData) return [];
@@ -313,13 +321,19 @@ export function Tafseer({
                 pressed && !active && { opacity: 0.72 },
               ]}
             >
-              <TabIcon
-                size={16}
-                weight={
-                  active ? (tabOption === 'word' ? 'bold' : 'fill') : 'regular'
-                }
-                color={active ? primaryColor : iconColor}
-              />
+              <View style={styles.modeIconSlot}>
+                <TabIcon
+                  size={16}
+                  weight={
+                    active
+                      ? tabOption === 'word'
+                        ? 'bold'
+                        : 'fill'
+                      : 'regular'
+                  }
+                  color={active ? primaryColor : iconColor}
+                />
+              </View>
               <ThemedText
                 numberOfLines={1}
                 style={[
@@ -587,13 +601,17 @@ const styles = StyleSheet.create({
   modeBtn: {
     flex: 1,
     minHeight: 46,
-    paddingHorizontal: 12,
+    paddingHorizontal: 8,
     paddingVertical: 10,
     borderRadius: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8,
+    gap: 6,
+  },
+  modeIconSlot: {
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modeBtnActive: {
     borderWidth: StyleSheet.hairlineWidth,
@@ -604,8 +622,10 @@ const styles = StyleSheet.create({
   },
   modeLabel: {
     fontSize: 14,
-    lineHeight: 20,
+    lineHeight: 18,
     includeFontPadding: false,
+    textAlignVertical: 'center',
+    flexShrink: 1,
   },
   modeLabelActive: {
     fontFamily: 'Tajawal_700Bold',

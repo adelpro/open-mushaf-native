@@ -145,8 +145,12 @@ export default function DownloadsScreen() {
   const [totalBytes, setTotalBytes] = useState(0);
   const [audioCacheBytes, setAudioCacheBytes] = useState(0);
   const [quotaBytes, setQuotaBytes] = useState<number | null>(null);
-  const [busyTafseer, setBusyTafseer] = useState<TafseerKey | null>(null);
   const [tafseerSectionExpanded, setTafseerSectionExpanded] = useState(true);
+
+  const downloadedCount =
+    tafseerRows.length > 0
+      ? tafseerRows.filter((row) => row.cached).length
+      : downloadedTafseersList.length;
 
   const showDismissPrompt =
     !dismissedPrompt && (firstLaunch === '1' || !firstLaunchSeen);
@@ -170,6 +174,19 @@ export default function DownloadsScreen() {
       })),
     );
     setTafseerRows(nextTafseers);
+    const cachedKeys = nextTafseers
+      .filter((row) => row.cached)
+      .map((row) => row.key);
+    const cachedSet = new Set(cachedKeys);
+    setDownloadedTafseers((prev) => {
+      if (
+        prev.length === cachedKeys.length &&
+        prev.every((key) => cachedSet.has(key))
+      ) {
+        return prev;
+      }
+      return cachedKeys;
+    });
     const [snap, audioBytes] = await Promise.all([
       getStorageSnapshot(),
       getAudioCacheSizeBytes(),
@@ -191,7 +208,7 @@ export default function DownloadsScreen() {
         }
       }
     }
-  }, []);
+  }, [setDownloadedTafseers]);
 
   const quotaFraction =
     quotaBytes && quotaBytes > 0 ? Math.min(1, totalBytes / quotaBytes) : 0;
@@ -215,9 +232,9 @@ export default function DownloadsScreen() {
 
   const handleTafseerDownload = useCallback(
     async (key: TafseerKey) => {
-      setBusyTafseer(key);
       try {
-        await startTafseer(key);
+        const outcome = await startTafseer(key);
+        if (outcome !== 'completed') return;
         setDownloadedTafseers((prev) =>
           prev.includes(key) ? prev : [...prev, key],
         );
@@ -235,18 +252,19 @@ export default function DownloadsScreen() {
           'error',
         );
       } finally {
-        setBusyTafseer(null);
         void refreshSizes();
       }
     },
     [startTafseer, setDownloadedTafseers, notify, refreshSizes],
   );
 
-  const handleTafseerCancel = useCallback(() => {
-    cancelTafseer();
-    setBusyTafseer(null);
-    void refreshSizes();
-  }, [cancelTafseer, refreshSizes]);
+  const handleTafseerCancel = useCallback(
+    (key: TafseerKey) => {
+      cancelTafseer(key);
+      void refreshSizes();
+    },
+    [cancelTafseer, refreshSizes],
+  );
 
   const handleClearAudioCache = useCallback(() => {
     confirmAction(
@@ -355,7 +373,7 @@ export default function DownloadsScreen() {
             </>
           ) : null}
           <ThemedText style={styles.summaryMeta}>
-            {downloadedTafseersList.length} تفسير · ذاكرة الصوت:{' '}
+            {downloadedCount} تفسير · ذاكرة الصوت:{' '}
             {formatBytes(audioCacheBytes)}
           </ThemedText>
           {audioCacheBytes > 0 ? (
@@ -375,7 +393,7 @@ export default function DownloadsScreen() {
         <CollapsibleSection
           title="التفاسير"
           totalCount={TAFSEER_KEYS.length}
-          downloadedCount={downloadedTafseersList.length}
+          downloadedCount={downloadedCount}
           expanded={tafseerSectionExpanded}
           onToggle={() => setTafseerSectionExpanded((v) => !v)}
         >
@@ -386,8 +404,7 @@ export default function DownloadsScreen() {
                 key: row.key,
               });
               const progress = progressMap[tafseerId];
-              const isInProgress =
-                busyTafseer === row.key && progress?.status === 'downloading';
+              const isInProgress = progress?.status === 'downloading';
               const isDone = row.cached;
               const status: RowStatus = isInProgress
                 ? 'downloading'
@@ -399,8 +416,7 @@ export default function DownloadsScreen() {
           ).map(({ row }) => {
             const tafseerId = resourceKeyOf({ kind: 'tafseer', key: row.key });
             const progress = progressMap[tafseerId];
-            const isInProgress =
-              busyTafseer === row.key && progress?.status === 'downloading';
+            const isInProgress = progress?.status === 'downloading';
             return (
               <TafseerCard
                 key={row.key}
@@ -411,7 +427,7 @@ export default function DownloadsScreen() {
                 dangerColor={dangerColor}
                 textColor={textColor}
                 onDownload={() => void handleTafseerDownload(row.key)}
-                onCancel={handleTafseerCancel}
+                onCancel={() => handleTafseerCancel(row.key)}
                 onDelete={() =>
                   confirmAction(
                     `حذف ${TAFSEER_ARABIC_LABEL[row.key]}`,

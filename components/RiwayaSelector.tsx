@@ -36,7 +36,7 @@ export function RiwayaSelector({ value, onChange, variant = 'list' }: Props) {
               onPress={() => onChange(edition.id)}
               accessibilityRole="radio"
               accessibilityState={{ selected }}
-              accessibilityLabel={`${edition.title} - ${edition.subtitle}`}
+              accessibilityLabel={`${edition.title} - ${edition.tariq} - ${edition.subtitle}`}
               style={({ pressed }) => [
                 styles.card,
                 {
@@ -67,10 +67,10 @@ export function RiwayaSelector({ value, onChange, variant = 'list' }: Props) {
                 ) : null}
               </View>
               <ThemedText
-                numberOfLines={1}
+                numberOfLines={2}
                 style={[styles.cardSubtitle, { color: iconColor }]}
               >
-                {edition.subtitle}
+                {`${edition.tariq} · ${edition.subtitle}`}
               </ThemedText>
             </Pressable>
           );
@@ -90,7 +90,7 @@ export function RiwayaSelector({ value, onChange, variant = 'list' }: Props) {
             onPress={() => onChange(edition.id)}
             accessibilityRole="radio"
             accessibilityState={{ selected }}
-            accessibilityLabel={`${edition.title} - ${edition.subtitle}`}
+            accessibilityLabel={`${edition.title} - ${edition.tariq} - ${edition.subtitle}`}
             style={({ pressed }) => [
               styles.listRow,
               !isLast && {
@@ -110,7 +110,7 @@ export function RiwayaSelector({ value, onChange, variant = 'list' }: Props) {
                 {edition.title}
               </ThemedText>
               <ThemedText style={[styles.listSubtitle, { color: iconColor }]}>
-                {edition.subtitle}
+                {`${edition.tariq} · ${edition.subtitle}`}
               </ThemedText>
             </View>
             {selected ? (
