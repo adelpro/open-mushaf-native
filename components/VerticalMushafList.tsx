@@ -5,9 +5,16 @@ import React, {
   useRef,
   useState,
 } from 'react';
-import { LayoutChangeEvent, Platform, StyleSheet, View } from 'react-native';
+import {
+  FlatList,
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+  Platform,
+  StyleSheet,
+  View,
+} from 'react-native';
 
-import { FlashList, FlashListRef, ViewToken } from '@shopify/flash-list';
 import { useAtomValue, useSetAtom } from 'jotai/react';
 import {
   type MushafLayout,
@@ -30,6 +37,8 @@ import {
   useAppPalette,
   useAudioHighlightedWords,
   usePageTapHandler,
+  useQuranMetadata,
+  useResponsiveLayout,
   useWebWordLongPress,
 } from '@/hooks';
 import {
@@ -38,6 +47,7 @@ import {
   audioActiveWord,
   audioAyahHighlightEnabled,
   audioPlayerVisible,
+  bookViewMode,
   bottomMenuState,
   mushafAhkamEnabled,
   mushafContrast,
@@ -46,10 +56,13 @@ import {
   mushafOrnamentStyle,
   mushafRiwaya,
   mushafSurahNameFont,
+  pageFitMode,
   readerDisplayMode,
   topMenuState,
 } from '@/jotai/atoms';
+import { type Page } from '@/types';
 import { getAhkamAvailability } from '@/utils/ahkamCapability';
+import { getPageAyahs, resolveEffectiveBookView } from '@/utils/bookView';
 import { sanitizeReaderDisplayMode } from '@/utils/displayMode';
 import { layoutDirectionStyle } from '@/utils/layoutDirection';
 import { getMushafHighlightColors } from '@/utils/mushafHighlight';
@@ -58,15 +71,25 @@ import {
   prefetchAdjacentPages,
   resolveMushafLayout,
 } from '@/utils/mushafLayout';
-import { shouldFillMushafHeight } from '@/utils/mushafScale';
+import { MUSHAF_PAGE_RATIO } from '@/utils/mushafScale';
 import { markWordLongPress } from '@/utils/readerGestures';
 import { triggerSelectionHaptic } from '@/utils/triggerHaptic';
-import { resolvePrimaryVisiblePage } from '@/utils/verticalReading';
+import {
+  getVerticalRowCount,
+  getVerticalRowIndexForPage,
+  getVerticalRowMetrics,
+  getVerticalRowPages,
+  resolveVerticalRowForOffset,
+  type VerticalRow,
+} from '@/utils/verticalReading';
 
 import { MushafTextScaler } from './MushafTextScaler';
+import {
+  SharedFitScaleGroup,
+  type SharedFitScaleProps,
+} from './SharedFitScaleGroup';
+import { SplitTafseerPane } from './SplitTafseerPane';
 import { TafseerPopup } from './TafseerPopup';
-
-const noop = () => undefined;
 
 interface Props {
   currentPage: number;
@@ -76,29 +99,35 @@ interface Props {
   onVisiblePageChange: (page: number) => void;
 }
 
+interface SelectedAya {
+  surah: number;
+  aya: number;
+  wordId?: number;
+  page?: number;
+  wordText?: string;
+  wordPosition?: number | null;
+  charType?: string;
+}
+
 export function VerticalMushafList({
   currentPage,
   totalPages,
   isTemporaryNavigation,
   onVisiblePageChange,
 }: Props) {
-  const listRef = useRef<FlashListRef<number>>(null);
-  const visiblePageRef = useRef(currentPage);
-  const onVisiblePageChangeRef = useRef<(page: number) => void>(noop);
+  const listRef = useRef<FlatList<VerticalRow>>(null);
+  const visibleRowRef = useRef(0);
+  const pendingInitialScrollRef = useRef(false);
+  const onVisiblePageChangeRef = useRef<(page: number) => void>(
+    () => undefined,
+  );
   const [listHeight, setListHeight] = useState(0);
   const [listWidth, setListWidth] = useState(0);
-  const currentPageRef = useRef(currentPage);
-  const previousListSizeRef = useRef({ width: 0, height: 0 });
   const [showTafseer, setShowTafseer] = useState(false);
-  const [selectedAya, setSelectedAya] = useState<{
-    surah: number;
-    aya: number;
-    wordId?: number;
-    page?: number;
-    wordText?: string;
-    wordPosition?: number | null;
-    charType?: string;
-  }>({ surah: 1, aya: 1 });
+  const [selectedAya, setSelectedAya] = useState<SelectedAya>({
+    surah: 1,
+    aya: 1,
+  });
   const tapSeqRef = useRef(0);
 
   const mushafRiwayaValue = useAtomValue(mushafRiwaya);
@@ -108,9 +137,18 @@ export function VerticalMushafList({
   const fontVariantByLayout = useAtomValue(mushafFontVariantByLayout);
   const ahkamEnabledValue = useAtomValue(mushafAhkamEnabled);
   const mushafContrastValue = useAtomValue(mushafContrast);
+  const bookViewModeValue = useAtomValue(bookViewMode);
+  const pageFitModeValue = useAtomValue(pageFitMode);
   const colorScheme = useAppColorScheme();
   const palette = useAppPalette();
   const paletteMode: PaletteMode = colorScheme === 'dark' ? 'dark' : 'light';
+  const { isSpread: canUseWideLayout } = useResponsiveLayout();
+  const { ayaData } = useQuranMetadata();
+  const effectiveBookView = resolveEffectiveBookView(
+    bookViewModeValue,
+    canUseWideLayout,
+  );
+  const splitTafseerMode = effectiveBookView === 'tafseer';
   const activeAudioAyah = useAtomValue(audioActiveAyah);
   const activeAudioWord = useAtomValue(audioActiveWord);
   const isAudioVisible = useAtomValue(audioPlayerVisible);
@@ -169,7 +207,46 @@ export function VerticalMushafList({
     getMushafHighlightColors(paletteMode);
 
   const effectiveTotalPages = totalPages || 604;
-  const fillPageHeight = shouldFillMushafHeight(listWidth, listHeight);
+  const rows = useMemo<VerticalRow[]>(() => {
+    const count = getVerticalRowCount(effectiveTotalPages, effectiveBookView);
+    return Array.from({ length: count }, (_, index) => ({
+      index,
+      pages: getVerticalRowPages(index, effectiveBookView, effectiveTotalPages),
+    }));
+  }, [effectiveBookView, effectiveTotalPages]);
+  const metrics = useMemo(
+    () =>
+      getVerticalRowMetrics(
+        listWidth,
+        listHeight,
+        effectiveBookView,
+        pageFitModeValue,
+      ),
+    [effectiveBookView, listHeight, listWidth, pageFitModeValue],
+  );
+  const { rowHeight, paneWidth, fillHeight } = metrics;
+  const layoutReady = listHeight > 0 && listWidth > 0 && rowHeight > 0;
+
+  const currentRowIndex = getVerticalRowIndexForPage(
+    currentPage,
+    effectiveBookView,
+    effectiveTotalPages,
+  );
+  const currentRowIndexRef = useRef(currentRowIndex);
+  currentRowIndexRef.current = currentRowIndex;
+  const listKey = `${effectiveBookView}:${pageFitModeValue}:${Math.round(listWidth)}x${Math.round(listHeight)}`;
+  const listKeyRef = useRef(listKey);
+  if (listKeyRef.current !== listKey) {
+    listKeyRef.current = listKey;
+    visibleRowRef.current = currentRowIndex;
+    pendingInitialScrollRef.current = currentRowIndex > 0;
+  } else if (
+    visibleRowRef.current === 0 &&
+    currentRowIndex !== 0 &&
+    !layoutReady
+  ) {
+    visibleRowRef.current = currentRowIndex;
+  }
 
   const readerTheme = paletteMode;
   const pageBackground = resolveMushafSurface(
@@ -177,6 +254,8 @@ export function VerticalMushafList({
     paletteMode,
     mushafContrastValue,
   );
+  const spineColor =
+    colorScheme === 'dark' ? 'rgba(255,255,255,0.14)' : 'rgba(0,0,0,0.12)';
 
   useEffect(() => {
     onVisiblePageChangeRef.current = onVisiblePageChange;
@@ -186,61 +265,44 @@ export function VerticalMushafList({
     prefetchAdjacentPages(layout, currentPage, effectiveTotalPages);
   }, [currentPage, effectiveTotalPages, layout]);
 
-  const pages = useMemo(
-    () => Array.from({ length: effectiveTotalPages }, (...[, i]) => i + 1),
-    [effectiveTotalPages],
+  const currentPageAyahs = useMemo(
+    () => getPageAyahs(ayaData, currentPage),
+    [ayaData, currentPage],
   );
-
-  const viewabilityConfig = useRef({
-    itemVisiblePercentThreshold: 50,
-  }).current;
-
-  const onViewableItemsChanged = useRef(
-    (info: {
-      viewableItems: ViewToken<number>[];
-      changed: ViewToken<number>[];
-    }) => {
-      const page = resolvePrimaryVisiblePage(info.viewableItems);
-      if (page === null || page === visiblePageRef.current) return;
-      visiblePageRef.current = page;
-      onVisiblePageChangeRef.current(page);
-    },
-  ).current;
-
   useEffect(() => {
-    currentPageRef.current = currentPage;
-  }, [currentPage]);
-
-  useEffect(() => {
-    if (currentPage === visiblePageRef.current) return;
-    visiblePageRef.current = currentPage;
-    listRef.current
-      ?.scrollToIndex({
-        index: currentPage - 1,
-        animated: false,
-      })
-      .catch(noop);
-  }, [currentPage]);
-
-  // initialScrollIndex only applies on mount. After a fold/unfold or any
-  // resize changes item height, re-anchor the list to the reading page once
-  // FlashList has applied the new size so the reader never jumps away.
-  useEffect(() => {
-    if (listHeight <= 0 || listWidth <= 0) return;
-    const previous = previousListSizeRef.current;
-    previousListSizeRef.current = { width: listWidth, height: listHeight };
-    if (previous.width === 0 && previous.height === 0) return;
-    if (previous.width === listWidth && previous.height === listHeight) return;
-    const frame = requestAnimationFrame(() => {
-      listRef.current
-        ?.scrollToIndex({
-          index: currentPageRef.current - 1,
-          animated: false,
-        })
-        .catch(noop);
+    if (!splitTafseerMode || currentPageAyahs.length === 0) return;
+    setSelectedAya((prev) => {
+      const stillOnPage = currentPageAyahs.some(
+        (item) => item.surah === prev.surah && item.aya === prev.aya,
+      );
+      if (stillOnPage) return prev;
+      return {
+        surah: currentPageAyahs[0].surah,
+        aya: currentPageAyahs[0].aya,
+        page: currentPage,
+      };
     });
-    return () => cancelAnimationFrame(frame);
-  }, [listHeight, listWidth]);
+  }, [currentPage, currentPageAyahs, splitTafseerMode]);
+
+  useEffect(() => {
+    if (currentRowIndex === visibleRowRef.current) return;
+    visibleRowRef.current = currentRowIndex;
+    pendingInitialScrollRef.current = false;
+    listRef.current?.scrollToIndex({
+      index: currentRowIndex,
+      animated: false,
+    });
+  }, [currentRowIndex]);
+
+  // Safety net: if the native list never emits the programmatic initial
+  // scroll event (e.g. clamped content), stop ignoring scroll updates.
+  useEffect(() => {
+    if (!layoutReady || !pendingInitialScrollRef.current) return;
+    const timer = setTimeout(() => {
+      pendingInitialScrollRef.current = false;
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [layoutReady, listKey]);
 
   const handleListLayout = (event: LayoutChangeEvent) => {
     const { width, height } = event.nativeEvent.layout;
@@ -251,6 +313,31 @@ export function VerticalMushafList({
       setListHeight(height);
     }
   };
+
+  const handleScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      if (!(rowHeight > 0) || !(listHeight > 0) || rows.length === 0) return;
+      const y = event.nativeEvent.contentOffset.y;
+      if (pendingInitialScrollRef.current) {
+        const expectedOffset = currentRowIndexRef.current * rowHeight;
+        if (Math.abs(y - expectedOffset) > 1) return;
+        pendingInitialScrollRef.current = false;
+      }
+      const rowIndex = resolveVerticalRowForOffset(
+        y,
+        listHeight,
+        rowHeight,
+        rows.length,
+      );
+      if (rowIndex === null || rowIndex === visibleRowRef.current) return;
+      visibleRowRef.current = rowIndex;
+      const primaryPage = rows[rowIndex]?.pages[0];
+      if (primaryPage !== undefined) {
+        onVisiblePageChangeRef.current(primaryPage);
+      }
+    },
+    [listHeight, rowHeight, rows],
+  );
 
   const handleWordLongPress = useCallback(
     (data: WordClickedData, page: number) => {
@@ -268,7 +355,9 @@ export function VerticalMushafList({
         wordPosition: data.position,
         charType: data.charType,
       });
-      setShowTafseer(true);
+      if (!splitTafseerMode) {
+        setShowTafseer(true);
+      }
 
       if (data.charType === 'word') {
         void getAyahWordPosition(
@@ -285,8 +374,35 @@ export function VerticalMushafList({
         });
       }
     },
-    [layout, setShowTopMenu],
+    [layout, setShowTopMenu, splitTafseerMode],
   );
+
+  const rowViewportKey = `${layout}:${fontVariant ?? 'default'}:${effectiveBookView}:${pageFitModeValue}:${Math.round(paneWidth)}x${Math.round(rowHeight)}:${fillHeight ? 'fill' : 'ratio'}`;
+  const extraData = [
+    Math.round(listWidth),
+    Math.round(listHeight),
+    Math.round(rowHeight),
+    effectiveBookView,
+    pageFitModeValue,
+    layout,
+    readerTheme,
+    pageBackground,
+    highlightedVerse?.surah ?? '',
+    highlightedVerse?.verse ?? '',
+    activeAudioWord?.position ?? '',
+    highlightedWords?.[0]?.id ?? '',
+    wordHighlightColor,
+    verseHighlightColor,
+    numberingSystemValue,
+    ornamentStyleValue,
+    surahNameFontValue,
+    ahkamEnabledValue,
+    fontVariant ?? '',
+    showTafseer ? `${selectedAya.page ?? ''}:${selectedAya.wordId ?? ''}` : '',
+    splitTafseerMode
+      ? `${selectedAya.surah}:${selectedAya.aya}:${selectedAya.page ?? ''}:${selectedAya.wordId ?? ''}`
+      : '',
+  ].join('-');
 
   return (
     <>
@@ -296,18 +412,23 @@ export function VerticalMushafList({
       >
         <GestureDetector gesture={pageTapGesture}>
           <View style={styles.listContainer} onLayout={handleListLayout}>
-            {listHeight > 0 && (
-              <FlashList
+            {layoutReady && (
+              <FlatList
+                key={listKey}
                 ref={listRef}
-                data={pages}
+                data={rows}
+                keyExtractor={(row) => row.pages.join('-')}
                 renderItem={({ item }) => (
-                  <VerticalPageItem
-                    page={item}
-                    itemHeight={listHeight}
-                    fillHeight={fillPageHeight}
+                  <VerticalMushafRow
+                    row={item}
+                    rowHeight={rowHeight}
+                    fillHeight={fillHeight}
+                    effectiveBookView={effectiveBookView}
+                    pageFitModeValue={pageFitModeValue}
                     layout={layout}
                     readerTheme={readerTheme}
                     pageBackground={pageBackground}
+                    spineColor={spineColor}
                     highlightedWords={highlightedWords}
                     wordHighlightColor={wordHighlightColor}
                     highlightedVerse={highlightedVerse}
@@ -317,21 +438,27 @@ export function VerticalMushafList({
                     surahNameFont={surahNameFontValue}
                     ahkam={ahkamEnabledValue}
                     fontVariant={fontVariant}
-                    viewportKey={`${Math.round(listWidth)}x${Math.round(listHeight)}:${fillPageHeight ? 'fill' : 'ratio'}`}
-                    selectedWordId={
-                      showTafseer && selectedAya.page === item
-                        ? (selectedAya.wordId ?? null)
-                        : null
-                    }
-                    onWordLongPress={(data) => handleWordLongPress(data, item)}
+                    rowViewportKey={rowViewportKey}
+                    showTafseer={showTafseer}
+                    selectedAya={selectedAya}
+                    ayaData={ayaData}
+                    onWordLongPress={handleWordLongPress}
                   />
                 )}
-                keyExtractor={(item) => item.toString()}
-                initialScrollIndex={currentPage - 1}
-                drawDistance={listHeight * 4}
-                extraData={`${listWidth}-${listHeight}-${fillPageHeight ? 'fill' : 'ratio'}-${layout}-${readerTheme}-${pageBackground}-${highlightedVerse?.surah ?? ''}:${highlightedVerse?.verse ?? ''}-${activeAudioWord?.position ?? ''}-${highlightedWords?.[0]?.id ?? ''}-${wordHighlightColor}-${verseHighlightColor}-${numberingSystemValue}-${ornamentStyleValue}-${surahNameFontValue}-${ahkamEnabledValue}-${fontVariant ?? ''}-${showTafseer ? `${selectedAya.page ?? ''}:${selectedAya.wordId ?? ''}` : ''}`}
-                onViewableItemsChanged={onViewableItemsChanged}
-                viewabilityConfig={viewabilityConfig}
+                getItemLayout={(_, index) => ({
+                  length: rowHeight,
+                  offset: rowHeight * index,
+                  index,
+                })}
+                initialScrollIndex={currentRowIndex}
+                initialNumToRender={1}
+                maxToRenderPerBatch={2}
+                windowSize={5}
+                updateCellsBatchingPeriod={50}
+                removeClippedSubviews={false}
+                extraData={extraData}
+                onScroll={handleScroll}
+                scrollEventThrottle={16}
                 showsVerticalScrollIndicator={false}
               />
             )}
@@ -339,7 +466,7 @@ export function VerticalMushafList({
         </GestureDetector>
       </SafeAreaView>
       <TafseerPopup
-        show={showTafseer}
+        show={showTafseer && !splitTafseerMode}
         setShow={setShowTafseer}
         aya={selectedAya.aya}
         surah={selectedAya.surah}
@@ -351,13 +478,42 @@ export function VerticalMushafList({
   );
 }
 
-function VerticalPageItem({
-  page,
-  itemHeight,
+interface VerticalMushafRowProps {
+  row: VerticalRow;
+  rowHeight: number;
+  fillHeight: boolean;
+  effectiveBookView: 'single' | 'double' | 'tafseer';
+  pageFitModeValue: 'width' | 'height';
+  layout: MushafLayout;
+  readerTheme: 'light' | 'dark';
+  pageBackground: string;
+  spineColor: string;
+  highlightedWords?: WordLocation[];
+  wordHighlightColor: string;
+  highlightedVerse: { surah: number; verse: number } | null;
+  verseHighlightColor: string;
+  numberingSystem: NumberingSystem;
+  ornamentStyle: OrnamentChoice;
+  surahNameFont: SurahNameFontId;
+  ahkam: boolean;
+  fontVariant?: string;
+  rowViewportKey: string;
+  showTafseer: boolean;
+  selectedAya: SelectedAya;
+  ayaData: Page[];
+  onWordLongPress: (data: WordClickedData, page: number) => void;
+}
+
+function VerticalMushafRow({
+  row,
+  rowHeight,
   fillHeight,
+  effectiveBookView,
+  pageFitModeValue,
   layout,
   readerTheme,
   pageBackground,
+  spineColor,
   highlightedWords,
   wordHighlightColor,
   highlightedVerse,
@@ -367,12 +523,177 @@ function VerticalPageItem({
   surahNameFont,
   ahkam,
   fontVariant,
-  viewportKey,
-  selectedWordId,
+  rowViewportKey,
+  showTafseer,
+  selectedAya,
+  ayaData,
   onWordLongPress,
-}: {
+}: VerticalMushafRowProps) {
+  const doublePageMode = effectiveBookView === 'double';
+  const splitTafseerMode = effectiveBookView === 'tafseer';
+  const rightPage = row.pages[0];
+  const leftPage = doublePageMode ? row.pages[1] : undefined;
+
+  const pageAyahs = useMemo(
+    () =>
+      splitTafseerMode && rightPage !== undefined
+        ? getPageAyahs(ayaData, rightPage)
+        : [],
+    [ayaData, rightPage, splitTafseerMode],
+  );
+  const selectedOnPage =
+    rightPage !== undefined &&
+    selectedAya.page === rightPage &&
+    pageAyahs.some(
+      (item) =>
+        item.surah === selectedAya.surah && item.aya === selectedAya.aya,
+    );
+  const rowTafseerAya = selectedOnPage
+    ? selectedAya
+    : pageAyahs[0]
+      ? {
+          surah: pageAyahs[0].surah,
+          aya: pageAyahs[0].aya,
+          page: rightPage,
+        }
+      : { surah: 1, aya: 1, page: rightPage };
+  const rowHighlightedVerse = splitTafseerMode
+    ? (highlightedVerse ?? {
+        surah: rowTafseerAya.surah,
+        verse: rowTafseerAya.aya,
+      })
+    : highlightedVerse;
+
+  const selectedWordIdForPage = (page: number) =>
+    (showTafseer || splitTafseerMode) && selectedAya.page === page
+      ? (selectedAya.wordId ?? null)
+      : null;
+
+  const commonPageProps = {
+    layout,
+    readerTheme,
+    pageBackground,
+    highlightedWords,
+    wordHighlightColor,
+    highlightedVerse: rowHighlightedVerse,
+    verseHighlightColor,
+    numberingSystem,
+    ornamentStyle,
+    surahNameFont,
+    ahkam,
+    fontVariant,
+    onWordLongPress,
+    selectedWordIdForPage,
+  };
+
+  if (splitTafseerMode && rightPage !== undefined) {
+    return (
+      <View style={[styles.row, { height: rowHeight }]}>
+        <View style={styles.splitRow}>
+          <View style={styles.splitPane}>
+            <VerticalPagePane
+              {...commonPageProps}
+              page={rightPage}
+              fillHeight={fillHeight}
+              viewportKey={`${rowViewportKey}:tafseer:${rightPage}`}
+            />
+          </View>
+          <View
+            style={[styles.spineDivider, { backgroundColor: spineColor }]}
+          />
+          <View style={styles.splitPane}>
+            <SplitTafseerPane
+              currentPage={rightPage}
+              selectedAya={{
+                surah: rowTafseerAya.surah,
+                aya: rowTafseerAya.aya,
+                wordText: selectedOnPage ? selectedAya.wordText : undefined,
+                wordPosition: selectedOnPage
+                  ? selectedAya.wordPosition
+                  : undefined,
+                charType: selectedOnPage ? selectedAya.charType : undefined,
+              }}
+            />
+          </View>
+        </View>
+      </View>
+    );
+  }
+
+  if (doublePageMode && rightPage !== undefined) {
+    const spreadFillHeight = pageFitModeValue === 'height';
+    return (
+      <View style={[styles.row, { height: rowHeight }]}>
+        <SharedFitScaleGroup
+          requiredPages={row.pages}
+          resetKey={rowViewportKey}
+        >
+          {(getScaleProps) => (
+            <View style={styles.spreadRow}>
+              {leftPage !== undefined ? (
+                <>
+                  <View
+                    style={
+                      pageFitModeValue === 'width'
+                        ? styles.spreadPaneFill
+                        : styles.spreadPaneFit
+                    }
+                  >
+                    <VerticalPagePane
+                      {...commonPageProps}
+                      page={leftPage}
+                      fillHeight={spreadFillHeight}
+                      viewportKey={`${rowViewportKey}:left:${leftPage}`}
+                      fitScaleProps={getScaleProps(leftPage)}
+                    />
+                  </View>
+                  <View
+                    style={[
+                      styles.spineDivider,
+                      { backgroundColor: spineColor },
+                    ]}
+                  />
+                </>
+              ) : null}
+              <View
+                style={
+                  pageFitModeValue === 'width'
+                    ? styles.spreadPaneFill
+                    : styles.spreadPaneFit
+                }
+              >
+                <VerticalPagePane
+                  {...commonPageProps}
+                  page={rightPage}
+                  fillHeight={spreadFillHeight}
+                  viewportKey={`${rowViewportKey}:right:${rightPage}`}
+                  fitScaleProps={getScaleProps(rightPage)}
+                />
+              </View>
+            </View>
+          )}
+        </SharedFitScaleGroup>
+      </View>
+    );
+  }
+
+  if (rightPage === undefined) return null;
+  return (
+    <View style={[styles.row, { height: rowHeight }]}>
+      <View style={styles.singlePane}>
+        <VerticalPagePane
+          {...commonPageProps}
+          page={rightPage}
+          fillHeight={fillHeight}
+          viewportKey={`${rowViewportKey}:single:${rightPage}`}
+        />
+      </View>
+    </View>
+  );
+}
+
+interface VerticalPagePaneProps {
   page: number;
-  itemHeight: number;
   fillHeight: boolean;
   layout: MushafLayout;
   readerTheme: 'light' | 'dark';
@@ -387,21 +708,44 @@ function VerticalPageItem({
   ahkam: boolean;
   fontVariant?: string;
   viewportKey: string;
-  selectedWordId: number | null;
-  onWordLongPress: (data: WordClickedData) => void;
-}) {
+  fitScaleProps?: SharedFitScaleProps;
+  selectedWordIdForPage: (page: number) => number | null;
+  onWordLongPress: (data: WordClickedData, page: number) => void;
+}
+
+function VerticalPagePane({
+  page,
+  fillHeight,
+  layout,
+  readerTheme,
+  pageBackground,
+  highlightedWords,
+  wordHighlightColor,
+  highlightedVerse,
+  verseHighlightColor,
+  numberingSystem,
+  ornamentStyle,
+  surahNameFont,
+  ahkam,
+  fontVariant,
+  viewportKey,
+  fitScaleProps,
+  selectedWordIdForPage,
+  onWordLongPress,
+}: VerticalPagePaneProps) {
+  const handleLongPress = useCallback(
+    (data: WordClickedData) => onWordLongPress(data, page),
+    [onWordLongPress, page],
+  );
   const { containerRef, webWordPressProps } =
-    useWebWordLongPress(onWordLongPress);
+    useWebWordLongPress(handleLongPress);
 
   return (
-    <View
-      ref={containerRef}
-      style={[styles.itemContainer, { height: itemHeight }]}
-    >
+    <View ref={containerRef} style={styles.pagePane}>
       <MushafTextScaler fillHeight={fillHeight}>
         <OpenQuranViewRN
           key={viewportKey}
-          selectedWordId={selectedWordId}
+          selectedWordId={selectedWordIdForPage(page)}
           page={page}
           mushafLayout={layout}
           theme={readerTheme}
@@ -417,7 +761,8 @@ function VerticalPageItem({
           ahkam={ahkam}
           fontVariant={fontVariant}
           {...getPageSizingProps(page, { fillHeight })}
-          onWordLongPress={onWordLongPress}
+          {...fitScaleProps}
+          onWordLongPress={handleLongPress}
           {...webWordPressProps}
         />
       </MushafTextScaler>
@@ -434,9 +779,53 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
   },
-  itemContainer: {
+  row: {
     width: '100%',
     overflow: 'hidden',
     ...layoutDirectionStyle('ltr'),
+  },
+  singlePane: {
+    flex: 1,
+    width: '100%',
+  },
+  pagePane: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+  },
+  splitRow: {
+    flex: 1,
+    width: '100%',
+    flexDirection: 'row',
+    ...layoutDirectionStyle('ltr'),
+    alignItems: 'stretch',
+  },
+  splitPane: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+    overflow: 'hidden',
+  },
+  spreadRow: {
+    flex: 1,
+    width: '100%',
+    flexDirection: 'row',
+    ...layoutDirectionStyle('ltr'),
+    justifyContent: 'center',
+    alignItems: 'stretch',
+  },
+  spreadPaneFill: {
+    flex: 1,
+    minWidth: 0,
+    height: '100%',
+  },
+  spreadPaneFit: {
+    height: '100%',
+    aspectRatio: MUSHAF_PAGE_RATIO,
+    maxWidth: '49.95%',
+  },
+  spineDivider: {
+    width: 1,
+    height: '100%',
   },
 });

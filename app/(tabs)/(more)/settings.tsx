@@ -698,18 +698,18 @@ export default function SettingsScreen() {
           />
           <ThemedView style={{ backgroundColor: 'transparent', flexShrink: 1 }}>
             <ThemedText type="defaultSemiBold" style={styles.itemText}>
-              ملاءمة الصفحة في الوضع الأفقي (Landscape):
+              ملاءمة صفحة المصحف:
             </ThemedText>
             <ThemedText style={{ fontSize: 13, opacity: 0.7 }}>
-              للشاشات العريضة فقط
+              تنطبق على الوضعين الأفقي والعمودي
             </ThemedText>
           </ThemedView>
         </ThemedView>
         <Pressable
           style={styles.fullWidth}
           accessibilityRole="radiogroup"
-          accessibilityLabel="ملاءمة الصفحة في الوضع الأفقي (Landscape)"
-          accessibilityHint="اختر طريقة احتواء صفحة المصحف داخل الشاشة العريضة"
+          accessibilityLabel="ملاءمة صفحة المصحف"
+          accessibilityHint="اختر طريقة احتواء صفحة المصحف داخل المساحة المتاحة"
         >
           <SegmentedControl
             options={[...PAGE_FIT_LABELS]}
