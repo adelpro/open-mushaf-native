@@ -1,0 +1,11 @@
+---
+exclude_paths:
+  - 'docs/**'
+  - '**.md'
+  - 'design/**'
+  - 'screenshots/**'
+  - 'scripts/**'
+engines:
+  lizard:
+    exclude_paths:
+      - 'yarn.lock'
